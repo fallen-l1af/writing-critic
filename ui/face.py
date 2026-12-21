@@ -144,7 +144,7 @@ def draw(sh, enthusiasm, offense, sass, style="cartoon", cx=300, cy=340, scale=1
 
 
 def _closed_eye(pt, ex, ey, rx, col, width):
-    """Закрытый глаз — дуга «веко» (для мигания), эмоция сохраняется."""
+    """Закрытый глаз — дуга «веко» (для моргания), эмоция сохраняется."""
     pt.line(_quad((ex - rx * 0.92, ey - 3), (ex, ey + rx * 0.66), (ex + rx * 0.92, ey - 3),
                   n=14), width=width, fill=col)
 
@@ -189,7 +189,7 @@ def _eyes_cartoon(pt, p, blink=False):
         sq = p["squint_l"] if sgn < 0 else p["squint_r"]   # раздельный прищур
         ex, ey = sgn * 60, -18 + FEATURE_DY
         rx = 27
-        if blink:                                          # мигание: закрытое веко
+        if blink:                                          # моргание: закрытое веко
             _closed_eye(pt, ex, ey, rx, LINE, 5)
             continue
         ry = max(13.0, 27 * eo * sq)   # белок не уже зрачка → зрачок внутри и по центру
@@ -299,7 +299,7 @@ def _lowpoly(pt, p, ornament=None, blink=False):
     eo = p["eye_open"]
     for sgn in (-1, 1):
         ex, ey = sgn * 60, -18
-        if blink:                                        # мигание: закрытое веко
+        if blink:                                        # моргание: закрытое веко
             _closed_eye(pt, ex, ey, 26, WIRE, 5)
             continue
         w, h = 26, 26 * eo

@@ -7,7 +7,7 @@
 
   1. Откройте `ui/sheets_template.png` в редакторе.
   2. Вставьте свою картинку в каждое **пунктирное поле** (7 эмоций × 2 ряда: рядов 0 —
-     открытые глаза, ряд 1 — мигание). Рамку/подписи не трогайте — это оформление.
+     открытые глаза, ряд 1 — моргание). Рамку/подписи не трогайте — это оформление.
   3. Сохраните PNG и положите в `ui/sheets/rendered/`; рядом положите копию
      `ui/sheets_template.txt` под именем `<имя_листа>.txt` (в файл листа = имя PNG).
      Тогда лист появится в списке «Лист эмоций» под своим именем.
@@ -40,7 +40,7 @@ def build(png_path, txt_path):
             cx, cy = (fx0 + fx1) / 2, (fy0 + fy1) / 2
             d.text((cx, cy - 26), "вставьте картинку", fill=render_png.HINT,
                    font=render_png.load_font(30, True), anchor="mm")
-            d.text((cx, cy + 22), emo + (" · мигание" if row else ""),
+            d.text((cx, cy + 22), emo + (" · моргание" if row else ""),
                    fill=render_png.HINT, font=render_png.load_font(22), anchor="mm")
     img.save(png_path)
     with open(txt_path, "w", encoding="utf-8") as fh:

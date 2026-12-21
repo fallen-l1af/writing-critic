@@ -2,7 +2,7 @@
 """Общая раскладка листов эмоций: ОДИНАКОВАЯ для шаблона и для рендеров.
 
 Лист — один PNG: 7 кадров-эмоций в ряд; рядко́в два (ряд 0 — открытые глаза,
-ряд 1 — мигание). У кадра золотая рамка, пунктирное «поле вывода» (то, что показывает
+ряд 1 — моргание). У кадра золотая рамка, пунктирное «поле вывода» (то, что показывает
 UI) и подпись. Геометрию и текст сайдкара задаёт этот модуль, поэтому пользователь
 может наполнить шаблон своими картинками и сразу положить его в ui/sheets/rendered/.
 
@@ -25,7 +25,7 @@ M = 40                             # отступ рамки ОТ поля
 CELL_W, CELL_H = FIELD_W + 2 * M, FIELD_H + 2 * M
 GAP = 28                           # зазор между кадрами
 TITLE_H, LABEL_H = 78, 70
-ROWS = 2                           # 0 — открытые глаза, 1 — мигание
+ROWS = 2                           # 0 — открытые глаза, 1 — моргание
 COLS = len(EMOTIONS)
 FACE_SCALE = 1.0
 
@@ -94,7 +94,7 @@ def draw_chrome(img, title):
             _dashed(d, [fx0 - 8, fy0 - 8, fx1 + 8, fy1 + 8], DASH)
             d.rectangle([bx0, by0, bx1, by1], outline=FRAME, width=6)
             d.text(((bx0 + bx1) / 2, by1 + LABEL_H / 2 - 6),
-                   emo + (" · мигание" if row == 1 else ""), fill=render_png.WHITE,
+                   emo + (" · моргание" if row == 1 else ""), fill=render_png.WHITE,
                    font=render_png.load_font(28, True), anchor="mm")
     return d
 
@@ -103,7 +103,7 @@ def layout_text():
     """Содержимое сайдкара `<имя>.txt` (читает ui/sheets.py)."""
     return (
         "# Раскладка листа-рендера (читает ui/sheets.py). "
-        "Ряд 0 — открытые глаза, ряд 1 — мигание.\n"
+        "Ряд 0 — открытые глаза, ряд 1 — моргание.\n"
         "cols: %d\nrows: %d\norigin: 0,%d\ncell: %dx%d\npitch: %dx%d\nfield: %d,%d,%d,%d\n"
         % (COLS, ROWS, TITLE_H, CELL_W, CELL_H, CELL_W + GAP, CELL_H + LABEL_H + GAP,
            M, M, FIELD_W, FIELD_H))

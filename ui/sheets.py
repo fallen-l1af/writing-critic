@@ -8,7 +8,7 @@
 (`ui/render_sheets.py`). См. DECISIONS D-77.
 
 Файловый лист: папка `ui/sheets/<имя>/` — PNG на каждую эмоцию (имя файла = имя эмоции,
-напр. «восторг.png»); мигание — `<эмоция>_blink.png`.
+напр. «восторг.png»); моргание — `<эмоция>_blink.png`.
 
 Отрендеренный лист: один PNG в `ui/sheets/rendered/` (раскладка — `ui/sheet_layout.py`).
 UI режет кадр по `rects` и уменьшает встроенно (`downscale`/`display_image`).
@@ -90,8 +90,8 @@ def load(name):
 
 def _load_rendered(name, path):
     """Лист-полоса: 7 кадров-эмоций. Раскладку берём из сайдкара `<имя>.txt`
-    (`cols/rows/origin/cell/pitch/field`); ряд 0 — открытые глаза, ряд 1 — мигание.
-    Без сайдкара — 7 равных колонок (мигание недоступно)."""
+    (`cols/rows/origin/cell/pitch/field`); ряд 0 — открытые глаза, ряд 1 — моргание.
+    Без сайдкара — 7 равных колонок (моргание недоступно)."""
     from PIL import Image
     with Image.open(path) as im:
         w, h = im.size
@@ -103,7 +103,7 @@ def _load_rendered(name, path):
         std = _standard_rects(w, h)
         if std:
             rects, rects_blink = std
-        else:                                      # иначе — 7 равных колонок (без мигания)
+        else:                                      # иначе — 7 равных колонок (без моргания)
             cw = max(1, w // len(EMOTIONS))
             rects = {e: (i * cw, 0, cw, h) for i, e in enumerate(EMOTIONS)}
     images = {e: str(path) for e in EMOTIONS}
@@ -153,7 +153,7 @@ def _grid_rects(meta, row=0):
 
 
 def face_image(sh, name, blink=False):
-    """(path, rect) картинки лица для `name` с учётом мигания (или None)."""
+    """(path, rect) картинки лица для `name` с учётом моргания (или None)."""
     if blink and sh.get("rects_blink"):
         path = sh.get("images_blink", {}).get(name) or sh.get("images", {}).get(name)
         rect = sh["rects_blink"].get(name) or sh.get("rects", {}).get(name)

@@ -135,7 +135,7 @@ class App(tk.Tk):
         self._face_name = None                  # имя текущей эмоции (для листов-картинок)
         self._sheet_cache = {}
         self._sheet = sheets_mod.load(self._read_sheet_pref())
-        self._blink_on = False                  # мигание: глаза закрыты
+        self._blink_on = False                  # моргание: глаза закрыты
         self._blink_job = None
         self._hint_shown = False                 # плашка «Похоже на рассказ» уже показана
         self._analysis_brief = ""                 # конспект последнего разбора (для чата)
@@ -758,7 +758,7 @@ class App(tk.Tk):
             except Exception: pass
             self._mischief_job = None
 
-    # ---- мигание: раз в 10–15 с на 200–400 мс (интервалы случайные), поверх эмоции
+    # ---- моргание: раз в 10–15 с на 200–400 мс (интервалы случайные), поверх эмоции
     def _schedule_blink(self):
         if self._blink_job:
             try: self.after_cancel(self._blink_job)

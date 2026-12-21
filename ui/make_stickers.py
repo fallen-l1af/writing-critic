@@ -4,7 +4,7 @@
 
 Формат стикера — как у листа-рендера: лицо в «поле» + пунктир вокруг поля + золотая
 рамка кадра + подпись; фон — тёмный (BG, как в предпросмотрах). Для каждой эмоции — две версии:
-с открытыми глазами и с закрытыми (мигание). Выход — PNG 512×512 (RGBA) и лист-превью.
+с открытыми глазами и с закрытыми (моргание). Выход — PNG 512×512 (RGBA) и лист-превью.
 
 Запуск:  python ui/make_stickers.py [cartoonish_1|cartoonish_2] [out_dir]
 Вывод:   ui/stickers/<лист>/<эмоция>.png, <эмоция>_blink.png, _preview.png
@@ -50,7 +50,7 @@ def render_one(mod, name, blink=False):
               L.DASH, width=6, dash=18, gap=12)
     d.rectangle([0, 0, L.CELL_W - 1, L.CELL_H - 1], outline=L.FRAME, width=6)
     d.text((L.CELL_W / 2, L.CELL_H + LABEL_H / 2 - 4),
-           name + (" · мигание" if blink else ""),
+           name + (" · моргание" if blink else ""),
            fill=render_png.WHITE, font=render_png.load_font(34, True), anchor="mm")
     return canvas
 
@@ -112,7 +112,7 @@ def build(sheet="cartoonish_2", out_dir=None):
             bg.paste(st, (0, 0), st)
             suffix = "_blink" if blink else ""
             bg.save(os.path.join(out_dir, f"{name}{suffix}.png"))
-            made.append((name + (" · мигание" if blink else ""), bg))
+            made.append((name + (" · моргание" if blink else ""), bg))
     cols = 4
     rows = (len(made) + cols - 1) // cols
     prev = Image.new("RGB", (cols * SIZE, rows * SIZE), render_png.BG)

@@ -139,7 +139,7 @@ def draw(sh, enthusiasm, offense, sass, style="cartoon", cx=300, cy=340, scale=1
     eo = p["eye_open"]
     for sgn in (-1, 1):
         ex = sgn * EYE_CX
-        if blink:                                   # мигание: закрытое веко
+        if blink:                                   # моргание: закрытое веко
             face._closed_eye(pt, ex, EYE_Y, EYE_RX, face.LINE, 5)
             continue
         ry = EYE_RX * eo
