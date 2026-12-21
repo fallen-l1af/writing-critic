@@ -375,6 +375,13 @@ api_key = "…"
 `secrets.toml`, `.env` и не-PD тексты (`fixtures/sources/local/`). В репозитории
 хранится только обезличенный `secrets.toml.example`.
 
+## 8.1. Git: коммит и пуш в main
+
+- После внесения изменений **коммитим и пушим в основную ветку `main`** (если не сказано иначе).
+- Секреты (`secrets.toml`) и локальные не-PD материалы (`sources/local/`, `concepts/examples_local.txt`)
+  в репозиторий не попадают (см. `.gitignore`).
+- Публичный репозиторий: `writing-critic` (GitHub).
+
 ## 9. Окружение и запуск (dev)
 
 - Виртуальное окружение проекта — `.venv/` (в `.gitignore`).

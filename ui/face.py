@@ -435,7 +435,7 @@ def _extras(pt, p, ornament=None):
 # name -> (enthusiasm, offense, sass, ornament, overrides?)
 MOODS = {
     "восторг": (0.97, 0.10, 0.35, "stars",
-                {"mouth_open": 0.85, "mouth_open_width": 0.92, "smile": 0.68,
+                {"mouth_open": 0.85, "mouth_open_width": 0.92, "smile": 0.61,
                  "brow_inner_up": 8, "brow_raise": 12}),
     "умилена": (0.80, 0.15, 0.30, "hearts", {"mouth_scale": 1.1, "brow_inner_up": 16}),
     "внимательна": (0.55, 0.40, 0.50, "reading",
