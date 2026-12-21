@@ -68,20 +68,29 @@ def fit_square(im, size=SIZE, margin=MARGIN):
 
 
 def build_cover(out_dir):
-    """Обложка набора 100×100: фон, рамка, пунктир и орнаменты без лица."""
+    """Обложка набора 100×100: фон, рамка, пунктир и орнаменты по спирали из центра."""
+    import math as _m
     big = COVER * COVER_SS
     canvas = Image.new("RGB", (big, big), BG)
     d = ImageDraw.Draw(canvas)
     pt = face._Painter(render_png.PillowAdapter(d), big / 2, big / 2, COVER_SS * 0.95)
-    # рамка (золотая) и пунктир (серый) — как у кадра листа
     inset_f, inset_d = int(big * 0.035), int(big * 0.16)
-    # орнаменты внутри поля (без лица): звёздочки, сердечки, спиральки
-    for x, y, r in ((-26, -26, 11), (26, -22, 10), (0, -33, 10)):
-        face._star(pt, x, y, r, face.SPARK)
-    for x, y, r in ((28, 17, 9), (-26, 20, 9)):
-        face._heart(pt, x, y, r, face.HEART)
-    for x, y, r in ((-28, -2, 10), (28, -1, 9), (0, 30, 10)):
-        face._spiral(pt, x, y, r, face.SPARK, width=1.6)
+    # поле внутри пунктира в координатах «лица» (pt.s = COVER_SS*0.95)
+    lim = (big / 2 - inset_d) / pt.s * 0.86          # радиус, куда помещаем орнаменты
+    kinds = ["star", "spiral", "heart", "star", "spiral", "heart", "star", "spiral"]
+    n = len(kinds)
+    for i, kind in enumerate(kinds):
+        t = i / (n - 1)
+        ang = -_m.pi / 2 + i * 2.35                  # закрутка по спирали
+        rad = lim * (0.24 + 0.76 * t)
+        x, y = rad * _m.cos(ang), rad * _m.sin(ang)
+        r = 6.5 + 3.0 * (1 - t)                      # к центру крупнее
+        if kind == "star":
+            face._star(pt, x, y, r, face.SPARK)
+        elif kind == "heart":
+            face._heart(pt, x, y, r * 0.9, face.HEART)
+        else:
+            face._spiral(pt, x, y, r * 0.95, face.SPARK, width=1.6)
     L._dashed(d, [inset_d, inset_d, big - inset_d, big - inset_d], L.DASH,
               width=int(big * 0.012), dash=int(big * 0.05), gap=int(big * 0.035))
     d.rectangle([inset_f, inset_f, big - 1 - inset_f, big - 1 - inset_f],
