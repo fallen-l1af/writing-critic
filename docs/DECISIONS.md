@@ -1263,3 +1263,10 @@
   глазами.
 - **Последствия.** `ui/make_stickers.py`, `ui/stickers/cartoonish_2/` (16 PNG/WEBP),
   `docs/STICKERS.md`, README.
+
+### D-123. Стикеры: только PNG (WEBP убран)
+
+- **Выбор.** `ui/make_stickers.py` больше не генерирует `.webp`; удалены ранее созданные
+  WEBP-файлы. Остаются PNG 512×512 (+ `_preview.png`). (Уточнение D-122.)
+- **Почему.** Просьба автора.
+- **Последствия.** `ui/make_stickers.py`, `ui/stickers/cartoonish_2/`, `docs/STICKERS.md`, README.

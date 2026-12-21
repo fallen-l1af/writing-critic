@@ -4,11 +4,10 @@
 
 Формат стикера — как у листа-рендера: лицо в «поле» + пунктир вокруг поля + золотая
 рамка кадра + подпись; фон прозрачный. Для каждой эмоции делаются две версии:
-с открытыми глазами и с закрытыми (мигание). Выход — PNG 512×512 (RGBA), дубли в WEBP,
-лист-превью.
+с открытыми глазами и с закрытыми (мигание). Выход — PNG 512×512 (RGBA) и лист-превью.
 
 Запуск:  python ui/make_stickers.py [cartoonish_1|cartoonish_2] [out_dir]
-Вывод:   ui/stickers/<лист>/<эмоция>.png, <эмоция>_blink.png, .webp, _preview.png
+Вывод:   ui/stickers/<лист>/<эмоция>.png, <эмоция>_blink.png, _preview.png
 
 Как загрузить: см. docs/STICKERS.md (через @Stickers в Telegram).
 """
@@ -75,8 +74,6 @@ def build(sheet="cartoonish_2", out_dir=None):
             st = fit_square(render_one(mod, name, blink=blink))
             suffix = "_blink" if blink else ""
             st.save(os.path.join(out_dir, f"{name}{suffix}.png"))
-            st.save(os.path.join(out_dir, f"{name}{suffix}.webp"), "WEBP",
-                    lossless=True, quality=95)
             made.append((name + (" · мигание" if blink else ""), st))
     cols = 4
     rows = (len(made) + cols - 1) // cols
