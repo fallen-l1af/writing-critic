@@ -27,6 +27,8 @@ import sheet_layout as L  # noqa: E402
 
 MODS = {"cartoonish_1": face, "cartoonish_2": face2}
 SIZE = 512          # размер стикера (Telegram: 512×512)
+COVER = 100         # обложка набора (Telegram: 100×100 PNG)
+COVER_SS = 4        # супер-сэмплинг обложки (рисуем крупнее, потом уменьшаем)
 BG = render_png.BG  # фон стикера (тёмный, как в предпросмотрах)
 MARGIN = 20         # поля внутри квадрата
 LABEL_H = 58        # полоса под подписью под кадром
@@ -65,6 +67,31 @@ def fit_square(im, size=SIZE, margin=MARGIN):
     return out
 
 
+def build_cover(out_dir):
+    """Обложка набора 100×100: фон, рамка, пунктир и орнаменты без лица."""
+    big = COVER * COVER_SS
+    canvas = Image.new("RGB", (big, big), BG)
+    d = ImageDraw.Draw(canvas)
+    pt = face._Painter(render_png.PillowAdapter(d), big / 2, big / 2, COVER_SS * 0.95)
+    # рамка (золотая) и пунктир (серый) — как у кадра листа
+    inset_f, inset_d = int(big * 0.035), int(big * 0.16)
+    # орнаменты внутри поля (без лица): звёздочки, сердечки, спиральки
+    for x, y, r in ((-26, -26, 11), (26, -22, 10), (0, -33, 10)):
+        face._star(pt, x, y, r, face.SPARK)
+    for x, y, r in ((28, 17, 9), (-26, 20, 9)):
+        face._heart(pt, x, y, r, face.HEART)
+    for x, y, r in ((-28, -2, 10), (28, -1, 9), (0, 30, 10)):
+        face._spiral(pt, x, y, r, face.SPARK, width=1.6)
+    L._dashed(d, [inset_d, inset_d, big - inset_d, big - inset_d], L.DASH,
+              width=int(big * 0.012), dash=int(big * 0.05), gap=int(big * 0.035))
+    d.rectangle([inset_f, inset_f, big - 1 - inset_f, big - 1 - inset_f],
+                outline=L.FRAME, width=int(big * 0.016))
+    canvas = canvas.resize((COVER, COVER), Image.LANCZOS)
+    path = os.path.join(out_dir, "_cover.png")
+    canvas.save(path)
+    return path
+
+
 def build(sheet="cartoonish_2", out_dir=None):
     mod = MODS.get(sheet, face2)
     out_dir = out_dir or os.path.join(HERE, "stickers", sheet)
@@ -85,6 +112,7 @@ def build(sheet="cartoonish_2", out_dir=None):
         x, y = (i % cols) * SIZE, (i // cols) * SIZE
         prev.paste(st, (x, y))
     prev.save(os.path.join(out_dir, "_preview.png"))
+    build_cover(out_dir)
     return out_dir, [n for n, _ in made]
 
 

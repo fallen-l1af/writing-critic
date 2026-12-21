@@ -123,7 +123,7 @@ python -m unittest discover -s tests
 | `ui/render_face2.py` | PNG-галерея cartoonish_2 (`ui/preview_face2.png`) | код |
 | `ui/fonts/` | рукописный шрифт Neucha (OFL) для «меловой» подписи-стрелки | данные |
 | `ui/make_stickers.py` | генератор стикерпака для Telegram (512×512 PNG, тёмный фон) | код |
-| `ui/stickers/` | готовый стикерпак (`cartoonish_2`): PNG + `_preview.png` | данные |
+| `ui/stickers/` | готовый стикерпак (`cartoonish_2`): PNG + `_preview.png` + обложка `_cover.png` | данные |
 | `docs/STICKERS.md` | как сделать и загрузить стикерпак в Telegram | проза |
 | `lang/ru/` | языковой пак (списки, типографика) | данные |
 | `tools/lint_concepts.py` | линтер базы знаний (концепции, ярлыки, примеры) | код |
