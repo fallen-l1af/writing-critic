@@ -76,21 +76,20 @@ def build_cover(out_dir):
     pt = face._Painter(render_png.PillowAdapter(d), big / 2, big / 2, COVER_SS * 0.95)
     inset_f, inset_d = int(big * 0.035), int(big * 0.16)
     # поле внутри пунктира в координатах «лица» (pt.s = COVER_SS*0.95)
-    lim = (big / 2 - inset_d) / pt.s * 0.86          # радиус, куда помещаем орнаменты
-    kinds = ["star", "spiral", "heart", "star", "spiral", "heart", "star", "spiral"]
-    n = len(kinds)
-    for i, kind in enumerate(kinds):
-        t = i / (n - 1)
-        ang = -_m.pi / 2 + i * 2.35                  # закрутка по спирали
-        rad = lim * (0.24 + 0.76 * t)
+    lim = (big / 2 - inset_d) / pt.s * 0.86          # радиус поля внутри пунктира
+    # три орнамента по спирали из центра (не пересекаются, внутри пунктира)
+    items = [("star", 0.35, -_m.pi / 2, 9.0),
+             ("spiral", 0.55, 0.55, 8.5),
+             ("heart", 0.75, 2.55, 8.5)]
+    for kind, frac, ang, r in items:
+        rad = lim * frac
         x, y = rad * _m.cos(ang), rad * _m.sin(ang)
-        r = 6.5 + 3.0 * (1 - t)                      # к центру крупнее
         if kind == "star":
             face._star(pt, x, y, r, face.SPARK)
         elif kind == "heart":
-            face._heart(pt, x, y, r * 0.9, face.HEART)
+            face._heart(pt, x, y, r, face.HEART)
         else:
-            face._spiral(pt, x, y, r * 0.95, face.SPARK, width=1.6)
+            face._spiral(pt, x, y, r, face.SPARK, width=1.6)
     L._dashed(d, [inset_d, inset_d, big - inset_d, big - inset_d], L.DASH,
               width=int(big * 0.012), dash=int(big * 0.05), gap=int(big * 0.035))
     d.rectangle([inset_f, inset_f, big - 1 - inset_f, big - 1 - inset_f],
