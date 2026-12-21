@@ -1,0 +1,223 @@
+# =====================================================================
+# RUBRIC — рецепт анализа проекта Writing Critic
+# Формат: YAML (см. docs/CONVENTIONS.md, §3).
+# Отвечает на вопрос: КАК из концепций (concepts.txt) получается отзыв.
+# =====================================================================
+
+meta:
+  schema: 1
+  updated: 2026-12-20
+  note: >
+    Здесь «рецепт»: какой facet чем измеряется, с какими весами, цели по формам,
+    правила уверенности/конфликтов и схема вывода. Знания о концепциях — в concepts.txt.
+
+# ---------------------------------------------------------------------
+# КОНВЕЙЕР
+# ---------------------------------------------------------------------
+pipeline:
+  - id: normalize            # нормировка текста → content_hash
+  - id: local_analyze        # метрики, повторы, континуитет, кривая напряжения
+  - id: classify_form        # форма + жанр из меню (по признакам; см. form_clues)
+  - id: select_concepts      # по форме/жанру → применимые концепции
+  - id: local_facets         # детерминированные facet'ы (prose/repetition/…)
+  - id: judge                # LLM: ярлыки из меню (concepts/labels.txt) + улики
+  - id: consensus            # голосование N прогонов + сверка с локальным
+  - id: verdict              # формула → хвала/критика/задание/заметки
+  - id: voice                # персонаж озвучивает скрипт
+  - id: output               # сборка и фильтр по длине
+
+# ---------------------------------------------------------------------
+# ОПРЕДЕЛЕНИЕ ФОРМЫ (по признакам, считаемым локально)
+# ---------------------------------------------------------------------
+form_clues:                # признаки, которые считаются кодом и подаются на вход
+  - words
+  - scenes               # число сцен (разрывы ***, смены места/POV/времени)
+  - speakers             # число говорящих
+  - dialogue_ratio
+  - time_span
+  - pov_consistency
+  - structural_markers   # главы/акты/части
+
+form_menu: [micro-fiction, flash, short, novella, novel, feature, tv, play]
+
+# facet → семейства концепций (какие записи concepts.txt участвуют)
+facet_families:
+  prose:            [show-tell, psychic-distance, filter-words, sentence-rhythm, economy-of-style, abstraction-ladder, cliche, purple-prose, read-aloud]
+  immersion:        [verisimilitude, orientation, white-room, pov-consistency, sensory-detail, sanderson-laws]
+  tension-rhythm:   [stakes, scene-sequel, mru, goal-conflict-disaster, yes-but, but-therefore, try-fail, promise-payoff, suspense-surprise, dramatic-irony, ticking-clock, horror-dread]
+  architecture:     [freytag, three-act, five-act, save-the-cat, story-circle, hero-journey, truby-steps, kishotenketsu, mice, story-spine, romance-beats, slice-of-life]
+  arc:              [character-arc, lie-truth, want-need, wound-ghost]
+  character-appeal: [gmc, round-flat, archetypes, likeability, agency, competence]
+  theme:            [controlling-idea, moral-argument, four-corner, premise, theme-stated, thematic-question]
+  dialogue:         [subtext, dialogue-beats, talking-heads, exposition-dialogue]
+  ending:           [earned-ending, twist, final-image, setup-payoff]
+  hook:             [opening-line, genre-promise, inciting-incident, story-promise, in-medias-res]
+  genre-contract:   [genre-promise, detective-fairplay, romance-beats, horror-dread]
+  repetition:       [repetition-echo, crutch-words]
+  continuity:       [continuity, tense-consistency, pov-consistency]
+  economy:          [scene-economy, cut-ten-percent, in-late-out-early]
+  branching:        [branching-alternatives]
+  humor:            [rule-of-three, setup-punchline, callback, straight-man, comic-escalation, incongruity, satirical-target, exaggeration, deadpan]
+  narration:        [unreliable-narrator, focalization, nonlinear, frame-story, person, tense-narration, stream-of-consciousness, epistolary, vignette]
+  pacing:           [pacing, drag, scene-economy, procedural]
+  worldbuilding:    [secondary-world, sanderson-laws, iceberg, infodump, novum, alt-history, postapoc, space-opera, hard-sf, time-travel]
+  tone:             [tone-consistency, mood-whiplash, frye-modes, weird, melodrama, hardboiled, slipstream, surreal]
+  imagery:          [imagery-system, motif, allegory]
+  audience:         [middle-grade, new-adult]
+
+# ---------------------------------------------------------------------
+# ЦЕЛИ РИТМА И СТРУКТУРЫ ПО ФОРМАМ
+# ---------------------------------------------------------------------
+targets:
+  tension-rhythm:
+    micro-fiction: "одна волна; один поворот; пик ближе к финалу"
+    flash:         "1–2 колебания; пик в 3–4 четверти"
+    short:         "2–3 колебания с нарастающей амплитудой; пик у кульминации"
+    novella:       "множественные волны; возможен реверс (ложная победа/поражение) в середине"
+    novel:         "много волн; пик в 3 акте; локальные мини-пики по главам"
+    feature:       "по контрольным битам; midpoint-переворот; пик перед финалом"
+    tv:            "волна на эпизод + сезонная арка"
+    play:          "по актам; пик в предпоследнем"
+  architecture:
+    micro-fiction: "Kishōtenketsu; без обязательного конфликта"
+    flash:         "Kishōtenketsu или ONE sharp turn"
+    short:         "одна линия; Freytag/3 акта сокращённо"
+    novella:       "3 акта; возможен 2-й POV"
+    novel:         "3 акта / 5 актов / путь героя"
+    feature:       "Save the Cat / Truby / 3 акта"
+    tv:            "beat'ы эпизода + сезонный каркас"
+    play:          "5 актов / Freytag"
+  ending:
+    any:           "развязка вытекает из закладок; без «рояля»"
+
+# ---------------------------------------------------------------------
+# ПРАВИЛА КОНСЕНСУСА И УВЕРЕННОСТИ
+# ---------------------------------------------------------------------
+consensus:
+  method: adaptive_early_stop     # см. DECISIONS D-20
+  min_runs: 2
+  max_runs: 5
+  vote: majority_over_llm_labels  # локальные facet'ы в голосовании не участвуют
+  stop_when: "два подряд прогона дали одинаковый набор ярлыков"
+  confidence: "доля согласия (agreements/runs) по спорным ярлыкам"
+  tie_break: lowest_confidence
+  max_runs_warning:               # DECISIONS D-27
+    share_threshold: 0.30         # если доля текстов с max_runs > порога —
+    message: "Критик слишком часто запускается максимальное количество раз. Разберись, в чём проблема."
+  cross_check:
+    - rule: "локальный пик vs ярлык судьи о позиции"
+      on_match: raise_confidence
+      on_mismatch: mark_low_confidence   # расхождение → низкая уверенность, не истина
+
+evidence_policy:
+  required: "вердикт недействителен без валидной цитаты (подстрока в нормированном тексте)"
+  helpful:  "цитата желательна, отсутствие не блокирует"
+  none:     "цитата не требуется"
+
+conflict_resolution:        # против двойного счёта внутри одного family
+  - "в family учитывается один вклад; при споре внутри family берётся более надёжный detect (local > hybrid > llm)"
+  - "противоречие между family одного facet не суммируется, а помечается как спор → низкая уверенность"
+
+# ---------------------------------------------------------------------
+# ВЕСА (черновые; калибруются на эталонах)
+# ---------------------------------------------------------------------
+weights:
+  facet:
+    tension-rhythm: 1.0
+    architecture:   1.0
+    arc:            1.0
+    character-appeal: 0.8
+    theme:          0.8
+    hook:           0.7
+    ending:         0.9
+    prose:          0.6
+    immersion:      0.7
+    dialogue:       0.6
+    genre-contract: 0.6
+    # добавлено при калибровке (D-56): раньше эти facet'ы не имели веса → всегда мелочь
+    worldbuilding:  0.7    # ядро для фэнтези/НФ/исторического
+    pacing:         0.6
+    narration:      0.6
+    tone:           0.5
+    imagery:        0.5
+    humor:          0.5
+    audience:       0.4
+    repetition:     0.4
+    continuity:     0.5
+    economy:        0.4
+    branching:      0.3
+  # ВНУТРЕННЕЕ ранжирование (НЕ показывается пользователю, см. DECISIONS D-22).
+  severity_formula: "severity = facet_score * weight * confidence  → только для ранжирования причин"
+
+# ---------------------------------------------------------------------
+# КРАТКОСТЬ И ОТБОР (DECISIONS D-21)
+# ---------------------------------------------------------------------
+abbreviation:
+  principle: "высказать всё значимое; незначимого — не больше, чем значимого; объединять сливаемое без потери смысла"
+  rank_by: severity                 # вес × серьёзность × уверенность
+  include: "все значимые находки"
+  minor_ratio:                      # DECISIONS D-25
+    rule: "объём незначимого ≤ объёму значимого"
+    if_much_significant: "незначимого максимум один абзац"
+    if_little_significant: "незначимого можно несколько абзацев"
+  drop: "мелочь сверх квоты minor_ratio"
+  merge: "находки одной концепции/места объединять, если смысл сохраняется"
+  prefer: significant_over_minor
+  hard_cap: null                    # абсолютного лимита предложений нет
+  soft_target_sentences: [4, 8]     # мягкая цель, настраиваемая
+  significance_threshold: 0.7       # калибровка: при 0.5 «значимым» становилось почти всё
+  marking:                          # как помечать важность (D-25)
+    levels: [significant, minor]
+    voice_hint: "важное — с напором/восклицанием; мелочь — вскользь, как придирка"
+    show_as: "тон и формулировка, НЕ числовая оценка"
+
+# ---------------------------------------------------------------------
+# СХЕМА ВЫВОДА
+# ---------------------------------------------------------------------
+output:
+  review:                   # режим A
+    structure: "живой поток (вариант C): похвала (значимое → мелочь), затем критика (значимое → мелочь)"
+    importance_shown: "интонацией персонажа, БЕЗ числовой оценки и без отдельных заголовков"
+    order: [praise_significant, praise_minor, critique_significant, critique_minor]
+    mood: "из меню персонажа (восторг / скептична / обижена)"
+    tone_controls: "энтузиазм / обидчивость / язвительность (только тон)"
+    praise: ["пункты со уликой; значимые первыми"]
+    critique: ["пункты с уликой и концепцией; значимые первыми"]
+    editor_notes:           # секция «Редакторские заметки»
+      repetition: "..."
+      continuity: "..."
+      economy: "..."
+      branching: "1–3 развилки (формат: больное место → правка → эффект)"
+    task: "одно конкретное задание на правку"
+    voice_lines: "1–3 реплики персонажа (озвучка скрипта)"
+    # внутреннее (НЕ показывать): severity для ранжирования и отсечения мелочи
+    internal: {severity: "facet_score * weight * confidence"}   # см. weights/abbreviation, D-22
+  advisor:                  # режим B
+    question: "..."
+    answer: "..."
+    concepts_cited: ["id"]
+    jokes: "опционально, между/после мыслей"
+
+persona:
+  file: docs/PERSONA.md
+  principle: "наивная подача, умная суть; лёгкая персона и в режиме совета"
+  order_in_editor_notes: "сначала диагностика «что и почему не работает», затем развилки"
+  tone_controls:                 # DECISIONS D-26 (влияют ТОЛЬКО на тон)
+    enthusiasm: [0.0, 1.0]
+    offense:    [0.0, 1.0]
+    sass:       [0.0, 1.0]
+    source: "config.toml [persona]; можно переопределить при запуске"
+  mood_curve:                    # детерминированно из ярлыков; старт → финал
+    start: "из content_hash + уровня энтузиазма"
+    rule: "значимое хорошее ↑ энтузиазм (до «диких» правок); плохие места ↑ обиду, тон спокойнее"
+    offense_affects: content_only_never   # обида не отменяет замечания
+    sass_allows: "реплики, слегка задевающие автора (не жёстко)"
+
+# ---------------------------------------------------------------------
+# ПОЛИТИКА ДЕТЕРМИНИЗМА
+# ---------------------------------------------------------------------
+determinism:
+  - "суть (ярлыки, оценка, улики) — из кода и консенсуса"
+  - "свободна только формулировка голоса; допускается отклонение не в фактах"
+  - "кеш озвучки по content_hash — только dev-утилита"
+  - "никаких «%», только квартили Q1..Q4 и доли форм"

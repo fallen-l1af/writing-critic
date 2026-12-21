@@ -1,0 +1,122 @@
+# -*- coding: utf-8 -*-
+"""Локальный анализатор: измеримое считаем кодом (VISION I2).
+
+Без LLM: метрики, прокси-кривая напряжения, повторы, слова-паразиты, штампы,
+эвристики POV/времени, признаки формы.
+"""
+
+import re
+from collections import Counter
+
+from . import normalize as N
+
+try:
+    import pymorphy3 as _morph
+    _MORPH = _morph.MorphAnalyzer()
+except Exception:
+    _MORPH = None
+
+EMO = set("""радость страх гнев грусть боль слёзы ужас тревога счастье отчаяние
+надежда любовь ненависть стыд вина восторг горе испуг волнение ярость нежность
+обида тоска печаль умиление растерянность ярость злость спокойствие""".split())
+
+
+def _lemma(w):
+    if _MORPH:
+        return _MORPH.parse(w)[0].normal_form
+    return w.lower()
+
+
+def _quartile(idx, n):
+    if n <= 0:
+        return None
+    return int(idx / n * 4) + 1 if idx < n else 4
+
+
+def _tension_curve(paras):
+    """Прокси-напряжение по абзацам и пик (детерминированно)."""
+    scores = []
+    for p in paras:
+        sents = [s for s in re.split(r"[.!?…]+", p) if s.strip()]
+        lens = [len(N.words(s)) for s in sents] or [0]
+        mean = sum(lens) / len(lens)
+        var = sum((x - mean) ** 2 for x in lens) / len(lens)
+        excl = (p.count("!") + p.count("?")) / max(1, len(p)) * 100
+        emo = sum(1 for w in N.words(p) if w.lower() in EMO) / max(1, len(lens))
+        q_dash = 1 if ("—" in p or "«" in p) else 0
+        scores.append(0.5 * (var ** 0.5) + 1.5 * excl + 2.0 * emo + 1.5 * q_dash)
+    if not scores:
+        return [], None
+    mx = max(scores)
+    if mx > 0:
+        norm = [round(s / mx, 3) for s in scores]
+    else:
+        norm = scores
+    peak = max(range(len(scores)), key=lambda i: scores[i])
+    return norm, {"index": peak, "quartile": _quartile(peak, len(scores))}
+
+
+def analyze(text, lang):
+    text = N.normalize(text)
+    paras = N.paragraphs(text)
+    sents = lang.split_sentences(text)
+    toks = N.words(text)
+    low = [w.lower() for w in toks]
+
+    # --- базовые метрики
+    word_count = len(re.findall(r"[A-Za-zА-Яа-яЁё0-9\-]+", text))
+    sent_lens = [len(N.words(s)) for s in sents] or [0]
+    mean = sum(sent_lens) / len(sent_lens)
+    var = sum((x - mean) ** 2 for x in sent_lens) / len(sent_lens)
+
+    # --- диалог
+    dialogic = [p for p in paras if ("«" in p or p.strip().startswith("—") or p.strip().startswith("–"))]
+    dialogue_ratio = round(len(dialogic) / len(paras), 3) if paras else 0.0
+
+    # --- повторы (леммы, без стоп-слов, длина ≥ 4)
+    lemmas = [_lemma(w) for w in low if len(w) >= 4 and w not in lang.stopwords]
+    rep = Counter(l for l in lemmas if l not in lang.stopwords)
+    repeats = [(w, c) for w, c in rep.most_common(12) if c >= 3]
+
+    # --- слова-паразиты и штампы
+    crutch = [(c, text.lower().count(c)) for c in lang.crutch if text.lower().count(c) > 0]
+    cliche = [(c, text.lower().count(c)) for c in lang.cliches if text.lower().count(c) > 0]
+
+    # --- POV и время (грубые эвристики)
+    first = sum(low.count(x) for x in ("я", "мы", "мне", "меня", "нас", "наш", "моя", "мой"))
+    third = sum(low.count(x) for x in ("он", "она", "они", "его", "её", "их", "ему", "ей"))
+    pov = "first" if first > third else ("third" if third > first else "unclear")
+    past = sum(1 for w in low if len(w) > 3 and re.search(r"(л|ла|ло|ли)$", w))
+    pres = sum(1 for w in low if len(w) > 3 and re.search(r"(ет|ит|ут|ат|ешь|ишь|юсь|ется)$", w))
+    tense = "past" if past >= pres else ("present" if pres > past else "unclear")
+
+    # --- сцены (маркеры-разделители)
+    scenes = 1 + len(re.findall(r"(?m)^\s*(\*\s*\*\s*\*|#{1,3}\s|—{3,})\s*$", text))
+
+    curve, peak = _tension_curve(paras)
+
+    return {
+        "word_count": word_count,
+        "char_count": len(text),
+        "paragraphs": len(paras),
+        "sentences": len(sents),
+        "scene_markers": scenes,
+        "dialogue_ratio": dialogue_ratio,
+        "sentence_mean": round(mean, 2),
+        "sentence_std": round(var ** 0.5, 2),
+        "repeats": repeats,
+        "crutch": crutch,
+        "cliche": cliche,
+        "pov": pov,
+        "tense": tense,
+        "tension_curve": curve,
+        "tension_peak": peak,
+    }
+
+
+def form_clues(a):
+    return {
+        "words": a["word_count"],
+        "scenes": a["scene_markers"],
+        "dialogue_ratio": a["dialogue_ratio"],
+    }

@@ -1,0 +1,194 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+lint_concepts.py — линтер базы знаний (concepts.txt, labels.txt, rubric.txt).
+
+Проверяет (см. docs/CONVENTIONS.md §7, DECISIONS D-38):
+  errors:
+    - YAML парсится;
+    - все значения тегов ∈ tag_dictionary;
+    - id уникальны; see_also без битых ссылок;
+    - обязательные поля у концепций;
+    - meta.count == число концепций;
+    - каждый LLM-facet (detect=llm/hybrid) имеет оси в labels.txt;
+    - facet'ы labels.txt ∈ словарю facet'ов;
+    - значения polarity в labels ∈ values оси;
+    - facet_families в rubric: ключи ∈ facet'ам словаря, семейства ∈ family.
+  warnings:
+    - yaml-only наблюдения (неточные ссылки и т.п.)
+Выход: 0 — чисто, 1 — есть ошибки.
+"""
+
+import os
+import sys
+
+try:
+    import yaml
+except ImportError:
+    sys.exit("Нужен pyyaml")
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+C = os.path.join(ROOT, "concepts")
+
+
+def load(name):
+    with open(os.path.join(C, name), encoding="utf-8") as f:
+        return yaml.safe_load(f)
+
+
+def main():
+    errors, warnings = [], []
+    concepts = load("concepts.txt")
+    td = concepts["tag_dictionary"]
+    rows = concepts["concepts"]
+
+    # --- концепции: теги
+    for c in rows:
+        cid = c.get("id", "?")
+        for pair in str(c.get("tags", "")).split(";"):
+            pair = pair.strip()
+            if not pair:
+                continue
+            if "=" not in pair:
+                errors.append(f"{cid}: плохой тег «{pair}»")
+                continue
+            k, v = pair.split("=", 1)
+            k = k.strip()
+            if k not in td:
+                errors.append(f"{cid}: неизвестная ось тега «{k}»")
+                continue
+            for one in v.split(","):
+                if one.strip() not in td[k]:
+                    errors.append(f"{cid}: значение «{one.strip()}» не в словаре оси {k}")
+
+    # --- id и обязательные поля
+    ids = [c.get("id") for c in rows]
+    for dup in {i for i in ids if ids.count(i) > 1}:
+        errors.append(f"дублирующийся id: {dup}")
+    allids = set(ids)
+    req = ["id", "name", "tags", "essence", "apply", "verdict"]
+    for c in rows:
+        miss = [r for r in req if not c.get(r)]
+        if miss:
+            errors.append(f"{c.get('id')}: нет обязательных полей {miss}")
+        for ref in [x.strip() for x in str(c.get("see_also", "")).split(",") if x.strip()]:
+            if ref not in allids:
+                errors.append(f"{c.get('id')}: битая ссылка see_also → {ref}")
+
+    # --- meta.count
+    if concepts.get("meta", {}).get("count") != len(rows):
+        warnings.append(f"meta.count={concepts.get('meta', {}).get('count')} "
+                        f"≠ числа концепций {len(rows)}")
+
+    # --- LLM-facet'ы должны иметь меню
+    def detects(c):
+        for pair in str(c.get("tags", "")).split(";"):
+            if pair.strip().startswith("detect="):
+                return pair.split("=", 1)[1].strip().split(",")
+        return []
+    llm_facets, local_facets = set(), set()
+    for c in rows:
+        for pair in str(c.get("tags", "")).split(";"):
+            if pair.strip().startswith("facet="):
+                fs = pair.split("=", 1)[1].strip().split(",")
+        d = detects(c)
+        for f in fs:
+            (llm_facets if any(x in ("llm", "hybrid") for x in d) else local_facets).add(f)
+
+    labels = load("labels.txt")
+    lab_facets = set(labels.get("facets", {}).keys())
+    no_menu = set(labels.get("local_facets", {}).keys()) | {"branching"}
+    for f in sorted(llm_facets - no_menu):
+        if f not in lab_facets:
+            errors.append(f"LLM-facet «{f}» есть в concepts.txt, но нет осей в labels.txt (D-38)")
+    for f in sorted(lab_facets - set(td["facet"])):
+        errors.append(f"labels.txt: facet «{f}» отсутствует в словаре concepts.txt")
+    for f in sorted(lab_facets & no_menu):
+        warnings.append(f"labels.txt: facet «{f}» помечен как local/branching — меню не нужно?")
+
+    # --- polarity ∈ values
+    for fname, fdata in labels.get("facets", {}).items():
+        for ax in fdata.get("axes", []):
+            vals = set(ax.get("values", []))
+            for pk in ("ok", "bad"):
+                for v in ax.get("polarity", {}).get(pk, []):
+                    if v not in vals:
+                        errors.append(f"labels:{fname}.{ax.get('id')}: polarity.{pk} «{v}» не в values")
+
+    # --- rubric facet_families
+    rubric = load("rubric.txt")
+    for f, fams in rubric.get("facet_families", {}).items():
+        if f not in td["facet"]:
+            warnings.append(f"rubric.facet_families: неизвестный facet «{f}»")
+        for fam in fams:
+            if fam not in td["family"]:
+                warnings.append(f"rubric.facet_families[{f}]: семейство «{fam}» нет в словаре")
+
+    # --- examples.txt (реестр примеров)
+    import re as _re
+    EX = os.path.join(C, "examples.txt")
+    if os.path.exists(EX):
+        ex = yaml.safe_load(open(EX, encoding="utf-8"))
+        fx_dir = os.path.join(C, "fixtures")
+        for e in ex.get("examples", []):
+            eid = e.get("id", "?")
+            cid = e.get("concept")
+            if cid not in allids:
+                errors.append(f"examples:{eid}: concept «{cid}» не найден в concepts.txt")
+            if e.get("kind") not in ("example", "counterexample"):
+                errors.append(f"examples:{eid}: kind должен быть example|counterexample")
+            fpath = os.path.join(fx_dir, e.get("fixture", ""))
+            if not os.path.exists(fpath):
+                errors.append(f"examples:{eid}: fixture не найден: {e.get('fixture')}")
+            elif e.get("quote"):
+                txt = _re.sub(r"\s+", " ", open(fpath, encoding="utf-8").read())
+                q = _re.sub(r"\s+", " ", e["quote"]).strip()
+                if q not in txt:
+                    errors.append(f"examples:{eid}: цитата не найдена в {e.get('fixture')}")
+            ctags = {c["id"]: c.get("tags", "") for c in rows}.get(cid, "")
+            if e.get("kind") == "counterexample" and "counterexample_need=high" not in ctags:
+                warnings.append(f"examples:{eid}: контрпример, но у {cid} нет counterexample_need=high")
+            lab = e.get("label")
+            if lab:
+                for ax in labels.get("facets", {}).get(lab.get("facet"), {}).get("axes", []):
+                    if ax["id"] == lab.get("axis") and lab.get("value") not in ax["values"]:
+                        errors.append(f"examples:{eid}: label value «{lab.get('value')}» "
+                                      f"не в меню {lab.get('facet')}.{lab.get('axis')}")
+                if lab.get("facet") not in labels.get("facets", {}):
+                    errors.append(f"examples:{eid}: label facet «{lab.get('facet')}» нет в labels.txt")
+    else:
+        warnings.append("examples.txt отсутствует")
+
+    # --- examples_local.txt (иллюстрации из купленных работ; только если файл есть)
+    EXL = os.path.join(C, "examples_local.txt")
+    if os.path.exists(EXL):
+        exl = yaml.safe_load(open(EXL, encoding="utf-8")) or {}
+        for e in exl.get("examples", []):
+            eid = e.get("id", "?")
+            if e.get("concept") not in allids:
+                errors.append(f"examples_local:{eid}: concept «{e.get('concept')}» не найден")
+            if e.get("kind") not in ("example", "counterexample"):
+                errors.append(f"examples_local:{eid}: kind должен быть example|counterexample")
+            fp = os.path.join(fx_dir, e.get("fixture", ""))
+            if not os.path.exists(fp):
+                warnings.append(f"examples_local:{eid}: fixture локально отсутствует "
+                                f"({e.get('fixture')}) — проверить вручную")
+            lab = e.get("label")
+            if lab and lab.get("facet") in labels.get("facets", {}):
+                for ax in labels["facets"][lab["facet"]].get("axes", []):
+                    if ax["id"] == lab.get("axis") and lab.get("value") not in ax["values"]:
+                        errors.append(f"examples_local:{eid}: label value «{lab.get('value')}» "
+                                      f"не в меню {lab['facet']}.{lab.get('axis')}")
+
+    # --- отчёт
+    for w in warnings:
+        print("WARN ", w)
+    for e in errors:
+        print("ERROR", e)
+    print(f"\nconcepts={len(rows)} facets={len(td['facet'])} "
+          f"labels_facets={len(lab_facets)} errors={len(errors)} warnings={len(warnings)}")
+    return 1 if errors else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

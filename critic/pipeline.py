@@ -1,0 +1,96 @@
+# -*- coding: utf-8 -*-
+"""Оркестрация: локальный контур + LLM-половина (судья → консенсус → вердикт → голос)."""
+
+from . import (analyzer, config, consensus, forms, genre, judge, lang as langmod,
+               normalize, verdict, voice)
+from . import provider as prov
+from .knowledge import (examples_for, load_concepts, load_examples,
+                        load_examples_local, load_labels, load_rubric,
+                        preferred_folders)
+from .selector import select
+from .advisor import guide_for_findings
+
+
+def few_shot_limit(params, facets_n):
+    """Сколько иллюстраций класть в промпт судьи.
+
+    `few_shot_limit` может быть числом или "auto". Правило "auto": ~1.5 примера на
+    каждый активный (оцениваемый) facet, с зажимом [few_shot_min, few_shot_max].
+    """
+    fl = (params or {}).get("few_shot_limit", "auto")
+    if isinstance(fl, str) and fl.strip().lower() in ("auto", ""):
+        lim = round(float((params or {}).get("few_shot_per_facet", 1.5)) * max(1, facets_n))
+        return max(int((params or {}).get("few_shot_min", 6)),
+                   min(int((params or {}).get("few_shot_max", 24)), lim))
+    return int(fl)
+
+
+def local_context(text, code=None, cfg=None):
+    cfg = cfg or config.load_config()
+    code = code or config.provider_conf(cfg)["language"]
+    lp = langmod.load(code)
+    norm = normalize.normalize(text)
+    a = analyzer.analyze(norm, lp)
+    form = forms.classify(analyzer.form_clues(a))
+    concepts = load_concepts()
+    labels = load_labels()
+    rubric = load_rubric()
+    sel = select(concepts, form)
+    facets = sorted(set(sel) & set(labels["facets"]))
+    return {"norm": norm, "analysis": a, "form": form, "concepts": concepts,
+            "labels": labels, "rubric": rubric, "selected": sel, "facets": facets,
+            "hash": normalize.content_hash(norm)}
+
+
+def review(text, cfg=None, use_llm=True, temperature=0.0, judge_fn=None, tone=None):
+    cfg = cfg or config.load_config()
+    pc = config.provider_conf(cfg)
+    ctx = local_context(text, cfg=cfg)
+    out = {"hash": ctx["hash"], "form": ctx["form"], "analysis": ctx["analysis"],
+           "selected": ctx["selected"]}
+    if not use_llm:
+        return out
+
+    params = pc.get("params", {})
+    p = prov.Provider(pc["base_url"], config.load_api_key(cfg))
+    jm = pc["models"].get("judge") or pc["models"].get("voice")
+    # автоопределение жанра (лёгкой моделью) → включаем фильтр по жанру (D-54)
+    if params.get("genre_autodetect", True):
+        try:
+            g = genre.detect(p, pc["models"].get("chat") or jm, ctx["norm"])
+            if g:
+                ctx["form"]["genre"] = g
+                ctx["selected"] = select(ctx["concepts"], ctx["form"])
+                ctx["facets"] = sorted(set(ctx["selected"]) & set(ctx["labels"]))
+                out["form"] = ctx["form"]
+                out["selected"] = ctx["selected"]
+        except Exception:
+            pass
+    entries = list((load_examples() or {}).get("examples", [])) \
+        + list((load_examples_local() or {}).get("examples", []))
+    fl = few_shot_limit(params, len(ctx.get("facets") or []))
+    fs = judge.few_shot_text(examples_for(entries, ctx["concepts"], ctx["facets"],
+                                          limit=fl, preferred=preferred_folders()))
+    items, meta = consensus.run_adaptive(
+        p, jm, ctx["labels"], ctx["facets"], ctx["norm"],
+        min_runs=params.get("n_runs_min", 2), max_runs=params.get("n_runs_max", 5),
+        temperature=temperature, judge_fn=judge_fn, norm_text=ctx["norm"], few_shot=fs)
+    script = verdict.build(items, ctx["labels"], ctx["rubric"], local=ctx["analysis"])
+    # точечно: разделы методички по топ-находкам → голосу (D-85)
+    top_facets = []
+    for key in ("critique_significant", "praise_significant", "critique_minor", "praise_minor"):
+        for e in (script.get(key) or []):
+            f = e.get("facet")
+            if f and f not in top_facets:
+                top_facets.append(f)
+    guide = guide_for_findings(top_facets, limit=3)
+    # D-51: голос тяжёлый в разборе; при economy_voice — лёгкий (models.chat)
+    if params.get("economy_voice"):
+        vm = pc["models"].get("chat") or pc["models"].get("voice") or jm
+    else:
+        vm = pc["models"].get("voice") or jm
+    text_out = voice.compose(p, vm, script, tone=tone or pc.get("persona"),
+                             soft_target=tuple(pc.get("output", {}).get("soft_target_sentences", [4, 8])),
+                             guide=guide)
+    out.update({"consensus": items, "vote": meta, "script": script, "review": text_out})
+    return out

@@ -1,0 +1,615 @@
+# =====================================================================
+# LABELS — меню ярлыков судьи (структурные facet'ы)
+# Формат: YAML (см. docs/CONVENTIONS.md).
+# ---------------------------------------------------------------------
+# Судья (LLM) по каждому facet'у выбирает значение ИЗ МЕНЮ (не свободный текст)
+# и обязан привести улику-цитату (где требуется). Ярлыки — носитель постоянства:
+# голосование идёт по ним, а вердикт считается формулой (см. rubric.txt).
+# =====================================================================
+
+meta:
+  schema: 1
+  updated: 2026-12-20
+  version: "0.2 (утверждено)"
+  status: "approved 2026-12-20"
+  provenance: >
+    Опора — концепции из concepts.txt (поля author/source у каждой записи); ссылки
+    на конкретные id указаны в поле `concepts` каждой оси. Сводка литературы и
+    матрица покрытия (facet × жанр/форма, пробелы) — в concepts/coverage.txt
+    (генерируется tools/coverage_report.py, вручную не править).
+  coverage_note: >
+    Меню покрывает все LLM-оцениваемые facet'ы. Facet'ы без меню (считает код или
+    генерирует заново): repetition, continuity, economy (локальный анализ) и
+    branching (генеративные развилки, не детекция). Список — в разделе local_facets.
+
+principles:
+  - "Одно значение на ось. Если не определить — брать special value «unclear» и помечать низкую уверенность."
+  - "Никаких процентов и чисел: позиции — квартили Q1..Q4; прочее — категории."
+  - "evidence=required ⇒ вердикт по этой оси недействителен без цитаты (подстрока в тексте)."
+  - "Каждый ярлык несёт confidence: high/low (влияет на severity и на вердикт)."
+  - "polarity.ok ⇒ вклад в похвалу; polarity.bad ⇒ вклад в критику; вне списков — нейтрально."
+  - "Применимость оси к форме/жанру: берётся из concepts.txt (scale/genre/fit)."
+
+# ---------------------------------------------------------------------
+# ЯДРО ОСЕЙ ПО facet'ам
+# ---------------------------------------------------------------------
+facets:
+
+  architecture:
+    families: [three-act, five-act, freytag, kishotenketsu, story-circle, hero-journey, mice, story-spine]
+    axes:
+      - id: structure_type
+        question: "Какой каркас истории ближе всего?"
+        values: [three-act, five-act, freytag, kishotenketsu, hero-journey, story-circle, episodic, none, unclear]
+        evidence: helpful
+        polarity: {ok: [three-act, five-act, freytag, kishotenketsu, hero-journey, story-circle], bad: [episodic, none]}
+        concepts: [STR-001, STR-002, STR-004, STR-008]
+      - id: inciting_incident
+        question: "Есть ли событие-толчок и когда оно?"
+        values: [early, on-time, late, missing, unclear]
+        evidence: required
+        polarity: {ok: [early, on-time], bad: [late, missing]}
+        concepts: [HOK-003]
+      - id: midpoint_turn
+        question: "Есть ли переворот в середине?"
+        values: [yes, weak, no, n/a, unclear]
+        evidence: required
+        polarity: {ok: [yes], bad: [no]}
+        concepts: [STR-006, STR-002]
+      - id: climax
+        question: "Насколько ясна и сильна кульминация?"
+        values: [clear, weak, missing, unclear]
+        evidence: required
+        polarity: {ok: [clear], bad: [weak, missing]}
+        concepts: [STR-001, TEN-001]
+      - id: causal_chain
+        question: "Связаны ли события причинно?"
+        values: [but-therefore, mixed, and-then, unclear]
+        evidence: required
+        polarity: {ok: [but-therefore], bad: [and-then]}
+        concepts: [TEN-006, STR-010]
+      - id: promise_payoff
+        question: "Соблюдён ли цикл обещание→прогресс→расплата?"
+        values: [complete, no-payoff, no-setup, n/a]
+        evidence: required
+        polarity: {ok: [complete], bad: [no-payoff, no-setup]}
+        concepts: [TEN-008, STR-011]
+
+  tension-rhythm:
+    families: [stakes, scene-sequel, mru, goal-conflict-disaster, yes-but, but-therefore, try-fail, suspense-surprise]
+    axes:
+      - id: wave
+        question: "Есть ли чередование напряжения и спада?"
+        values: [none, weak, ok, strong, unclear]
+        evidence: helpful
+        polarity: {ok: [ok, strong], bad: [none]}
+        concepts: [TEN-001]
+      - id: peak_position
+        question: "В какой четверти пик напряжения?"
+        values: [Q1, Q2, Q3, Q4, unclear]
+        evidence: helpful
+        polarity: {ok: [], bad: []}
+        note: "Сверяется с targets[tension-rhythm][форма] в rubric.txt."
+        concepts: [TEN-001]
+      - id: peak_matches_target
+        question: "Совпадает ли положение пика с целью для этой формы?"
+        values: [yes, no, n/a, unclear]
+        evidence: none
+        polarity: {ok: [yes], bad: [no]}
+        concepts: [TEN-001]
+      - id: scene_sequel
+        question: "Баланс действия и реакции?"
+        values: [action-heavy, reaction-heavy, balanced, n/a]
+        evidence: helpful
+        polarity: {ok: [balanced], bad: [action-heavy, reaction-heavy]}
+        concepts: [TEN-002]
+      - id: stakes
+        question: "Растут ли ставки?"
+        values: [rising, flat, dropping, unclear]
+        evidence: required
+        polarity: {ok: [rising], bad: [flat, dropping]}
+        concepts: [TEN-013]
+      - id: scene_goal_outcome
+        question: "Кончаются ли сцены осложнением (цель→конфликт→бедствие)?"
+        values: [mostly-complications, mixed, mostly-flat, unclear]
+        evidence: required
+        polarity: {ok: [mostly-complications], bad: [mostly-flat]}
+        concepts: [TEN-004]
+
+  arc:
+    families: [character-arc, lie-truth, want-need, wound-ghost]
+    axes:
+      - id: arc_type
+        question: "Тип дуги центрального героя?"
+        values: [positive, negative, flat, disillusionment, none, unclear]
+        evidence: required
+        polarity: {ok: [positive, negative, flat, disillusionment], bad: [none]}
+        concepts: [CHR-001]
+      - id: want_need_gap
+        question: "Есть ли разрыв между осознанным желанием и нуждой?"
+        values: [clear, partial, none, unclear]
+        evidence: required
+        polarity: {ok: [clear, partial], bad: [none]}
+        concepts: [CHR-003]
+      - id: lie_believed
+        question: "Есть ли ложное убеждение героя и его перелом?"
+        values: [present, implied, none, unclear]
+        evidence: required
+        polarity: {ok: [present], bad: [none]}
+        concepts: [CHR-002]
+      - id: change_evidence
+        question: "Изменение героя показано поступком или только названо?"
+        values: [shown, stated-only, no-change, n/a]
+        evidence: required
+        polarity: {ok: [shown], bad: [stated-only]}
+        concepts: [CHR-001, PRS-001]
+      - id: agency
+        question: "Герой действует или с ним «всё происходит»?"
+        values: [high, medium, low, unclear]
+        evidence: required
+        polarity: {ok: [high, medium], bad: [low]}
+        concepts: [CHR-009]
+
+  character-appeal:
+    families: [gmc, round-flat, likeability, competence, agency]
+    axes:
+      - id: likeability_hook
+        question: "Есть ли ранний повод за героя болеть?"
+        values: [early, late, none, unclear]
+        evidence: required
+        polarity: {ok: [early], bad: [none]}
+        concepts: [CHR-008]
+      - id: gmc
+        question: "Полны ли цель/мотивация/конфликт у ключевых лиц?"
+        values: [complete, partial, missing, unclear]
+        evidence: required
+        polarity: {ok: [complete, partial], bad: [missing]}
+        concepts: [CHR-004]
+      - id: competence
+        question: "Показано ли, что герой в чём-то умел?"
+        values: [yes, some, no, unclear]
+        evidence: helpful
+        polarity: {ok: [yes, some], bad: [no]}
+        concepts: [CHR-010]
+      - id: flaw
+        question: "Есть ли изъян, из-за которого герой дорожится?"
+        values: [present, implied, none, unclear]
+        evidence: required
+        polarity: {ok: [present], bad: [none]}
+        concepts: [CHR-011]
+      - id: roundness
+        question: "Насколько жив центральный герой (не «анкета»)?"
+        values: [round, mixed, flat, unclear]
+        evidence: helpful
+        polarity: {ok: [round, mixed], bad: [flat]}
+        concepts: [CHR-006, CHR-007]
+
+  theme:
+    families: [controlling-idea, moral-argument, four-corner, premise, theme-stated]
+    axes:
+      - id: theme_delivery
+        question: "Тема показана событиями или объявлена словами?"
+        values: [shown, stated-only, absent, unclear]
+        evidence: required
+        polarity: {ok: [shown], bad: [stated-only, absent]}
+        concepts: [THM-002, THM-001]
+      - id: controlling_idea
+        question: "Считывается ли главная идея (о цене/выводе)?"
+        values: [clear, vague, absent, unclear]
+        evidence: required
+        polarity: {ok: [clear], bad: [absent]}
+        concepts: [THM-001]
+      - id: position_opposition
+        question: "Разложена ли тема на позиции персонажей?"
+        values: [none, two, three-plus, unclear]
+        evidence: required
+        polarity: {ok: [two, three-plus], bad: [none]}
+        concepts: [THM-003]
+      - id: on_the_nose
+        question: "Не слишком ли тема лобовая?"
+        values: [no, somewhat, heavy, n/a]
+        evidence: required
+        polarity: {ok: [no], bad: [heavy]}
+        concepts: [THM-005]
+
+  hook:
+    families: [opening-line, genre-promise, inciting-incident, story-promise]
+    axes:
+      - id: opening_line
+        question: "Насколько цепляет первая строка?"
+        values: [strong, neutral, weak, unclear]
+        evidence: required
+        polarity: {ok: [strong], bad: [weak]}
+        concepts: [HOK-001]
+      - id: genre_promise
+        question: "Понятно ли и держится ли жанровое обещание?"
+        values: [clear, vague, misleading, unclear]
+        evidence: helpful
+        polarity: {ok: [clear], bad: [misleading]}
+        concepts: [HOK-002, STR-011]
+      - id: orientation_speed
+        question: "Как быстро читатель понимает кто/где/когда?"
+        values: [immediate, delayed-ok, confusing, unclear]
+        evidence: required
+        polarity: {ok: [immediate, delayed-ok], bad: [confusing]}
+        concepts: [IMM-002]
+
+  ending:
+    families: [earned-ending, twist, final-image, setup-payoff]
+    axes:
+      - id: ending_type
+        question: "Какова природа развязки?"
+        values: [earned, twist-prepared, twist-unearned, deus-ex-machina, abrupt, open-intended, unclear]
+        evidence: required
+        polarity: {ok: [earned, twist-prepared, open-intended], bad: [twist-unearned, deus-ex-machina, abrupt]}
+        concepts: [END-001, END-002]
+      - id: setup_payoff
+        question: "Есть ли незакрытые закладки или неоплаченные расплаты?"
+        values: [complete, dangling-setup, unearned-payoff, n/a]
+        evidence: required
+        polarity: {ok: [complete], bad: [dangling-setup, unearned-payoff]}
+        concepts: [TEN-011]
+      - id: final_image
+        question: "Рифмуется ли финальный образ с открывающим?"
+        values: [yes, partial, no]
+        evidence: helpful
+        polarity: {ok: [yes, partial], bad: [no]}
+        concepts: [END-003]
+      - id: emotional_landing
+        question: "Оставляет ли финал чувство (не «пшик»)?"
+        values: [lands, flat, unearned, unclear]
+        evidence: required
+        polarity: {ok: [lands], bad: [flat, unearned]}
+        concepts: [THM-001, END-001]
+
+  dialogue:
+    families: [subtext, dialogue-beats, talking-heads, exposition-dialogue]
+    axes:
+      - id: presence
+        question: "Сколько в тексте диалога?"
+        values: [dominant, moderate, minimal, none]
+        evidence: none
+        polarity: {ok: [], bad: []}
+        concepts: [DIA-002]
+      - id: subtext
+        question: "Есть ли подтекст или всё лобовое?"
+        values: [rich, functional, on-the-nose, n/a]
+        evidence: required
+        polarity: {ok: [rich, functional], bad: [on-the-nose]}
+        concepts: [DIA-001]
+      - id: dialogue_function
+        question: "Работает ли диалог или это «говорящие головы»/пересказ?"
+        values: [scene-driven, info-dump, talking-heads, n/a]
+        evidence: required
+        polarity: {ok: [scene-driven], bad: [info-dump, talking-heads]}
+        concepts: [DIA-003, DIA-004]
+      - id: distinct_voices
+        question: "Различимы ли голоса персонажей?"
+        values: [yes, partial, no, n/a]
+        evidence: helpful
+        polarity: {ok: [yes, partial], bad: [no]}
+        concepts: [DIA-002]
+
+  genre-contract:
+    families: [genre-promise, romance-beats, detective-fairplay, horror-dread, sanderson-laws]
+    axes:
+      - id: genre
+        question: "Какой жанр(ы) задаёт текст?"
+        values: [universal, literary, comedy, satire, drama, tragedy, mystery, crime, noir, thriller, horror, romance, romcom, fantasy, urban-fantasy, sf, hard-sf, space-opera, time-travel, dystopia, post-apocalyptic, alternate-history, historical, gothic, weird, spy, heist, war, survival, western, myth, fable, folk-tale, parable, magical-realism, slice-of-life, coming-of-age, children, middle-grade, young-adult, epic, cozy-mystery, hardboiled, procedural, melodrama, slipstream, surreal, cyberpunk, mixed, unclear]
+        evidence: none
+        polarity: {ok: [], bad: []}
+        note: "Полный список жанров — concepts.txt tag_dictionary.genre; здесь зеркало для судьи."
+        concepts: [HOK-002]
+      - id: conventions_met
+        question: "Выполнены ли ключевые конвенции распознанного жанра?"
+        values: [yes, partial, no, n/a, unclear]
+        evidence: required
+        polarity: {ok: [yes, partial], bad: [no]}
+        note: "Сверяется с жанровыми концепциями (GEN/ROM/HOR/MYS/THR/SFR/FAN/APO/SPO…)."
+        concepts: [HOK-002, STR-011]
+      - id: promises_met
+        question: "Выполнены ли жанровые обещания?"
+        values: [yes, partial, no, n/a]
+        evidence: required
+        polarity: {ok: [yes], bad: [no]}
+        concepts: [STR-011]
+      - id: fairplay
+        question: "Детектив: честна ли игра (улики даны до разгадки)?"
+        values: [fair, loose, cheating, n/a, unclear]
+        evidence: required
+        polarity: {ok: [fair], bad: [cheating]}
+        concepts: [GEN-002]
+      - id: dread_vs_shock
+        question: "Хоррор: нагнетание предчувствия или только внезапные пугалки?"
+        values: [dread-led, shock-led, mixed, n/a]
+        evidence: helpful
+        polarity: {ok: [dread-led, mixed], bad: [shock-led]}
+        concepts: [GEN-003]
+      - id: world_rules
+        question: "Фэнтези/НФ: держатся ли правила мира?"
+        values: [held, soft, broken, n/a, unclear]
+        evidence: required
+        polarity: {ok: [held, soft], bad: [broken]}
+        concepts: [GEN-004]
+
+  immersion:
+    families: [verisimilitude, orientation, white-room, pov-consistency, sensory-detail]
+    axes:
+      - id: grounding
+        question: "Достаточно ли якорей (кто/где/когда)?"
+        values: [clear, delayed-ok, confusing, unclear]
+        evidence: required
+        polarity: {ok: [clear, delayed-ok], bad: [confusing]}
+        concepts: [IMM-002]
+      - id: world_specificity
+        question: "Есть ли точные детали мира?"
+        values: [rich, thin, generic, unclear]
+        evidence: helpful
+        polarity: {ok: [rich], bad: [generic]}
+        concepts: [IMM-001, IMM-003]
+      - id: sensory_channels
+        question: "Задействованы ли не-визуальные каналы?"
+        values: [multi, visual-only, unclear]
+        evidence: helpful
+        polarity: {ok: [multi], bad: [visual-only]}
+        concepts: [PRS-010]
+      - id: pov_consistency
+        question: "Держится ли точка зрения?"
+        values: [consistent, minor-slips, broken, n/a, unclear]
+        evidence: required
+        polarity: {ok: [consistent], bad: [broken]}
+        concepts: [IMM-004]
+
+  prose:
+    families: [show-tell, psychic-distance, filter-words, sentence-rhythm, purple-prose]
+    axes:
+      - id: show_tell
+        question: "Ведущее начало — показ или называние?"
+        values: [show-led, mixed, tell-led, unclear]
+        evidence: required
+        polarity: {ok: [show-led, mixed], bad: [tell-led]}
+        concepts: [PRS-001]
+      - id: psychic_distance
+        question: "Стабильна ли дистанция до героя?"
+        values: [stable, jumps, n/a, unclear]
+        evidence: required
+        polarity: {ok: [stable], bad: [jumps]}
+        concepts: [PRS-002]
+      - id: density
+        question: "Плотность обработки (украшения) под контролем?"
+        values: [controlled, ornate, flat, unclear]
+        evidence: helpful
+        polarity: {ok: [controlled], bad: [ornate, flat]}
+        concepts: [PRS-012]
+      - id: authorial_voice
+        question: "Есть ли различимый авторский голос?"
+        values: [distinct, faint, generic, unclear]
+        evidence: helpful
+        polarity: {ok: [distinct], bad: [generic]}
+        concepts: [PRS-007]
+
+  humor:
+    families: [rule-of-three, setup-punchline, callback, straight-man, comic-escalation, incongruity, satirical-target, exaggeration, deadpan]
+    axes:
+      - id: joke_density
+        question: "Сколько в тексте юмора?"
+        values: [none, sparse, steady, relentless]
+        evidence: none
+        polarity: {ok: [steady], bad: [none]}
+        concepts: [HUM-002]
+      - id: humor_type
+        question: "Какой юмор преобладает?"
+        values: [situational, verbal, character-based, absurd, dark, satire, mixed, none]
+        evidence: helpful
+        polarity: {ok: [situational, verbal, character-based], bad: []}
+        concepts: [HUM-006, SAT-001]
+      - id: laugh_lands
+        question: "Смешно ли (смех получается)?"
+        values: [lands, hit-or-miss, falls-flat, n/a, unclear]
+        evidence: required
+        polarity: {ok: [lands], bad: [falls-flat]}
+        concepts: [HUM-002]
+      - id: comedy_mechanics
+        question: "Есть ли выстроенная механика шутки (setup/правило трёх/колбэк)?"
+        values: [built, basic, absent, n/a]
+        evidence: required
+        polarity: {ok: [built, basic], bad: [absent]}
+        concepts: [HUM-001, HUM-002, HUM-003]
+
+  narration:
+    families: [unreliable-narrator, focalization, nonlinear, frame-story, person, tense-narration, stream-of-consciousness, epistolary, vignette]
+    axes:
+      - id: person
+        question: "Какое лицо повествования?"
+        values: [first, second, third-limited, third-omniscient, mixed, unclear]
+        evidence: helpful
+        polarity: {ok: [], bad: [mixed]}
+        concepts: [NAR-004]
+      - id: tense
+        question: "В каком времени ведётся повествование?"
+        values: [past, present, mixed, unclear]
+        evidence: required
+        polarity: {ok: [], bad: [mixed]}
+        concepts: [NAR-005]
+      - id: reliability
+        question: "Надёжен ли рассказчик?"
+        values: [reliable, unreliable-signaled, unreliable-unmarked, n/a, unclear]
+        evidence: required
+        polarity: {ok: [], bad: [unreliable-unmarked]}
+        concepts: [NAR-001]
+      - id: chronology
+        question: "Линейна ли хронология?"
+        values: [linear, non-linear-intentional, non-linear-confusing]
+        evidence: helpful
+        polarity: {ok: [], bad: [non-linear-confusing]}
+        concepts: [NAR-003]
+      - id: narrative_form
+        question: "Особая форма повествования?"
+        values: [standard, epistolary, frame, vignette, stream-of-consciousness, mixed]
+        evidence: helpful
+        polarity: {ok: [], bad: []}
+        concepts: [NAR-006, NAR-007, NAR-008, NAR-009]
+
+  pacing:
+    families: [pacing, drag, scene-economy, procedural]
+    axes:
+      - id: pace
+        question: "Каков темп?"
+        values: [slow, steady, brisk, breakneck, uneven, unclear]
+        evidence: helpful
+        polarity: {ok: [steady, brisk], bad: [uneven]}
+        concepts: [PAC-001]
+      - id: drag
+        question: "Есть ли провисание?"
+        values: [none, minor, sagging-middle, pervasive, unclear]
+        evidence: required
+        polarity: {ok: [none, minor], bad: [sagging-middle, pervasive]}
+        concepts: [PAC-002]
+      - id: pace_matches_form
+        question: "Соответствует ли темп форме?"
+        values: [yes, no, n/a, unclear]
+        evidence: none
+        polarity: {ok: [yes], bad: [no]}
+        concepts: [PAC-001]
+      - id: event_density
+        question: "Плотность нового (событий/информации)?"
+        values: [sparse, balanced, dense, unclear]
+        evidence: helpful
+        polarity: {ok: [balanced], bad: [sparse]}
+        concepts: [PAC-001]
+
+  worldbuilding:
+    families: [secondary-world, sanderson-laws, iceberg, infodump, novum, alt-history, postapoc, space-opera, hard-sf, time-travel]
+    axes:
+      - id: world_delivery
+        question: "Как подан мир?"
+        values: [woven, mixed, lectured, unclear]
+        evidence: required
+        polarity: {ok: [woven], bad: [lectured]}
+        concepts: [WLD-001, WLD-002]
+      - id: world_consistency
+        question: "Держатся ли правила мира?"
+        values: [consistent, soft, broken, n/a, unclear]
+        evidence: required
+        polarity: {ok: [consistent, soft], bad: [broken]}
+        concepts: [FAN-001, GEN-004, FAN-002]
+      - id: specificity
+        question: "Насколько мир конкретен?"
+        values: [rich, thin, generic, unclear]
+        evidence: helpful
+        polarity: {ok: [rich], bad: [generic]}
+        concepts: [WLD-001, IMG-001]
+      - id: exposition_load
+        question: "Много ли пояснений мира?"
+        values: [light, heavy, unclear]
+        evidence: required
+        polarity: {ok: [light], bad: [heavy]}
+        concepts: [WLD-002]
+
+  tone:
+    families: [tone-consistency, mood-whiplash, frye-modes, weird, melodrama, hardboiled, slipstream, surreal]
+    axes:
+      - id: register
+        question: "Общий регистр текста?"
+        values: [comic, tragic, ironic, lyrical, dark, neutral, mixed, unclear]
+        evidence: helpful
+        polarity: {ok: [], bad: []}
+        concepts: [TON-001, FRY-001]
+      - id: tone_consistency
+        question: "Ровен ли тон?"
+        values: [consistent, uneven, whiplash, unclear]
+        evidence: required
+        polarity: {ok: [consistent], bad: [whiplash]}
+        concepts: [TON-001, TON-002]
+      - id: register_matches_genre
+        question: "Подходит ли регистр жанру?"
+        values: [yes, no, n/a, unclear]
+        evidence: helpful
+        polarity: {ok: [yes], bad: [no]}
+        concepts: [TON-001, MEL-001]
+      - id: emotional_temperature
+        question: "Не перегрета ли эмоция (мелодрама/сентиментальность)?"
+        values: [restrained, warm, overheated, n/a]
+        evidence: required
+        polarity: {ok: [restrained, warm], bad: [overheated]}
+        concepts: [MEL-001, PRS-014]
+
+  imagery:
+    families: [imagery-system, motif, allegory]
+    axes:
+      - id: imagery_system
+        question: "Есть ли система образов?"
+        values: [systematic, scattered, none, unclear]
+        evidence: helpful
+        polarity: {ok: [systematic], bad: [none]}
+        concepts: [IMG-001]
+      - id: motif
+        question: "Работает ли мотив?"
+        values: [effective, heavy-handed, absent, n/a]
+        evidence: helpful
+        polarity: {ok: [effective], bad: [heavy-handed]}
+        concepts: [IMG-002]
+      - id: symbolism
+        question: "Насколько органична символика?"
+        values: [organic, on-the-nose, none, unclear]
+        evidence: required
+        polarity: {ok: [organic], bad: [on-the-nose, none]}
+        concepts: [THM-007, IMG-001]
+
+  audience:
+    families: [middle-grade, new-adult]
+    axes:
+      - id: age_band
+        question: "На какой возраст ориентирован текст?"
+        values: [children, middle-grade, young-adult, adult, unclear]
+        evidence: none
+        polarity: {ok: [], bad: []}
+        concepts: [AUD-001, CHI-001]
+      - id: appropriateness
+        question: "Соразмерны ли темы и язык возрасту?"
+        values: [fits, too-simple, too-adult, uneven, n/a, unclear]
+        evidence: required
+        polarity: {ok: [fits], bad: [too-adult, uneven]}
+        concepts: [AUD-001, CHI-001]
+      - id: language_complexity
+        question: "Подходит ли сложность языка читателю?"
+        values: [appropriate, too-hard, too-simple, unclear]
+        evidence: helpful
+        polarity: {ok: [appropriate], bad: [too-hard, too-simple]}
+        concepts: [CHI-001, PRS-004]
+
+# ---------------------------------------------------------------------
+# ЛОКАЛЬНЫЕ facet'ы (считает код; формат вывода — не меню, а данные)
+# ---------------------------------------------------------------------
+local_facets:
+  repetition:
+    output: "список повторов: лемма → число, позиции; слова-паразиты"
+    concepts: [EDT-001, EDT-002]
+  continuity:
+    output: "список расхождений: имя/число/время/деталь → места"
+    concepts: [EDT-003, IMM-005]
+  economy:
+    output: "сцены без функции; кандидаты на сокращение/слияние"
+    concepts: [EDT-004, EDT-006, PRS-008]
+
+# ---------------------------------------------------------------------
+# МЕТА-ОСИ
+# ---------------------------------------------------------------------
+meta_axes:
+  confidence:
+    question: "Насколько судья уверен в ярлыке (после голосования)?"
+    values: [high, low]
+    note: "Низкая уверенность ослабляет severity, но ярлык сохраняется."
+  evidence_quote:
+    note: "Подстрока из текста, подтверждающая ярлык (для evidence=required обязательна)."
+
+# ---------------------------------------------------------------------
+# ПОРОГИ ДЛЯ ИНТЕРПРЕТАЦИИ (используются verdict; уточнить на эталонах)
+# ---------------------------------------------------------------------
+interpretation:
+  praise_source:
+    - "polarity.ok ярлыки с confidence=high"
+  critique_source:
+    - "polarity.bad ярлыки с confidence=high"
+  severity_hint: "важность = f(вес facet из rubric.weights, подтверждённость уликой, confidence)"
+  low_confidence_handling: "понижать в мелочь; не строить на них вердикт-формулу"

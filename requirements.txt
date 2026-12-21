@@ -1,0 +1,8 @@
+# Writing Critic — зависимости проекта
+# Установка: .venv/bin/pip install -r requirements.txt
+
+PyYAML>=6.0        # чтение concepts.txt / labels.txt / rubric.txt / manifest
+Pillow>=10.0       # ui/render_png.py (PNG-предпросмотр)
+
+# Опционально (улучшает анализ повторов и лемматизацию):
+# pymorphy3>=2.0

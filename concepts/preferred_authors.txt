@@ -1,0 +1,7 @@
+# Приоритетные авторы (заполняется из GUI). Одна папка в строке.
+sources/pd/doyle
+sources/pd/verne
+sources/pd/poe
+sources/local/lovecraft
+sources/pd/wells
+sources/local/asimov

@@ -1,0 +1,137 @@
+========================================================================
+BIBLIOGRAPHY — литература проекта (генерируется)
+Не редактировать вручную: правь concepts.txt (и/или tools/gen_bibliography.py)
+========================================================================
+
+------------------------------------------------------------------------
+1. ИСТОЧНИКИ КОНЦЕПЦИЙ (из concepts.txt: author / source)
+------------------------------------------------------------------------
+  [16] практика — редакторская практика
+  [12] практика — жанровая практика
+  [10] практика — литературная практика
+  [ 6] John Truby — The Anatomy of Story (2007)
+  [ 6] практика — сценарная практика
+  [ 5] Blake Snyder — Save the Cat! (2005)
+  [ 4] практика — драматургическая практика
+  [ 3] Dwight V. Swain — Techniques of the Selling Writer (1965)
+  [ 3] Gwen Hayes — Romancing the Beat (2016)
+  [ 3] Аристотель — Поэтика (~335 до н.э.)
+  [ 3] практика — литературная традиция
+  [ 3] практика детектива — жанровая практика
+  [ 2] Brandon Sanderson — лекции по письму (BYU)
+  [ 2] Gérard Genette — Narrative Discourse (1972)
+  [ 2] K. M. Weiland — Creating Character Arcs (2016)
+  [ 2] Robert McKee — Dialogue (2016)
+  [ 1] Alfred Hitchcock — беседа о «бомбе под столом»
+  [ 1] Angela Ackerman & Becca Puglisi — The Emotion Thesaurus (2012)
+  [ 1] Angela Ackerman & Becca Puglisi — The Negative Trait Thesaurus (2014)
+  [ 1] Arthur Koestler; Henri Bergson — The Act of Creation (1964); Laughter (1900)
+  [ 1] Arthur Quiller-Couch; Stephen King — On the Art of Writing (1916); On Writing (2000)
+  [ 1] Bill Johnson — A Story is a Promise (2000)
+  [ 1] Brandon Sanderson — эссе о «магических системах»
+  [ 1] Christopher Booker — The Seven Basic Plots (2004)
+  [ 1] Christopher Vogler — The Writer's Journey (1992)
+  [ 1] Dan Harmon — Story Circle (по мотивам Кэмпбелла)
+  [ 1] Darko Suvin — Metamorphoses of Science Fiction (1979)
+  [ 1] Debra Dixon — GMC: Goal, Motivation & Conflict (1996)
+  [ 1] Dwight V. Swain; практика драматургии — Techniques of the Selling Writer (1965)
+  [ 1] E. M. Forster — Aspects of the Novel (1927)
+  [ 1] Elmore Leonard; практика — 10 Rules of Writing (2001); редакторская практика
+  [ 1] Ernest Hemingway — Death in the Afternoon (1932)
+  [ 1] Gary Provost — 100 Ways to Improve Your Writing (1985)
+  [ 1] George Orwell — Politics and the English Language (1946)
+  [ 1] Georges Polti — Les Trente-Six Situations Dramatiques (1895)
+  [ 1] Gustav Freytag — Die Technik des Dramas (1863)
+  [ 1] Gwen Hayes; Jennifer Crusie — Romancing the Beat (2016); эссе о романе
+  [ 1] Gérard Genette; David Bordwell — Narrative Discourse (1972); Narration in the Fiction Film (1985)
+  [ 1] H. P. Lovecraft; Noël Carroll — Supernatural Horror in Literature (1927); The Philosophy of Horror (1990)
+  [ 1] H. P. Lovecraft; практика — Supernatural Horror in Literature (1927)
+  [ 1] Helen Sword; George Orwell — The Writer's Diet (2016); Politics and the English Language (1946)
+  [ 1] J. R. R. Tolkien — On Fairy-Stories (1947)
+  [ 1] Jennifer Crusie; практика — эссе о романе; жанровая практика
+  [ 1] John Gardner — The Art of Fiction (1983)
+  [ 1] John Truby; Ackerman & Puglisi — Anatomy of Story (2007); The Emotional Wound Thesaurus (2017)
+  [ 1] Joseph Campbell; Christopher Vogler — The Hero with a Thousand Faces (1949); The Writer's Journey (1992)
+  [ 1] K. M. Weiland — Structuring Your Novel (2013)
+  [ 1] Kenn Adams — Pixar / Kenn Adams
+  [ 1] Lajos Egri — The Art of Dramatic Writing (1946)
+  [ 1] Lajos Egri; практика — The Art of Dramatic Writing (1946)
+  [ 1] Mary Robinette Kowal — курс/лекции по письму
+  [ 1] Northrop Frye — Anatomy of Criticism (1957)
+  [ 1] Orson Scott Card — Characters & Viewpoint (1988)
+  [ 1] Percy Lubbock; практика — The Craft of Fiction (1921)
+  [ 1] Robert McKee — Story (1997)
+  [ 1] Robert McKee; Dwight V. Swain — Story (1997); Techniques of the Selling Writer (1965)
+  [ 1] Ronald Knox; Dorothy L. Sayers — 10 заповедей детектива; практика детектива
+  [ 1] Ronald Knox; S. S. Van Dine — 10 заповедей детектива / 20 правил
+  [ 1] S. I. Hayakawa — Language in Thought and Action (1939)
+  [ 1] Sigmund Freud; Tzvetan Todorov — Das Unheimliche (1919); The Fantastic (1970)
+  [ 1] Stephen King — Danse Macabre (1981)
+  [ 1] Stephen King — On Writing (2000)
+  [ 1] Strunk & White; практика — The Elements of Style (1918)
+  [ 1] Syd Field — Screenplay (1979)
+  [ 1] Trey Parker & Matt Stone — разбор сценарной практики
+  [ 1] Vladimir Propp — Morphology of the Folktale (1928)
+  [ 1] Wayne C. Booth — The Rhetoric of Fiction (1961)
+  [ 1] Антон Чехов — письма/беседы
+  [ 1] Гораций; практика — Ars Poetica; практика
+  [ 1] Эзопова традиция — басенная традиция
+  [ 1] античная традиция — классическая драматургия
+  [ 1] восточноазиатская традиция — классическая поэтика (Китай/Япония)
+  [ 1] жанровая практика — конвенции романтического жанра
+  [ 1] издательская практика — издательская практика
+  [ 1] комедийная практика — комедийная практика (варьете/стендап)
+  [ 1] комедийная практика — комедийная практика (дуэты)
+  [ 1] комедийная практика — стендап/комедийная практика
+  [ 1] комедийная практика — стендап/сценарная практика
+  [ 1] комедийная практика — сценарная комедийная практика
+  [ 1] литературная традиция — притчевая традиция
+  [ 1] практика — готическая традиция
+  [ 1] практика — жанровая практика (Чандлер, Хэмметт)
+  [ 1] практика — классическая практика; Aristotle, Poetics
+  [ 1] практика — редакторская/сценарная практика
+  [ 1] практика — сериальная/сценарная практика
+  [ 1] практика — теория литературы
+  [ 1] практика — хоррор-практика
+  [ 1] практика НФ — жанровая практика (Силверберг и др.)
+  [ 1] практика антиутопии — жанровая практика (Оруэлл, Замятин)
+  [ 1] практика детектива — жанровая практика (классический детектив)
+  [ 1] практика жанра — конвенции вестерна
+  [ 1] практика магического реализма — жанровая практика (Борхес, Маркес)
+  [ 1] практика модернизма — модернистская практика (Джойс, Вулф)
+  [ 1] практика нуара — жанровая практика (нуар)
+  [ 1] практика приключений — жанровая практика
+  [ 1] практика редактуры — распространённая редакторская практика
+  [ 1] практика сатиры — литературная практика (Свифт, «Скромное предложение»)
+  [ 1] практика сатиры — сатирическая традиция (Свифт и др.)
+  [ 1] практика сатиры; Northrop Frye — Anatomy of Criticism (1957)
+  [ 1] практика фэнтези — жанровая практика (по мотивам Кэмпбелла)
+  [ 1] практика; Christopher Booker — The Seven Basic Plots (2004)
+  [ 1] практика; Gérard Genette — литературная практика
+  [ 1] практика; Hemingway — жанровая практика; теория айсберга
+  [ 1] практика; Joseph Campbell — The Hero with a Thousand Faces (1949)
+  [ 1] редакторская практика — историческая редактура
+  [ 1] редакторская практика — практика детской редактуры
+  [ 1] редакторская практика — сценарная практика
+  Итого источников: 107
+
+------------------------------------------------------------------------
+2. ИСТОЧНИКИ ТАКСОНОМИИ ТЕГОВ/ЖАНРОВ
+------------------------------------------------------------------------
+  Aristotle: Poetics (~335 до н.э.) — трагедия, катарсис, амартия, узнавание.
+  Northrop Frye: Anatomy of Criticism (1957) — режимы, жанры, ирония.
+  Christopher Booker: The Seven Basic Plots (2004) — 7 базовых сюжетов.
+  Georges Polti: Les Trente-Six Situations Dramatiques (1895) — 36 ситуаций.
+  Vladimir Propp: Morphology of the Folktale (1928) — функции сказки.
+  Gérard Genette: Narrative Discourse (1972) — повествование, фокализация, анахрония.
+  Wayne C. Booth: The Rhetoric of Fiction (1961) — ненадёжный рассказчик.
+  Robert McKee: Story (1997); Dialogue (2016) — жанры и конвенции.
+  Blake Snyder: Save the Cat! (2005) — 10 жанров по типу истории.
+  John Truby: The Anatomy of Story (2007) — жанры и требования.
+  Darko Suvin: Metamorphoses of Science Fiction (1979) — novum.
+  Tzvetan Todorov: The Fantastic (1970) — фантастическое/uncanny.
+  Stephen King: Danse Macabre (1981) — terror/horror/revulsion.
+  Linda Hutcheon: A Theory of Parody (1985) — пародия/ирония/сатира.
+  S. S. Van Dine; Ronald Knox: Правила детектива (1928/1929).
+  Издательская практика: возрастные категории (children/MG/YA/NA).
+  Практические перечни жанров: Википедия / TV Tropes — имена категорий.

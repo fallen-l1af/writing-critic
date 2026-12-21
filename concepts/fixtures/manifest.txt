@@ -1,0 +1,567 @@
+# =====================================================================
+# FIXTURES MANIFEST — эталоны и ожидаемые ярлыки (YAML)
+# labels_status: draft — ярлыки пока гипотеза, до введения меню ярлыков.
+# =====================================================================
+
+meta:
+  schema: 1
+  updated: 2026-12-20
+  note: >
+    expected ниже — наблюдения для будущих тестов. Формат ярлыков уточнить после
+    определения меню (в rubric.txt, раздел consensus/лэйблы судьи).
+
+fixtures:
+
+  - file: sources/pd/chekhov/ru-PD_chekhov-hameleon.txt
+    title: "Хамелеон"
+    author: "Антон Чехов"
+    lang: ru
+    license: PD
+    source: "https://ru.wikisource.org/wiki/Хамелеон_(Чехов)"
+    form: short
+    genre: [comedy, satire, literary]
+    labels_status: draft
+    expected:
+      dialogue: "высокая доля; диалог ведёт сцену"
+      architecture: "повторяющиеся такты (флип-флоп реакции) до финального щелчка; близко к Kishōtenketsu/анекдоту"
+      character-appeal: "герой не обаятелен; комический сатирический тон"
+      arc: "герой не меняется (сатира): тип — плоская/сатирическая"
+      theme: "моральный вопрос (приспособленчество/угодливость), показан действиями"
+      ending: "финальный образ-рифма; щелчок"
+    tolerance: "жёсткая проверка только на dialogue/ending"
+
+  - file: sources/pd/chekhov/ru-PD_chekhov-smert-chinovnika.txt
+    title: "Смерть чиновника"
+    author: "Антон Чехов"
+    lang: ru
+    license: PD
+    source: "https://ru.wikisource.org/wiki/Смерть_чиновника_(Чехов)"
+    form: short
+    genre: [comedy, satire, literary]
+    labels_status: draft
+    expected:
+      setup-payoff: "закладка (чихнул) → расплата (смерть) — сильное ружьё Чехова"
+      ending: "твист/парадоксальная развязка; пик ближе к финалу"
+      tension-rhythm: "нарастание тревоги героя ступенями"
+      theme: "моральный аргумент (страх перед чином)"
+    tolerance: "жёсткая проверка на setup-payoff и ending"
+
+  - file: sources/pd/chekhov/ru-PD_chekhov-tolsty-i-tonkiy.txt
+    title: "Толстый и тонкий"
+    author: "Антон Чехов"
+    lang: ru
+    license: PD
+    source: "https://ru.wikisource.org/wiki/Толстый_и_тонкий_(Чехов)"
+    form: micro-fiction
+    genre: [comedy, satire, literary]
+    labels_status: draft
+    expected:
+      ending: "твист: смена отношения по чину (парадигма)"
+      dialogue: "сцена почти целиком диалогическая"
+      theme: "угодливость/чинопочитание через действие"
+      character-appeal: "пары контрастных позиций (простая оппозиция позиций)"
+    tolerance: "жёсткая проверка на ending и dialogue"
+
+  - file: sources/pd/chekhov/ru-PD_chekhov-toska.txt
+    title: "Тоска"
+    author: "Антон Чехов"
+    lang: ru
+    license: PD
+    source: "https://ru.wikisource.org/wiki/Тоска_(Чехов)"
+    form: short
+    genre: [literary, drama]
+    labels_status: draft
+    expected:
+      theme: "одиночество; контр-идея через беседы с безразличными"
+      character-appeal: "агентность героя низкая, но сострадание высокое"
+    tolerance: "мягкая"
+
+  - file: sources/pd/chekhov/ru-PD_chekhov-loshadinaya-familiya.txt
+    title: "Лошадиная фамилия"
+    author: "Антон Чехов"
+    lang: ru
+    license: PD
+    source: "https://ru.wikisource.org/wiki/Лошадиная_фамилия_(Чехов)"
+    form: micro-fiction
+    genre: [comedy, literary]
+    labels_status: draft
+    expected:
+      humor: "механика нарастания абсурда; правило трёх/эскалация"
+      ending: "пуант через правило трёх"
+    tolerance: "жёсткая проверка на humor"
+
+  - file: sources/pd/chekhov/ru-PD_chekhov-hirurgiya.txt
+    title: "Хирургия"
+    author: "Антон Чехов"
+    lang: ru
+    license: PD
+    source: "https://ru.wikisource.org/wiki/Хирургия_(Чехов)"
+    form: micro-fiction
+    genre: [comedy, satire, literary]
+    labels_status: draft
+    expected:
+      dialogue: "сцена-диалог фельдшера и дьячка"
+      humor: "комедия невежества"
+    tolerance: "мягкая"
+
+  - file: sources/pd/kuprin/ru-PD_kuprin-kust-sireni.txt
+    title: "Куст сирени"
+    author: "Александр Куприн"
+    lang: ru
+    license: PD
+    source: "https://ru.wikisource.org/wiki/Куст_сирени_(Куприн)"
+    form: flash
+    genre: [literary, drama]
+    labels_status: draft
+    expected:
+      theme: "поддержка в браке; находчивость"
+      ending: "счастливая развязка через поступок жены"
+    tolerance: "мягкая"
+
+  # --- Чехов: русские оригиналы (Викитека, PD). EN-версии заменены (DECISIONS D-45).
+  - file: sources/pd/chekhov/ru-PD_chekhov-pari.txt
+    title: "Пари"
+    author: "Антон Чехов"
+    lang: ru
+    license: PD
+    source: "https://ru.wikisource.org/wiki/Пари_(Чехов)"
+    form: short
+    genre: [literary, drama]
+    labels_status: draft
+    expected:
+      ending: "твист (отказ от денег); драматическая ирония"
+      tension-rhythm: "напряжение через изоляцию/годы (тикающие часы)"
+      theme: "контрольная идея о свободе/деньгах"
+    tolerance: "жёсткая проверка на ending"
+  - {file: sources/pd/chekhov/ru-PD_chekhov-skuchnaya-istoriya.txt, title: "Скучная история", author: "Антон Чехов", lang: ru, license: PD, form: novella, genre: [literary], labels_status: draft, expected: {}}
+  - {file: sources/pd/chekhov/ru-PD_chekhov-pripadok.txt, title: "Припадок", author: "Антон Чехов", lang: ru, license: PD, form: short, genre: [literary], labels_status: draft, expected: {}}
+  - {file: sources/pd/chekhov/ru-PD_chekhov-neschastie.txt, title: "Несчастье", author: "Антон Чехов", lang: ru, license: PD, form: short, genre: [literary], labels_status: draft, expected: {}}
+  - {file: sources/pd/chekhov/ru-PD_chekhov-posle-teatra.txt, title: "После театра", author: "Антон Чехов", lang: ru, license: PD, form: micro-fiction, genre: [literary], labels_status: draft, expected: {}}
+  - {file: sources/pd/chekhov/ru-PD_chekhov-vragi.txt, title: "Враги", author: "Антон Чехов", lang: ru, license: PD, form: short, genre: [literary, drama], labels_status: draft, expected: {}}
+  - {file: sources/pd/chekhov/ru-PD_chekhov-znakomyy-muzhchina.txt, title: "Знакомый мужчина", author: "Антон Чехов", lang: ru, license: PD, form: flash, genre: [literary], labels_status: draft, expected: {}}
+  - {file: sources/pd/chekhov/ru-PD_chekhov-silnye-oshchushcheniya.txt, title: "Сильные ощущения", author: "Антон Чехов", lang: ru, license: PD, form: short, genre: [comedy, literary], labels_status: draft, expected: {}}
+  - {file: sources/pd/chekhov/ru-PD_chekhov-dorogie-uroki.txt, title: "Дорогие уроки", author: "Антон Чехов", lang: ru, license: PD, form: short, genre: [comedy, literary], labels_status: draft, expected: {}}
+  - {file: sources/pd/chekhov/ru-PD_chekhov-starost.txt, title: "Старость", author: "Антон Чехов", lang: ru, license: PD, form: short, genre: [literary], labels_status: draft, expected: {}}
+  - {file: sources/pd/chekhov/ru-PD_chekhov-pustoy-sluchay.txt, title: "Пустой случай", author: "Антон Чехов", lang: ru, license: PD, form: short, genre: [literary], labels_status: draft, expected: {}}
+  - {file: sources/pd/chekhov/ru-PD_chekhov-zhivaya-hronologiya.txt, title: "Живая хронология", author: "Антон Чехов", lang: ru, license: PD, form: micro-fiction, genre: [comedy, literary], labels_status: draft, expected: {}}
+  - file: sources/pd/chekhov/ru-PD_chekhov-shvedskaya-spichka.txt
+    title: "Шведская спичка"
+    author: "Антон Чехов"
+    lang: ru
+    license: PD
+    source: "https://ru.wikisource.org/wiki/Шведская_спичка_(Чехов)"
+    form: short
+    genre: [mystery, comedy, satire]
+    labels_status: draft
+    expected:
+      genre-contract: "пародия на детектив: разгадка не по уликам (fairplay=cheating)"
+      ending: "твист: мнимое убийство оказывается живым «покойником»"
+    tolerance: "мягкая"
+  - file: sources/pd/chekhov/ru-PD_chekhov-chyornyy-monah.txt
+    title: "Чёрный монах"
+    author: "Антон Чехов"
+    lang: ru
+    license: PD
+    source: "https://ru.wikisource.org/wiki/Чёрный_монах_(Чехов)"
+    form: novella
+    genre: [literary, horror]
+    labels_status: draft
+    expected:
+      immersion: "жуткое в обыденном (uncanny): видение лишь у одного героя"
+    tolerance: "мягкая"
+  - file: sources/pd/chekhov/ru-PD_chekhov-dama-s-sobachkoy.txt
+    title: "Дама с собачкой"
+    author: "Антон Чехов"
+    lang: ru
+    license: PD
+    source: "https://ru.wikisource.org/wiki/Дама_с_собачкой_(Чехов)"
+    form: short
+    genre: [literary, romance, drama]
+    labels_status: draft
+    expected:
+      arc: "положительная дуга Гурова (arc_type=positive)"
+      theme: "контрольная идея о любви и перемене"
+    tolerance: "мягкая"
+  - file: sources/pd/chekhov/ru-PD_chekhov-palata-6.txt
+    title: "Палата № 6"
+    author: "Антон Чехов"
+    lang: ru
+    license: PD
+    source: "https://ru.wikisource.org/wiki/Палата_№_6_(Чехов)"
+    form: novella
+    genre: [literary, drama]
+    labels_status: draft
+    note: "Собрано из глав (подстраницы «Глава I..XIX»)."
+    expected:
+      arc: "отрицательная дуга Рагина: доктрина равнодушия → гибель (hamartia)"
+      immersion: "ужас обыденной нищеты учреждения"
+    tolerance: "мягкая"
+  - file: sources/pd/chekhov/ru-PD_chekhov-spat-hochetsya.txt
+    title: "Спать хочется"
+    author: "Антон Чехов"
+    lang: ru
+    license: PD
+    source: "https://ru.wikisource.org/wiki/Спать_хочется_(Чехов)"
+    form: short
+    genre: [literary, horror]
+    labels_status: draft
+    expected:
+      tension-rhythm: "нарастание изнеможения до беды"
+    tolerance: "мягкая"
+  - file: sources/pd/gogol/ru-PD_gogol-zapiski-sumasshedshego.txt
+    title: "Записки сумасшедшего"
+    author: "Николай Гоголь"
+    lang: ru
+    license: PD
+    source: "https://ru.wikisource.org/wiki/Записки_сумасшедшего_(Гоголь)"
+    form: short
+    genre: [literary, satire]
+    labels_status: draft
+    expected:
+      narration: "ненадёжный рассказчик (reliability=unreliable-signaled)"
+    tolerance: "мягкая"
+  - file: sources/pd/gogol/ru-PD_gogol-viy.txt
+    title: "Вий"
+    author: "Николай Гоголь"
+    lang: ru
+    license: PD
+    source: "https://ru.wikisource.org/wiki/Вий_(Гоголь)"
+    form: novella
+    genre: [horror, literary]
+    labels_status: draft
+    expected:
+      immersion: "страх неведомого, готическая атмосфера"
+    tolerance: "мягкая"
+  - file: sources/pd/pushkin/ru-PD_pushkin-mocart-i-salieri.txt
+    title: "Моцарт и Сальери"
+    author: "Александр Пушкин"
+    lang: ru
+    license: PD
+    source: "https://ru.wikisource.org/wiki/Моцарт_и_Сальери_(Пушкин)"
+    form: short
+    genre: [tragedy, drama, literary]
+    labels_status: draft
+    expected:
+      arc: "амартия Сальери (зависть) → преступление"
+      ending: "прозрение/узнавание в финале"
+    tolerance: "мягкая"
+  - file: sources/pd/bunin/ru-PD_bunin-legkoe-dyhanie.txt
+    title: "Лёгкое дыхание"
+    author: "Иван Бунин"
+    lang: ru
+    license: PD
+    source: "https://ru.wikisource.org/wiki/Лёгкое_дыхание_(Бунин)"
+    form: flash
+    genre: [literary]
+    labels_status: draft
+    expected:
+      architecture: "лирическая, бесконфликтная композиция"
+      narration: "нелинейный монтаж (воспоминания)"
+    tolerance: "мягкая"
+  - file: sources/pd/pushkin/ru-PD_pushkin-skupoy-rycar.txt
+    title: "Скупой рыцарь"
+    author: "Александр Пушкин"
+    lang: ru
+    license: PD
+    source: "https://ru.wikisource.org/wiki/Скупой_рыцарь_(Пушкин)"
+    form: play
+    genre: [tragedy, drama, literary]
+    labels_status: draft
+    expected:
+      arc: "амартия-скупость Барона"
+      ending: "трагический финал (катарсис)"
+    tolerance: "мягкая"
+  # --- Конан Дойль (PD-переводы; переводчики: Туфанов, Журавская и дореволюционные)
+  - {file: sources/pd/doyle/ru-PD_doyle-poslednee-delo-holmsa.txt, title: "Последнее дело Холмса", author: "Артур Конан Дойль", translator: "Туфанов", lang: ru, license: PD, form: short, genre: [mystery, crime], labels_status: draft, expected: {}}
+  - {file: sources/pd/doyle/ru-PD_doyle-novoe-delo-sherloka-holmsa.txt, title: "Новое дело Шерлока Холмса", author: "Артур Конан Дойль", translator: "З. Журавская", lang: ru, license: PD, form: short, genre: [mystery, crime], labels_status: draft, expected: {}}
+  - {file: sources/pd/doyle/ru-PD_doyle-v-pustom-dome.txt, title: "В пустом доме", author: "Артур Конан Дойль", lang: ru, license: PD, form: short, genre: [mystery, crime], labels_status: draft, expected: {}}
+  - file: sources/pd/doyle/ru-PD_doyle-odinokaya-velosipedistka.txt
+    title: "Одинокая велосипедистка"
+    author: "Артур Конан Дойль"
+    lang: ru
+    license: PD
+    source: "https://ru.wikisource.org/wiki/Одинокая_велосипедистка_(Дойль;_1904)"
+    form: short
+    genre: [mystery, crime]
+    labels_status: draft
+    expected:
+      genre-contract: "честная игра: улика (стертые подошвы) дана до разгадки"
+      character-appeal: "активное расследование Холмса"
+    tolerance: "мягкая"
+  # --- Жюль Верн (PD-перевод)
+  - file: sources/pd/verne/ru-PD_verne-v-2889-godu.txt
+    title: "В 2889 году"
+    author: "Жюль Верн"
+    translator: "Беляев"
+    lang: ru
+    license: PD
+    source: "https://ru.wikisource.org/wiki/В_2889_году_(Верн;_Беляев)"
+    form: short
+    genre: [sf]
+    labels_status: draft
+    expected:
+      worldbuilding: "новация (фонотелефон) и лекционная экспозиция мира"
+      immersion: "мир будущего подан деталями"
+    tolerance: "мягкая"
+  # --- Эдгар Аллан По (PD-перевод Михаловского)
+  - file: sources/pd/poe/ru-PD_poe-serdce-oblichitel.txt
+    title: "Сердце-обличитель"
+    author: "Эдгар Аллан По"
+    translator: "Михаловский"
+    lang: ru
+    license: PD
+    source: "https://ru.wikisource.org/wiki/Сердце-обличитель_(По;_Михаловский)"
+    form: short
+    genre: [horror, mystery]
+    labels_status: draft
+    expected:
+      narration: "ненадёжный рассказчик (reliability=unreliable-signaled)"
+      immersion: "нарастающий ужас (стук сердца)"
+    tolerance: "мягкая"
+  # --- Говард Филлипс Лавкрафт (переводы Wikisource, CC BY-SA; локально, не-PD)
+  - {file: sources/local/lovecraft/ru-CC-BY-SA_lovecraft-chto-prinosit-luna.txt, title: "Что приносит луна", author: "Говард Филлипс Лавкрафт", translator: "Urfin Jus", lang: ru, license: CC-BY-SA, local: true, form: short, genre: [horror, weird], labels_status: draft, expected: {}}
+  - {file: sources/local/lovecraft/ru-CC-BY-SA_lovecraft-pamyat.txt, title: "Память", author: "Говард Филлипс Лавкрафт", translator: "Urfin Jus", lang: ru, license: CC-BY-SA, local: true, form: micro-fiction, genre: [horror, weird], labels_status: draft, expected: {}}
+  # --- Герберт Уэллс (PD-переводы)
+  - file: sources/pd/wells/ru-PD_wells-ostrov-epiornisa.txt
+    title: "Остров Эпиорниса"
+    author: "Герберт Уэллс"
+    translator: "Богораз"
+    lang: ru
+    license: PD
+    source: "https://ru.wikisource.org/wiki/Остров_Эпиорниса_(Уэллс;_Богораз)"
+    form: short
+    genre: [sf, adventure]
+    labels_status: draft
+    expected:
+      worldbuilding: "экспозиция-лекция о марсианах (world_delivery=lectured)"
+      hook: "загадочное событие-толчок"
+    tolerance: "мягкая"
+  - {file: sources/pd/wells/ru-PD_wells-babochka.txt, title: "Бабочка", author: "Герберт Уэллс", translator: "Носович", lang: ru, license: PD, form: short, genre: [horror, weird], labels_status: draft, expected: {}}
+  - {file: sources/pd/wells/ru-PD_wells-katastrofa.txt, title: "Катастрофа", author: "Герберт Уэллс", translator: "Азов", lang: ru, license: PD, form: short, genre: [sf], labels_status: draft, expected: {}}
+  # --- Марк Твен (PD-перевод)
+  - file: sources/pd/twain/ru-PD_twain-lyudoedy-v-poezde.txt
+    title: "Людоеды на железнодорожном поезде"
+    author: "Марк Твен"
+    lang: ru
+    license: PD
+    source: "https://ru.wikisource.org/wiki/Людоеды_на_железнодорожном_поезде_(Твен)"
+    form: short
+    genre: [satire, comedy]
+    labels_status: draft
+    expected:
+      humor: "чёрная несообразность (humor_type=absurd)"
+      narration: "рассказчик в рамке"
+    tolerance: "мягкая"
+  # --- ещё Уэллс (PD-переводы)
+  - file: sources/pd/wells/ru-PD_wells-krasnaya-komnata.txt
+    title: "Красная комната"
+    author: "Герберт Уэллс"
+    translator: "Ашкинази"
+    lang: ru
+    license: PD
+    source: "https://ru.wikisource.org/wiki/Красная_комната_(Уэллс;_Ашкинази)"
+    form: short
+    genre: [horror, weird]
+    labels_status: draft
+    expected:
+      immersion: "страх неведомого (предчувствие, тьма)"
+    tolerance: "мягкая"
+  - {file: sources/pd/wells/ru-PD_wells-neopytnoe-prividenie.txt, title: "Неопытное привидение", author: "Герберт Уэллс", translator: "Туфанов", lang: ru, license: PD, form: short, genre: [horror, comedy], labels_status: draft, expected: {}}
+  # --- Лермонтов (PD)
+  - file: sources/pd/lermontov/ru-PD_lermontov-maskarad.txt
+    title: "Маскарад"
+    author: "Михаил Лермонтов"
+    lang: ru
+    license: PD
+    source: "https://ru.wikisource.org/wiki/Маскарад_(Лермонтов)"
+    form: play
+    genre: [tragedy, drama]
+    labels_status: draft
+    note: "Собрано из действий I–IV (подстраницы)."
+    expected:
+      arc: "амартия Арбенина (ревность/гордыня)"
+      ending: "безысходный финал без катарсиса"
+    tolerance: "мягкая"
+
+
+  - file: sources/pd/london/ru-PD_london-tam-gde-rashhodyatsya-dorogi.txt
+    title: "Там, где расходятся дороги"
+    author: "Джек Лондон"
+    lang: ru
+    license: PD
+    source: "https://ru.wikisource.org/wiki/Там,_где_расходятся_дороги_(Лондон;_Львовский)"
+    form: short
+    genre: [adventure, drama, romance]
+    labels_status: draft
+    expected:
+      arc: "выбор героя между двумя путями; тема — цена оседлости/скитаний"
+      theme: "что важнее: свобода дороги или дом"
+      dialogue: "спор о выборе и любви"
+    tolerance: "мягкая"
+
+  - file: sources/pd/london/ru-PD_london-sila-silnyh.txt
+    title: "Сила сильных"
+    author: "Джек Лондон"
+    lang: ru
+    license: PD
+    source: "https://ru.wikisource.org/wiki/Сила_сильных_(Лондон;_Заяицкий)"
+    form: short
+    genre: [literary, adventure, myth]
+    labels_status: draft
+    expected:
+      architecture: "рамка: старик рассказывает внукам историю племени"
+      theme: "сила сильных — в слабости слабых; мораль показана историей"
+      narration: "рамка (рассказ в рассказе)"
+    tolerance: "мягкая"
+
+  - file: sources/pd/london/ru-PD_london-vkus-myasa.txt
+    title: "Вкус мяса"
+    author: "Джек Лондон"
+    lang: ru
+    license: PD
+    source: "https://ru.wikisource.org/wiki/Вкус_мяса_(Лондон;_Львовский)"
+    form: short
+    genre: [literary, adventure, comedy]
+    labels_status: draft
+    expected:
+      character-appeal: "герой-эстет выживает и черствеет; ирония"
+      theme: "голод и регресс к зверю; цена цивилизации"
+      ending: "ироничный финал-возврат"
+    tolerance: "мягкая"
+
+  - file: sources/pd/london/ru-PD_london-yaichnaya-afera.txt
+    title: "Яичная афера"
+    author: "Джек Лондон"
+    lang: ru
+    license: PD
+    source: "https://ru.wikisource.org/wiki/Яичная_афера_(Лондон;_Оречкина)"
+    form: short
+    genre: [comedy, adventure, romance]
+    labels_status: draft
+    expected:
+      humor: "комическая афера вокруг яиц; ситуативный юмор"
+      dialogue: "лёгкая болтовня ведёт интригу"
+      pacing: "быстрый темп, эскалация плана"
+    tolerance: "мягкая"
+
+  - file: sources/pd/london/ru-PD_london-shutniki-na-novom-gibbona.txt
+    title: "Шутники на Новом Гиббоне"
+    author: "Джек Лондон"
+    lang: ru
+    license: PD
+    source: "https://ru.wikisource.org/wiki/Шутники_на_Новом_Гиббоне_(Лондон;_Коваленская)"
+    form: short
+    genre: [satire, adventure, literary]
+    labels_status: draft
+    expected:
+      theme: "сатира на колониальную политику; моральный спор"
+      character-appeal: "Гриф — компетентный и ироничный герой"
+      dialogue: "дипломатический торг как подтекст"
+    tolerance: "мягкая"
+
+  - file: sources/pd/london/ru-PD_london-syn-solntsa.txt
+    title: "Сын солнца"
+    author: "Джек Лондон"
+    lang: ru
+    license: PD
+    source: "https://ru.wikisource.org/wiki/Сын_солнца_(Лондон;_Коваленская)"
+    form: short
+    genre: [adventure, literary]
+    labels_status: draft
+    expected:
+      character-appeal: "герой действует и рискует — высокая агентность"
+      immersion: "южные моря: точные сенсорные детали"
+      hook: "открытие-сцена в проливе"
+    tolerance: "мягкая"
+
+  - file: sources/pd/london/ru-PD_london-oshibka-mirozdaniya.txt
+    title: "Ошибка мироздания"
+    author: "Джек Лондон"
+    lang: ru
+    license: PD
+    source: "https://ru.wikisource.org/wiki/Ошибка_мироздания_(Лондон;_Оречкина)"
+    form: short
+    genre: [adventure, literary, mystery]
+    labels_status: draft
+    expected:
+      worldbuilding: "быт Клондайка через детали"
+      pacing: "чередование тяжёлого пути и находок"
+      dialogue: "реплики Смока и Малыша задают тон"
+    tolerance: "мягкая"
+
+
+  - file: sources/pd/harte/ru-PD_harte-schaste-revushchego-stana.txt
+    title: "Счастье Ревущего Стана"
+    author: "Брет Гарт"
+    lang: ru
+    license: PD
+    source: "https://ru.wikisource.org/wiki/Счастье_Ревущего_Стана_(Брет-Гарт)/ДО"
+    form: short
+    genre: [western, adventure, literary]
+    labels_status: draft
+    expected:
+      genre-contract: "вестерн: золотоискательский лагерь, кодекс, ирония"
+      theme: "цивилизация и закон на границе; моральный выбор"
+      ending: "финал-ирония с утратой"
+    tolerance: "мягкая"
+
+  - file: sources/pd/collins/ru-PD_collins-strashnaya-krovat.txt
+    title: "Страшная кровать"
+    author: "Уилки Коллинз"
+    lang: ru
+    license: PD
+    source: "https://ru.wikisource.org/wiki/Страшная_кровать_(Коллинз;_Веселовский)/С_1853_(ДО)"
+    form: short
+    genre: [mystery, thriller, literary]
+    labels_status: draft
+    expected:
+      tension-rhythm: "саспенс нарастает к развязке (предчувствие угрозы)"
+      narration: "первое лицо; ретроспективный рассказ"
+      ending: "внезапная развязка-шок"
+    tolerance: "мягкая"
+
+
+  - file: sources/pd/saltykov/ru-PD_saltykov-muzhik-dvuh-generalov.txt
+    title: "Повесть о том, как один мужик двух генералов прокормил"
+    author: "Михаил Салтыков-Щедрин"
+    lang: ru
+    license: PD
+    source: "https://ru.wikisource.org/wiki/Повесть_о_том,_как_один_мужик_двух_генералов_прокормил_(Салтыков-Щедрин)"
+    form: short
+    genre: [satire, fable, comedy, literary]
+    labels_status: draft
+    expected:
+      genre-contract: "сатира: объект — паразитизм власти и беспомощность"
+      theme: "сатирический моральный спор; гипербола как метод"
+      humor: "эскалация абсурда, мёртвенно-серьёзный тон"
+    tolerance: "мягкая"
+
+  - file: sources/pd/reid/ru-PD_reid-legenda-o-belom-kone.txt
+    title: "Легенда о белом коне"
+    author: "Майн Рид"
+    lang: ru
+    license: PD
+    source: "https://ru.wikisource.org/wiki/Легенда_о_белом_коне_(Рид)"
+    form: short
+    genre: [adventure, western, young-adult]
+    labels_status: draft
+    expected:
+      audience: "подростковое приключение: дальний Запад, лошади, охота"
+      genre-contract: "вестерн/приключение: точные реалии и погоня"
+      hook: "открытие-тезис о поимке дикой лошади"
+    tolerance: "мягкая"
+
+  - file: sources/pd/bierce/ru-PD_bierce-strazh-mertvetsa.txt
+    title: "Страж мертвеца"
+    author: "Амброз Бирс"
+    lang: ru
+    license: PD
+    source: "https://ru.wikisource.org/wiki/Страж_мертвеца_(Бирс;_Азов)"
+    form: short
+    genre: [horror, mystery, literary]
+    labels_status: draft
+    expected:
+      genre-contract: "тёмное/предвестник нуара: ужас из спокойной подачи"
+      tension-rhythm: "саспенс ожидания (дрэд) важнее шока"
+      ending: "развязка-шок, подготовленная"
+    tolerance: "мягкая"

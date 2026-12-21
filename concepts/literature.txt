@@ -1,0 +1,178 @@
+# =====================================================================
+# LITERATURE — реестр используемой литературы (что есть и что подгрузить)
+# ---------------------------------------------------------------------
+# Назначение: знать, какие произведения уже загружены, какие концепции/примеры
+# они покрывают и что ещё стоит подгрузить. Правила — docs/CONVENTIONS.md §4.
+# Формат: YAML. Обновлять при каждом добавлении текста.
+# =====================================================================
+
+meta:
+  schema: 1
+  updated: 2026-12-21
+  note: >
+    Регистр «автор → произведение → путь → покрываемые концепции». Нужен, чтобы
+    не дублировать тексты и понимать, чего не хватает. Примеров на концепцию:
+    обычно 1–2; для таксономий (несколько значений меню) — до 3, по разным значениям.
+
+authors:
+
+  - name: Антон Чехов
+    folder: sources/pd/chekhov
+    works:
+      - {file: ru-PD_chekhov-hameleon.txt, covers: [THM-002, dialogue]}
+      - {file: ru-PD_chekhov-smert-chinovnika.txt, covers: [TEN-008, END-002, HUM-006]}
+      - {file: ru-PD_chekhov-tolsty-i-tonkiy.txt, covers: [THM-002, THM-003, CHR-001]}
+      - {file: ru-PD_chekhov-loshadinaya-familiya.txt, covers: [HUM-001, END-002]}
+      - {file: ru-PD_chekhov-hirurgiya.txt, covers: [TEN-004, TEN-002, CHR-003]}
+      - {file: ru-PD_chekhov-toska.txt, covers: [theme]}
+      - {file: ru-PD_chekhov-pari.txt, covers: [TEN-012]}
+      - {file: ru-PD_chekhov-dama-s-sobachkoy.txt, covers: [CHR-001, CHR-003, ROM-002, WLD-002]}
+      - {file: ru-PD_chekhov-chyornyy-monah.txt, covers: [CHR-002, TEN-010, HOR-003]}
+      - {file: ru-PD_chekhov-palata-6.txt, covers: [TRG-001, TRG-002, HOR-002]}
+      - {file: ru-PD_chekhov-shvedskaya-spichka.txt, covers: [MYS-001, MYS-002, WLD-001]}
+      - {file: ru-PD_chekhov-spat-hochetsya.txt, covers: [HOR-001]}
+      - {note: "ещё: скучная история, припадок, несчастье, после театра, враги, знакомый мужчина, сильные ощущения, дорогие уроки, старость, пустой случай, живая хронология"}
+
+  - name: Александр Куприн
+    folder: sources/pd/kuprin
+    works:
+      - {file: ru-PD_kuprin-kust-sireni.txt, covers: [theme, ROM-003]}
+
+  - name: Николай Гоголь
+    folder: sources/pd/gogol
+    works:
+      - {file: ru-PD_gogol-zapiski-sumasshedshego.txt, covers: [NAR-001]}
+      - {file: ru-PD_gogol-viy.txt, covers: [HOR-001, HOR-002, TON-001]}
+
+  - name: Александр Пушкин
+    folder: sources/pd/pushkin
+    works:
+      - {file: ru-PD_pushkin-mocart-i-salieri.txt, covers: [TRG-001, TRG-003, TON-001]}
+      - {file: ru-PD_pushkin-skupoy-rycar.txt, covers: [TRG-002, TRG-001]}
+
+  - name: Иван Бунин
+    folder: sources/pd/bunin
+    works:
+      - {file: ru-PD_bunin-legkoe-dyhanie.txt, covers: [STR-008, NAR-003]}
+
+  - name: Артур Конан Дойль
+    folder: sources/pd/doyle
+    preferred: true
+    note: "PD-переводы (переводчики: Туфанов, Журавская, дореволюционные)"
+    works:
+      - {file: ru-PD_doyle-odinokaya-velosipedistka.txt, covers: [MYS-001, MYS-005]}
+      - {file: ru-PD_doyle-poslednee-delo-holmsa.txt, covers: [MYS-002, END-002]}
+      - {file: ru-PD_doyle-novoe-delo-sherloka-holmsa.txt, covers: [MYS-002]}
+      - {file: ru-PD_doyle-v-pustom-dome.txt, covers: [MYS-002]}
+
+  - name: Жюль Верн
+    folder: sources/pd/verne
+    preferred: true
+    note: "PD-перевод (Беляев)"
+    works:
+      - {file: ru-PD_verne-v-2889-godu.txt, covers: [SFR-001, WLD-002, WLD-001]}
+
+  - name: Эдгар Аллан По
+    folder: sources/pd/poe
+    preferred: true
+    note: "PD-перевод (Михаловский)"
+    works:
+      - {file: ru-PD_poe-serdce-oblichitel.txt, covers: [NAR-001, HOR-001, HOR-002]}
+
+  - name: Говард Филлипс Лавкрафт
+    folder: sources/local/lovecraft
+    preferred: true
+    note: "Переводы Wikisource (CC BY-SA); локально, не-PD"
+    works:
+      - {file: ru-CC-BY-SA_lovecraft-chto-prinosit-luna.txt, covers: [HOR-001, HOR-003]}
+      - {file: ru-CC-BY-SA_lovecraft-pamyat.txt, covers: [HOR-003]}
+
+  - name: Герберт Уэллс
+    folder: sources/pd/wells
+    preferred: true
+    note: "PD-переводы (Богораз, Носович, Азов)"
+    works:
+      - {file: ru-PD_wells-ostrov-epiornisa.txt, covers: [SFR-001, WLD-001, WLD-002]}
+      - {file: ru-PD_wells-babochka.txt, covers: [HOR-003, TON-001]}
+      - {file: ru-PD_wells-katastrofa.txt, covers: [SFR-001]}
+      - {file: ru-PD_wells-krasnaya-komnata.txt, covers: [HOR-001]}
+      - {file: ru-PD_wells-neopytnoe-prividenie.txt, covers: [HOR-003, HUM-006]}
+
+  - name: Михаил Лермонтов
+    folder: sources/pd/lermontov
+    note: "«Маскарад» (пьеса, собрана из действий I–IV)"
+    works:
+      - {file: ru-PD_lermontov-maskarad.txt, covers: [TRG-001, TRG-002]}
+
+  - name: Марк Твен
+    folder: sources/pd/twain
+    preferred: true
+    note: "PD-перевод"
+    works:
+      - {file: ru-PD_twain-lyudoedy-v-poezde.txt, covers: [HUM-006, SAT-002]}
+
+# ---------------------------------------------------------------------
+# ЧТО ПОДГРУЗИТЬ (для покрытия оставшихся пробелов; только русское PD)
+# ---------------------------------------------------------------------
+to_load:
+  # ЗАКРЫТО имеющимися текстами (2026-12-21): STR-009 (MICE) — «Шведская спичка»;
+  # THM-003 — «Палата №6»; HUM-006 — «Смерть чиновника»; HOR-002 — «Вий»;
+  # STR-008 — «Лёгкое дыхание» (Бунин); TRG-002 (катарсис) — «Скупой рыцарь»; TRG-003 (контрпример) — «Смерть чиновника».
+  # ЗАКРЫТО (2026-12-21): WLD-002 — Верн «В 2889 году»; MYS-001/MYS-002 — Дойль;
+  # SFR-001 (добор) — Верн; NAR-001/HOR — По, Лавкрафт.
+  # Примеры: пробелов нет.
+  # Осталось — ТОЛЬКО контрпримеры. Кандидаты-авторы (в т.ч. не загруженные):
+  counterexamples:
+    STR-009:   {want: "форма с несведённым/чужим вопросом (граница MICE)",
+                authors: ["Эзоп", "Лафонтен", "Аверченко", "Чехов (есть)"]}
+    HUM-001:   {want: "плоский список без третьего перелома",
+                authors: ["Салтыков-Щедрин", "Аверченко", "Тэффи", "Зощенко",
+                          "Джером К. Джером (пер.)", "Марк Твен (пер.)"]}
+    TRG-002:   {want: "безысходный финал без катарсиса",
+                authors: ["Софокл («Эдип-царь», пер.)", "Шекспир («Макбет»/«Король Лир», пер.)",
+                          "Лермонтов («Маскарад»)", "Достоевский"]}
+    HOR-002:   {want: "отвращение вместо предвкушения",
+                authors: ["По (есть)", "Лавкрафт (есть)", "Мопассан (пер.)",
+                          "Стивенсон («Джекил», пер.)", "Мэри Шелли («Франкенштейн», пер.)"]}
+    WLD-001:   {want: "мир-лекция вместо айсберга",
+                authors: ["Верн (есть)", "Герберт Уэллс (пер.)", "А. Богданов («Красная звезда»)",
+                          "Е. Замятин («Мы»)", "Дж. Оруэлл (пер.)"]}
+
+# ---------------------------------------------------------------------
+# ЛОКАЛЬНЫЕ (купленные, не-PD) произведения: sources/local/<автор>/
+# ---------------------------------------------------------------------
+local_works:
+  note: >
+    Папка в .gitignore. При добавлении пользователем — онбординг (CONVENTIONS §4):
+    разбить сборники; собрать сведения; внести в manifest.txt (license: personal,
+    local: true) И сюда; прогнать анализ (python -m critic [--llm]); разметить
+    (expected в манифесте; при пользе — примеры/контрпримеры в examples.txt).
+  items:
+    - {author: "Айзек Азимов", folder: sources/local/asimov,
+       status: "разбит на 9 рассказов («Девять Завтра»); локальный анализ прогнан; иллюстрации — в examples_local.txt (2: SFR-001, SFR-002); судья/разметка — по запросу"}
+
+# ---------------------------------------------------------------------
+# ПЕРЕВОДЫ иностранной классики на русский (PD-перевод допустим)
+# ---------------------------------------------------------------------
+translations:
+  note: >
+    Допустимы, если PD САМ ПЕРЕВОД (переводчик ум. >70 лет назад или перевод до 1917).
+    Указывать оригинального автора + переводчика. Покрывают жанры, скудные в русской PD.
+  candidates:
+    - {authors: "Артур Конан Дойл", works: "«Приключения Шерлока Холмса» (старые пер.)",
+       concepts: [MYS-001, MYS-002], tags: [detective, fair-play]}
+    - {authors: "Эдгар По", works: "рассказы (старые пер.)",
+       concepts: [HOR-001, HOR-002, MYS-002], tags: [horror, detective]}
+    - {authors: "Жюль Верн", works: "«Двадцать тысяч лье под водой», «Таинственный остров» (старые пер.)",
+       concepts: [WLD-001, WLD-002, SFR-001], tags: [sf, worldbuilding, infodump]}
+    - {authors: "Герберт Уэллс", works: "«Машина времени», «Война миров» (старые пер.)",
+       concepts: [SFR-001, WLD-002], tags: [sf]}
+    - {authors: "Софокл, Шекспир", works: "«Эдип-царь», «Гамлет»/«Макбет» (старые пер.)",
+       concepts: [TRG-001, TRG-002, TRG-003], tags: [tragedy]}
+    - {authors: "Эзоп, Лафонтен", works: "басни (старые пер.)",
+       concepts: [STR-009, THM-002], tags: [fable]}
+
+notes:
+  - "Приоритет — русский язык и PD; один автор — своя подпапка; сборники разбивать."
+  - "Допустимы PD-переводы иностранной классики на русский (см. translations)."
+  - "Локальные (купленные) — отдельный раздел local_works и обязательный онбординг."

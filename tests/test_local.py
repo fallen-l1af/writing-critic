@@ -1,0 +1,80 @@
+# -*- coding: utf-8 -*-
+"""Тесты локального контура (без LLM). Запуск: python -m unittest discover -s tests"""
+
+import subprocess
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from critic import analyzer, forms, lang, normalize  # noqa: E402
+from critic.knowledge import load_concepts  # noqa: E402
+from critic.selector import select  # noqa: E402
+
+SAMPLE = (
+    "В один прекрасный вечер сидел чиновник в кресле и глядел в бинокль.\n\n"
+    "Вдруг он чихнул! Обрызгал лысину генерала. Чиновник обмер.\n\n"
+    "— Ваше превосходительство! — прошептал он. — Я обрызгал вас...\n\n"
+    "Генерал вытерся и ничего не сказал. Но чиновник не мог успокоиться: "
+    "он чихнул, он обрызгал, он погиб. И умер."
+)
+
+
+class TestNormalize(unittest.TestCase):
+    def test_hash_stable_to_whitespace(self):
+        a = "Привет,  мир!\n\n\nКак   дела?"
+        b = "Привет, мир!\n\nКак дела?"
+        self.assertEqual(normalize.normalize(a), normalize.normalize(b))
+        self.assertEqual(normalize.content_hash(a), normalize.content_hash(b))
+
+    def test_hash_changes_with_text(self):
+        self.assertNotEqual(normalize.content_hash("один"), normalize.content_hash("два"))
+
+
+class TestAnalyzer(unittest.TestCase):
+    def test_basic_metrics(self):
+        lp = lang.load("ru")
+        a = analyzer.analyze(SAMPLE, lp)
+        self.assertGreater(a["word_count"], 20)
+        self.assertEqual(a["pov"], "third")
+        self.assertIn(a["tense"], ("past", "present", "unclear"))
+        self.assertTrue(a["tension_curve"])
+        self.assertIsNotNone(a["tension_peak"]["quartile"])
+
+    def test_determinism(self):
+        lp = lang.load("ru")
+        a1 = analyzer.analyze(SAMPLE, lp)
+        a2 = analyzer.analyze(SAMPLE, lp)
+        self.assertEqual(a1, a2)
+
+
+class TestForms(unittest.TestCase):
+    def test_scale_thresholds(self):
+        self.assertEqual(forms.classify_scale(100), "micro-fiction")
+        self.assertEqual(forms.classify_scale(500), "flash")
+        self.assertEqual(forms.classify_scale(5000), "short")
+        self.assertEqual(forms.classify_scale(20000), "novella")
+        self.assertEqual(forms.classify_scale(80000), "novel")
+
+
+class TestSelector(unittest.TestCase):
+    def test_selection_respects_scale_and_contraindicated(self):
+        concepts = load_concepts()
+        micro = select(concepts, {"scale": "micro-fiction", "genre": ["unclear"]})
+        # STR-006 (Save the Cat) contraindicated для flash/рассказа → не должен попасть в micro
+        flat = {i for ids in micro.values() for i in ids}
+        self.assertNotIn("STR-006", flat)   # scale=novel,feature → не для micro
+        self.assertIn("PRS-001", flat)      # scale=any, universal
+
+
+class TestLinter(unittest.TestCase):
+    def test_linter_clean(self):
+        r = subprocess.run([sys.executable, str(ROOT / "tools" / "lint_concepts.py")],
+                           capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()

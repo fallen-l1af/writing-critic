@@ -1,0 +1,1577 @@
+# =====================================================================
+# EXAMPLES — реестр примеров к концепциям (few-shot + фикстуры)
+# ---------------------------------------------------------------------
+# Роль (DECISIONS): короткие фрагменты, иллюстрирующие концепции.
+#   1) якорь для судьи (few-shot) — для концепций с example_need: high;
+#   2) тест-фикстура — если задан label (ожидаемый вывод судьи).
+# Формат: YAML. Правила — docs/CONVENTIONS.md §3.5. Линт — tools/lint_concepts.py.
+#
+# label (необязателен): тройка facet.axis = value из concepts/labels.txt.
+#   - kind: example        → ярлык, который судья ДОЛЖЕН поставить (концепция есть);
+#   - kind: counterexample → ярлык «на границе» (концепции здесь НЕТ/не тот).
+#
+# КОГДА КОНЦЕПЦИИ НУЖЕН ПРИМЕР (example_need=high):
+#   абстрактное/терминологическое понятие, которое не выводится из поверхности текста;
+#   detect=llm и kind ∈ {model, principle, taxonomy}; ярлык — качественное суждение.
+#   Не нужен для detect=local и самоочевидного (наречия, пассив, повторы, штампы).
+#
+# КОГДА КОНЦЕПЦИИ НУЖЕН КОНТРПРИМЕР (counterexample_need=high):
+#   у понятия есть близнец/сосед, с которым легко спутать; в меню оси ≥3 соседних
+#   значения; различие качественное («есть/нет»). Примеры пар: 4-угольная оппозиция ↔
+#   простая; узнавание ↔ сюрприз; want/need ↔ простое «хочет»; fairplay ↔ читерство;
+#   айсберг мира ↔ инфодамп; троица ↔ простой список.
+#   Полные критерии и чек-лист — docs/CONVENTIONS.md §3.5.
+#
+# СКОЛЬКО ИЛЛЮСТРАЦИЙ НУЖНО — тег example_count (many|three|two|one):
+#   many — таксономии/мутные понятия (типы дуги/финала, MICE, 4-угольная оппозиция,
+#          terror/horror/revulsion, сцена/продолжение) — 3+ по разным значениям меню.
+#   two/three — шире одного случая (want/need, заслуженный/незаслуженный твист).
+#   Глобальный лимит few-shot (сейчас 6) ≠ сумме example_count: тег — сколько завести,
+#   лимит — сколько влезает в один промпт (отбор по активным facet'ам).
+# =====================================================================
+
+meta:
+  schema: 1
+  updated: 2026-12-21
+  note: "Пополнять по мере надобности; примеры короткие (prompt_safe), лицензия указана."
+
+examples:
+
+  - id: EX-001
+    concept: THM-002            # моральный аргумент / тема через поступки
+    kind: example
+    fixture: sources/pd/chekhov/ru-PD_chekhov-tolsty-i-tonkiy.txt
+    location: "сцена узнавания о чине"
+    quote: "Тонкий вдруг побледнел, окаменел, но скоро лицо его искривилось во все стороны широчайшей улыбкой"
+    label: {facet: theme, axis: theme_delivery, value: shown}
+    why: "мораль (угодливость) разыграна поведением, а не сказана словами"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 97
+
+  - id: EX-002
+    concept: HUM-001            # правило трёх
+    kind: example
+    fixture: sources/pd/chekhov/ru-PD_chekhov-loshadinaya-familiya.txt
+    location: "перебор фамилий-«лошадиных»"
+    quote: "Такая ещё простая фамилия… словно как бы лошадиная… Кобылин? Нет, не Кобылин."
+    label: {facet: humor, axis: comedy_mechanics, value: built}
+    why: "установка (лошадиная) → серия попыток → перелом ритма"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 77
+
+  - id: EX-003
+    concept: TEN-004            # цель–конфликт–бедствие
+    kind: example
+    fixture: sources/pd/chekhov/ru-PD_chekhov-hirurgiya.txt
+    location: "финал сцены у зубного кресла"
+    quote: "Проходят мучительнейшие полминуты — и щипцы срываются с зуба."
+    label: {facet: tension-rhythm, axis: scene_goal_outcome, value: mostly-complications}
+    why: "сцена завершается бедствием (щипцы срываются), а не успехом"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 57
+
+  - id: EX-004
+    concept: TEN-008            # обещание → прогресс → расплата
+    kind: example
+    fixture: sources/pd/chekhov/ru-PD_chekhov-smert-chinovnika.txt
+    location: "закладка: эпизод с чиханием"
+    quote: "я чихнул-с и… нечаянно обрызгал…"
+    label: {facet: architecture, axis: promise_payoff, value: complete}
+    why: "закладка (чихнул) влечёт расплату в финале — цикл долга замкнут"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 31
+
+  - id: EX-005
+    concept: THM-003            # четырёхугольная оппозиция (граница)
+    kind: counterexample
+    fixture: sources/pd/chekhov/ru-PD_chekhov-tolsty-i-tonkiy.txt
+    location: "зачин"
+    quote: "встретились два приятеля: один толстый, другой тонкий"
+    label: {facet: theme, axis: position_opposition, value: two}
+    why: "здесь ДВЕ позиции (чинопочитание vs простота), а не четырёхугольная оппозиция — контрпример к three-plus"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 54
+
+  # ---- обычные примеры (example) ----
+
+  - id: EX-006
+    concept: TEN-002            # сцена и продолжение
+    kind: example
+    fixture: sources/pd/chekhov/ru-PD_chekhov-hirurgiya.txt
+    location: "сцена у зубного кресла"
+    quote: "Садись! Садись, тебе говорю!"
+    label: {facet: tension-rhythm, axis: scene_sequel, value: action-heavy}
+    why: "сцена — сплошное действие без реакции-«продолжения»"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 26
+
+  - id: EX-007
+    concept: END-002            # твист заслуженный
+    kind: example
+    fixture: sources/pd/chekhov/ru-PD_chekhov-loshadinaya-familiya.txt
+    location: "пуант с фамилией"
+    quote: "Овсов! Овсов фамилия акцизного!"
+    label: {facet: ending, axis: ending_type, value: twist-prepared}
+    why: "пуант подготовлен всей серией «лошадиных» попыток"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 29
+
+  - id: EX-008
+    concept: CHR-001            # положительная дуга
+    kind: example
+    fixture: sources/pd/chekhov/ru-PD_chekhov-dama-s-sobachkoy.txt
+    location: "прозрение Гурова"
+    quote: "он понял ясно, что для него теперь на всем свете нет ближе, дороже и важнее человека"
+    label: {facet: arc, axis: arc_type, value: positive}
+    why: "герой меняется внутренне — классическая положительная дуга"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 85
+
+  - id: EX-009
+    concept: HOR-003            # тревога обыденного (иллюстрация)
+    kind: example
+    fixture: sources/pd/chekhov/ru-PD_chekhov-chyornyy-monah.txt
+    location: "видение монаха"
+    quote: "значит, только он один видел монаха"
+    label: null
+    why: "жуткое в обыденном: видение только у одного героя"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 35
+
+  - id: EX-010
+    concept: ROM-002            # медленное сближение (иллюстрация)
+    kind: example
+    fixture: sources/pd/chekhov/ru-PD_chekhov-dama-s-sobachkoy.txt
+    location: "мысль Гурова о сближении"
+    quote: "всякое сближение, которое вначале так приятно разнообразит жизнь"
+    label: null
+    why: "сближение как ступенчатый процесс, а не мгновенная вспышка"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 61
+
+  - id: EX-011
+    concept: WLD-001            # айсберг мира: подача через деталь
+    kind: example
+    fixture: sources/pd/chekhov/ru-PD_chekhov-shvedskaya-spichka.txt
+    location: "зачин"
+    quote: "Утром 6 октября 1885 г. в канцелярию станового пристава"
+    label: {facet: worldbuilding, axis: world_delivery, value: woven}
+    why: "эпоха/быт подаются деталью в действии, а не справкой"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 51
+
+  # ---- контрпримеры (counterexample) ----
+
+  - id: CX-001
+    concept: END-002            # заслуженный vs незаслуженный твист
+    kind: counterexample
+    fixture: sources/pd/chekhov/ru-PD_chekhov-smert-chinovnika.txt
+    location: "развязка"
+    quote: "Придя машинально домой, не снимая вицмундира, он лег на диван и… помер."
+    label: {facet: ending, axis: ending_type, value: twist-unearned}
+    why: "развязка гротескна и не подготовлена — контрпример к «заслуженному твисту»"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 70
+
+  - id: CX-002
+    concept: WLD-002            # инфодамп (граница)
+    kind: counterexample
+    fixture: sources/pd/chekhov/ru-PD_chekhov-dama-s-sobachkoy.txt
+    location: "портрет героини"
+    quote: "Она гуляла одна, всё в том же берете, с белым шпицем; никто не знал, кто она, и называли ее просто так: дама с собачкой."
+    label: {facet: worldbuilding, axis: world_delivery, value: woven}
+    why: "мир и героиня поданы деталью — это НЕ лекция-инфодамп"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 120
+
+  - id: CX-003
+    concept: MYS-002            # ложный след (граница: честность)
+    kind: counterexample
+    fixture: sources/pd/chekhov/ru-PD_chekhov-shvedskaya-spichka.txt
+    location: "финальная реплика"
+    quote: "Говорил я тебе, что распутство не доводит до добра!"
+    label: {facet: genre-contract, axis: fairplay, value: cheating}
+    why: "разгадка построена на произвольной версии, а не на уликах — контрпример к честной игре"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 47
+
+  - id: CX-004
+    concept: CHR-003            # want vs need (граница)
+    kind: counterexample
+    fixture: sources/pd/chekhov/ru-PD_chekhov-hirurgiya.txt
+    location: "фельдшер о своём умении"
+    quote: "Хирургия — пустяки... Тут во всем привычка, твердость руки... Раз плюнуть..."
+    label: {facet: arc, axis: want_need_gap, value: none}
+    why: "герой лишь хочет казаться умелым; глубинной нужды нет — контрпример к want/need"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 76
+
+  - id: EX-012
+    concept: TRG-001            # роковая ошибка героя (амартия)
+    kind: example
+    fixture: sources/pd/chekhov/ru-PD_chekhov-palata-6.txt
+    location: "доктрина Рагина"
+    quote: "как ничтожно всё то внешнее, что волнует нас"
+    label: {facet: arc, axis: arc_type, value: negative}
+    why: "философия равнодушия героя ведёт его к собственной гибели"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 46
+
+  - id: EX-013
+    concept: HOR-002            # ужас/террор/отвращение (иллюстрация)
+    kind: example
+    fixture: sources/pd/chekhov/ru-PD_chekhov-palata-6.txt
+    location: "описание больницы"
+    quote: "На всю больницу было только два скальпеля и ни одного термометра"
+    label: null
+    why: "ужас из обыденной нищеты учреждения, а не из «показанного монстра»"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 63
+
+  - id: EX-014
+    concept: CHR-002            # ложь, в которую верит герой
+    kind: example
+    fixture: sources/pd/chekhov/ru-PD_chekhov-chyornyy-monah.txt
+    location: "внушение монаха"
+    quote: "Быть избранником, служить вечной правде"
+    label: {facet: arc, axis: lie_believed, value: present}
+    why: "герой верит в свою избранность-«правду», которая и губит его"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 40
+
+  - id: EX-015
+    concept: TEN-010            # драматическая ирония (иллюстрация)
+    kind: example
+    fixture: sources/pd/chekhov/ru-PD_chekhov-chyornyy-monah.txt
+    location: "диагноз читателя"
+    quote: "что гений сродни умопомешательству"
+    label: null
+    why: "читатель видит болезнь героя раньше него — ирония знания"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 35
+
+  - id: EX-016
+    concept: CHR-003            # want vs need (пример)
+    kind: example
+    fixture: sources/pd/chekhov/ru-PD_chekhov-dama-s-sobachkoy.txt
+    location: "мотив Гурова"
+    quote: "упрямое желание взять, выхватить у жизни больше, чем она может дать"
+    label: {facet: arc, axis: want_need_gap, value: clear}
+    why: "хочет лёгкого приключения, а нуждается в настоящей любви — разрыв явен"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 63
+
+  - id: EX-017
+    concept: MYS-001            # размещение улик (пример)
+    kind: example
+    fixture: sources/pd/chekhov/ru-PD_chekhov-shvedskaya-spichka.txt
+    location: "находка улики"
+    quote: "Нашел одну только обгоревшую шведскую спичку."
+    label: {facet: genre-contract, axis: fairplay, value: fair}
+    why: "ключевая улика предъявлена читателю (шведская спичка — она же в заглавии)"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 46
+
+  - id: CX-005
+    concept: MYS-001            # размещение улик (граница: улику отметают)
+    kind: counterexample
+    fixture: sources/pd/chekhov/ru-PD_chekhov-shvedskaya-spichka.txt
+    location: "начальник отмахивается от улики"
+    quote: "Лезет со своей спичкой! Не терплю горячих голов!"
+    label: {facet: genre-contract, axis: fairplay, value: cheating}
+    why: "улику отметают, разгадка строится не на ней — контрпример честному размещению улик"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 47
+
+  - id: EX-018
+    concept: NAR-001            # ненадёжный рассказчик
+    kind: example
+    fixture: sources/pd/gogol/ru-PD_gogol-zapiski-sumasshedshego.txt
+    location: "признаки ненадёжности"
+    quote: "Я думаю, что девчонка приняла меня за сумасшедшего"
+    label: {facet: narration, axis: reliability, value: unreliable-signaled}
+    why: "рассказчик безумен и сам это подмечает — метка ненадёжности"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 50
+
+  - id: EX-019
+    concept: HOR-001            # страх неведомого (иллюстрация)
+    kind: example
+    fixture: sources/pd/gogol/ru-PD_gogol-viy.txt
+    location: "жуткое у панночки"
+    quote: "Философу сделалось страшно, особливо когда он заметил, что глаза ее сверкнули"
+    label: null
+    why: "страх перед необъяснимым взглядом — неведомое, а не показанный монстр"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 83
+
+  - id: EX-020
+    concept: TRG-003            # узнавание и неизбежность (иллюстрация)
+    kind: example
+    fixture: sources/pd/pushkin/ru-PD_pushkin-mocart-i-salieri.txt
+    location: "прозрение Сальери"
+    quote: "и злодейство — Две вещи несовместные."
+    label: null
+    why: "в финале герой узнаёт истину о себе — поворот-прозрение"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 37
+
+  - id: EX-021
+    concept: STR-009            # MICE: какой вопрос держит историю
+    kind: example
+    fixture: sources/pd/chekhov/ru-PD_chekhov-shvedskaya-spichka.txt
+    location: "завязка-вопрос"
+    quote: "Как дважды два четыре, убийство совершено не с корыстными целями."
+    label: null
+    why: "история держится на одном вопросе (что случилось с Марком Иванычем) — рамка типа Idea/Event"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 64
+
+  - id: EX-022
+    concept: HOR-002            # terror/horror/revulsion (ещё один оттенок)
+    kind: example
+    fixture: sources/pd/gogol/ru-PD_gogol-viy.txt
+    location: "оцепенение героя"
+    quote: "он с ужасом увидел, что даже голос не звучал из уст его"
+    label: null
+    why: "ужас через паралич/оцепенение — оттенок, а не «мерзость-показ»"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 55
+
+  - id: EX-023
+    concept: CHR-001            # плоская (сатирическая) дуга
+    kind: example
+    fixture: sources/pd/chekhov/ru-PD_chekhov-hameleon.txt
+    location: "перемена стороны героя"
+    quote: "Сними-ка, Елдырин, с меня пальто"
+    label: {facet: arc, axis: arc_type, value: flat}
+    why: "герой не меняется внутренне — меняет сторону по обстоятельствам (сатира)"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 31
+
+  - id: EX-024
+    concept: HUM-006            # несообразность / incongruity
+    kind: example
+    fixture: sources/pd/chekhov/ru-PD_chekhov-smert-chinovnika.txt
+    location: "слом от несообразности"
+    quote: "В животе у Червякова что-то оторвалось."
+    label: {facet: humor, axis: humor_type, value: absurd}
+    why: "чихнул — и умер: столкновение бытового и катастрофического"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 39
+
+  - id: EX-025
+    concept: THM-003            # столкновение жизненных позиций (иллюстрация)
+    kind: example
+    fixture: sources/pd/chekhov/ru-PD_chekhov-palata-6.txt
+    location: "позиция Рагина"
+    quote: "суета сует, внешнее и внутреннее, презрение к жизни"
+    label: null
+    why: "вокруг темы «как жить» сталкиваются позиции героев (равнодушие/протест/карьера)"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 52
+
+  - id: CX-006
+    concept: TEN-004            # цель–конфликт–бедствие (граница)
+    kind: counterexample
+    fixture: sources/pd/chekhov/ru-PD_chekhov-dama-s-sobachkoy.txt
+    location: "повторяющиеся встречи"
+    quote: "И потом он встречал ее в городском саду и на сквере по нескольку раз в день."
+    label: {facet: tension-rhythm, axis: scene_goal_outcome, value: mostly-flat}
+    why: "сцены повторяются без обострения — «бедствия» в конце нет (контрпример)"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 78
+
+  - id: CX-007
+    concept: CHR-002            # ложь героя (граница)
+    kind: counterexample
+    fixture: sources/pd/chekhov/ru-PD_chekhov-hirurgiya.txt
+    location: "фельдшер себя хвалит"
+    quote: "Пустяки... — скромничает фельдшер"
+    label: {facet: arc, axis: lie_believed, value: none}
+    why: "герой тщеславен, но без внутреннего ложного убеждения — «лжи» нет (контрпример)"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 32
+
+  - id: EX-026
+    concept: STR-008            # ки-сё-тэн-кэцу / бесконфликтная форма (иллюстрация)
+    kind: example
+    fixture: sources/pd/bunin/ru-PD_bunin-legkoe-dyhanie.txt
+    location: "замыкающий образ"
+    quote: "Теперь это легкое дыхание снова рассеялось в мире"
+    label: null
+    why: "лирическая композиция без конфликта, замыкающаяся образом (сдвиг взгляда)"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 50
+
+  - id: EX-027
+    concept: HOR-002            # terror/horror/revulsion (третий оттенок)
+    kind: example
+    fixture: sources/pd/gogol/ru-PD_gogol-viy.txt
+    location: "узнавание мёртвой ведьмы"
+    quote: "Это была та самая ведьма, которую убил он."
+    label: null
+    why: "ужас «показа» через узнавание телá — оттенок horror (а не террор предвкушения)"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 40
+
+  - id: CX-008
+    concept: STR-008            # бесконфликтная форма (граница)
+    kind: counterexample
+    fixture: sources/pd/chekhov/ru-PD_chekhov-smert-chinovnika.txt
+    location: "конфликтная кульминация"
+    quote: "Пошел вон!! — повторил генерал, затопав ногами"
+    label: {facet: architecture, axis: structure_type, value: three-act}
+    why: "конфликтное нарастание к кульминации — это НЕ бесконфликтная форма"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 46
+
+  - id: EX-028
+    concept: TRG-002            # катарсис (трагедия)
+    kind: example
+    fixture: sources/pd/pushkin/ru-PD_pushkin-skupoy-rycar.txt
+    location: "финальная реплика"
+    quote: "Ужасный век, ужасные сердца!"
+    label: null
+    why: "трагический финал с ужасом и состраданием — эмоциональное очищение"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 27
+
+  - id: CX-009
+    concept: TRG-003            # узнавание и неизбежность (граница)
+    kind: counterexample
+    fixture: sources/pd/chekhov/ru-PD_chekhov-smert-chinovnika.txt
+    location: "шок вместо узнавания"
+    quote: "Ничего не видя, ничего не слыша, он попятился к двери"
+    label: null
+    why: "обморок-шок без узнавания и осознания — контрпример к «узнаванию»"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 49
+
+  - id: EX-029
+    concept: MYS-001            # размещение улик (честная игра, второй пример)
+    kind: example
+    fixture: sources/pd/doyle/ru-PD_doyle-odinokaya-velosipedistka.txt
+    location: "наблюдение как улика"
+    quote: "взглянув на ее сапоги, я заметил, что подошвы с одной стороны немного стерлись"
+    label: {facet: genre-contract, axis: fairplay, value: fair}
+    why: "ключевая улика (стертые подошвы) предъявлена читателю до разгадки — честная игра"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 78
+
+  - id: EX-030
+    concept: SFR-001            # новация (новое в мире) — PD-перевод
+    kind: example
+    fixture: sources/pd/verne/ru-PD_verne-v-2889-godu.txt
+    location: "технологическое «новое»"
+    quote: "аппарату, позволявшему не только слышать, но и видеть на расстоянии"
+    label: null
+    why: "одно изобретение перестраивает быт мира будущего — новация (novum)"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 66
+
+  - id: EX-031
+    concept: WLD-002            # инфодамп / лекционная подача мира
+    kind: example
+    fixture: sources/pd/verne/ru-PD_verne-v-2889-godu.txt
+    location: "экспозиция устройства мира"
+    quote: "Весь ход истории неопровержимо доказывает нам"
+    label: {facet: worldbuilding, axis: world_delivery, value: lectured}
+    why: "мир объясняется лекционно, а не через действие — пример инфодампа"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 49
+
+  - id: EX-032
+    concept: NAR-001            # ненадёжный рассказчик (второй пример)
+    kind: example
+    fixture: sources/pd/poe/ru-PD_poe-serdce-oblichitel.txt
+    location: "рассказчик уверяет в здравомыслии"
+    quote: "Вы воображаете, что я сумасшедший."
+    label: {facet: narration, axis: reliability, value: unreliable-signaled}
+    why: "рассказчик настойчиво доказывает своё здравомыслие — метка ненадёжности"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 34
+
+  - id: EX-033
+    concept: MYS-002            # ложный след (пример честной игры)
+    kind: example
+    fixture: sources/pd/doyle/ru-PD_doyle-v-pustom-dome.txt
+    location: "ошибочный вывод"
+    quote: "Сделав неопровержимые, но совершенно ошибочные выводы"
+    label: {facet: genre-contract, axis: fairplay, value: fair}
+    why: "ложный вывод развенчивается по уликам, а не подсовывается — честный ложный след"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 50
+
+  - id: EX-034
+    concept: WLD-002            # инфодамп (второй пример)
+    kind: example
+    fixture: sources/pd/wells/ru-PD_wells-ostrov-epiornisa.txt
+    location: "экспозиция о марсианах"
+    quote: "придумавшие чудовищной силы разрушительные средства"
+    label: {facet: worldbuilding, axis: world_delivery, value: lectured}
+    why: "мир/предыстория подаются лекцией-объяснением, а не действием"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 51
+
+  - id: EX-035
+    concept: HUM-006            # несообразность (второй пример)
+    kind: example
+    fixture: sources/pd/twain/ru-PD_twain-lyudoedy-v-poezde.txt
+    location: "чёрный юмор"
+    quote: "сделали мясо м-ра Дэвиса несколько жестким"
+    label: {facet: humor, axis: humor_type, value: absurd}
+    why: "несообразность: бытовое невезение объясняется каннибализмом"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 44
+
+  - id: CX-010
+    concept: STR-009            # граница MICE: несколько вопросов
+    kind: counterexample
+    fixture: sources/pd/bunin/ru-PD_bunin-legkoe-dyhanie.txt
+    location: "рамка повествования"
+    quote: "На кладбище, над свежей глиняной насыпью стоит новый крест из дуба"
+    label: null
+    why: "рамка + вложенная история задают несколько «вопросов» — граница MICE"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 62
+
+  - id: CX-011
+    concept: HOR-002            # отвращение вместо предвкушения (граница)
+    kind: counterexample
+    fixture: sources/pd/poe/ru-PD_poe-serdce-oblichitel.txt
+    location: "расчленение"
+    quote: "разделил труп на части. Я отрезал голову, руки и ноги"
+    label: null
+    why: "отвращение-«показ» вместо террора предвкушения — контрпример"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 53
+
+  - id: CX-012
+    concept: WLD-001            # мир-лекция вместо айсберга (граница)
+    kind: counterexample
+    fixture: sources/pd/verne/ru-PD_verne-v-2889-godu.txt
+    location: "лекционная экспозиция"
+    quote: "Весь ход истории неопровержимо доказывает нам"
+    label: {facet: worldbuilding, axis: world_delivery, value: lectured}
+    why: "мир объясняется лекцией, а не через действие в сцене (граница айсберга)"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 49
+
+  - id: EX-036
+    concept: HOR-001            # страх неведомого (Уэллс)
+    kind: example
+    fixture: sources/pd/wells/ru-PD_wells-krasnaya-komnata.txt
+    location: "предчувствие в тёмной комнате"
+    quote: "призрачные ужасы этого дома"
+    label: null
+    why: "страх рождается из неопределённости и тишины, а не из показанного монстра"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 29
+
+  - id: CX-013
+    concept: TRG-002            # катарсис (граница: безысходность)
+    kind: counterexample
+    fixture: sources/pd/lermontov/ru-PD_lermontov-maskarad.txt
+    location: "финал Арбенина"
+    quote: "Я проклят богом."
+    label: null
+    why: "безысходный финал без очищения — контрпример к катарсису"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 16
+
+  - id: CX-014
+    concept: HUM-001            # правило трёх (граница: плоский список)
+    kind: counterexample
+    fixture: sources/pd/twain/ru-PD_twain-lyudoedy-v-poezde.txt
+    location: "перечисление кандидатов"
+    quote: "комитет предложил кандидатами для жертвоприношения"
+    label: {facet: humor, axis: comedy_mechanics, value: absent}
+    why: "плоское перечисление без setup-разрыва — это НЕ правило трёх"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 47
+
+
+  - id: EX-037
+    concept: PRS-010
+    kind: example
+    fixture: sources/pd/chekhov/ru-PD_chekhov-toska.txt
+    location: "открытие: снег и фонари"
+    quote: "Крупный мокрый снег лениво кружится около только что зажжённых фонарей и тонким мягким пластом ложится на крыши, лошадиные спины, плечи, шапки."
+    label: {facet: immersion, axis: sensory_channels, value: multi}
+    why: "несколько каналов: зрение, осязание, движение — не только картинка"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 143
+
+  - id: EX-038
+    concept: PRS-001
+    kind: example
+    fixture: sources/pd/chekhov/ru-PD_chekhov-spat-hochetsya.txt
+    location: "открытие: Варька качает колыбель"
+    quote: "Нянька Варька, девочка лет тринадцати, качает колыбель, в которой лежит ребёнок, и чуть слышно мурлычет: Баю-баюшки-баю, А я песенку спою…"
+    label: {facet: prose, axis: show_tell, value: show-led}
+    why: "состояние показано действием и деталью, а не названо"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 138
+
+  - id: CX-015
+    concept: PRS-001
+    kind: counterexample
+    fixture: sources/pd/chekhov/ru-PD_chekhov-dorogie-uroki.txt
+    location: "открытие-обобщение"
+    quote: "Для человека образованного незнание языков составляет большое неудобство."
+    label: {facet: prose, axis: show_tell, value: tell-led}
+    why: "открытие сообщает вывод обобщением, а не показывает сценой"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 73
+
+  - id: EX-039
+    concept: PRS-007
+    kind: example
+    fixture: sources/pd/chekhov/ru-PD_chekhov-skuchnaya-istoriya.txt
+    location: "открытие: «есть в России профессор…»"
+    quote: "Есть в России заслуженный профессор Николай Степанович такой-то, тайный советник и кавалер; у него так много русских и иностранных орденов, что когда ему приходится надевать их, то студенты величают его иконостасом."
+    label: {facet: prose, axis: authorial_voice, value: distinct}
+    why: "узнаваемый авторский голос с ироничной интонацией"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 215
+
+  - id: EX-040
+    concept: HOK-001
+    kind: example
+    fixture: sources/pd/chekhov/ru-PD_chekhov-toska.txt
+    location: "эпиграф-вопрос"
+    quote: "Кому повем печаль мою?.."
+    label: {facet: hook, axis: opening_line, value: strong}
+    why: "первая строка — вопрос-обращение, задающий эмоцию"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 24
+
+  - id: EX-041
+    concept: HOK-001
+    kind: example
+    fixture: sources/pd/chekhov/ru-PD_chekhov-pari.txt
+    location: "открытие: ночь и банкир"
+    quote: "Была темная, осенняя ночь."
+    label: {facet: hook, axis: opening_line, value: neutral}
+    why: "ровное открытие-экспозиция: не блещет, но не теряет"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 26
+
+  - id: EX-042
+    concept: HOK-003
+    kind: example
+    fixture: sources/pd/chekhov/ru-PD_chekhov-vragi.txt
+    location: "толчок в первой фразе"
+    quote: "В десятом часу темного сентябрьского вечера у земского доктора Кирилова скончался от дифтерита его единственный сын, шестилетний Андрей."
+    label: {facet: architecture, axis: inciting_incident, value: early}
+    why: "событие-толчок (смерть сына) — в первой же фразе"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 136
+
+  - id: EX-043
+    concept: DIA-001
+    kind: example
+    fixture: sources/pd/doyle/ru-PD_doyle-poslednee-delo-holmsa.txt
+    location: "Холмс отвечает на взгляд"
+    quote: "Да, я немного переутомился, — заметил он, отвечая скорее на мой взгляд, чем на мои слова."
+    label: {facet: dialogue, axis: subtext, value: rich}
+    why: "реплика отвечает на взгляд, а не на слова — подтекст"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 89
+
+  - id: EX-044
+    concept: DIA-002
+    kind: example
+    fixture: sources/pd/doyle/ru-PD_doyle-novoe-delo-sherloka-holmsa.txt
+    location: "секретарь ведёт дело"
+    quote: "Ну-с, теперь дело пошло быстро, и все разыгрывается, как по нотам, — говорил секретарь."
+    label: {facet: dialogue, axis: dialogue_function, value: scene-driven}
+    why: "реплика двигает сцену и выдаёт характер говорящего"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 87
+
+  - id: EX-045
+    concept: IMM-001
+    kind: example
+    fixture: sources/pd/chekhov/ru-PD_chekhov-zhivaya-hronologiya.txt
+    location: "гостиная Шарамыкина"
+    quote: "Гостиная статского советника Шарамыкина окутана приятным полумраком."
+    label: {facet: immersion, axis: world_specificity, value: rich}
+    why: "точная деталь обстановки сразу задаёт место и тон"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 68
+
+  - id: EX-046
+    concept: IMM-002
+    kind: example
+    fixture: sources/pd/chekhov/ru-PD_chekhov-neschastie.txt
+    location: "ориентация в первой фразе"
+    quote: "Софья Петровна, жена нотариуса Лубянцева, красивая молодая женщина, лет двадцати пяти, тихо шла по лесной просеке со своим соседом по даче, присяжным поверенным Ильиным."
+    label: {facet: immersion, axis: grounding, value: clear}
+    why: "кто/где/когда ясно с первой фразы"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 169
+
+  - id: EX-047
+    concept: NAR-004
+    kind: example
+    fixture: sources/pd/chekhov/ru-PD_chekhov-skuchnaya-istoriya.txt
+    location: "первое лицо профессора"
+    quote: "Это мое имя популярно."
+    label: {facet: narration, axis: person, value: first}
+    why: "повествование от первого лица задаёт близость и ограниченность"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 22
+
+  - id: EX-048
+    concept: NAR-004
+    kind: example
+    fixture: sources/pd/doyle/ru-PD_doyle-poslednee-delo-holmsa.txt
+    location: "Уотсон о перемене"
+    quote: "Надо заметить, что, после моей женитьбы и увеличения частной практики, мои близкие отношения с Холмсом несколько изменились."
+    label: {facet: narration, axis: person, value: first}
+    why: "рассказчик-Уотсон: первое лицо как рамка достоверности"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 124
+
+  - id: EX-049
+    concept: NAR-007
+    kind: example
+    fixture: sources/pd/chekhov/ru-PD_chekhov-posle-teatra.txt
+    location: "письмо Нади"
+    quote: "«Я люблю вас, — написала она, — но вы меня не любите, не любите!» Написала и засмеялась."
+    label: {facet: narration, axis: narrative_form, value: epistolary}
+    why: "письмо-вставка: эпистолярная форма даёт голос героини"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 88
+
+  - id: EX-050
+    concept: NAR-009
+    kind: example
+    fixture: sources/pd/chekhov/ru-PD_chekhov-silnye-oshchushcheniya.txt
+    location: "рассказы присяжных"
+    quote: "Присяжные заседатели, оставленные в суде на ночь, прежде чем лечь спать, завели разговор о сильных ощущениях."
+    label: {facet: narration, axis: narrative_form, value: frame}
+    why: "рассказ в рассказе: рамка собирает несколько историй"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 109
+
+  - id: EX-051
+    concept: NAR-009
+    kind: example
+    fixture: sources/pd/wells/ru-PD_wells-neopytnoe-prividenie.txt
+    location: "Клейтон рассказывает историю"
+    quote: "Обстановка, при которой Клейтон рассказал свою последнюю историю, очень ярко встает у меня в памяти."
+    label: {facet: narration, axis: narrative_form, value: frame}
+    why: "рамка: история о привидении подаётся как рассказ героя"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 100
+
+  - id: EX-052
+    concept: TON-001
+    kind: example
+    fixture: sources/pd/chekhov/ru-PD_chekhov-znakomyy-muzhchina.txt
+    location: "ироничный портрет Ванды"
+    quote: "Прелестнейшая Ванда, или, как она называлась в паспорте, почетная гражданка Настасья Канавкина, выписавшись из больницы, очутилась в положении, в каком она раньше никогда не бывала: без приюта и без копейки денег."
+    label: {facet: tone, axis: register, value: ironic}
+    why: "ироничный регистр держится от первого абзаца"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 213
+
+  - id: EX-053
+    concept: ROM-003
+    kind: example
+    fixture: sources/pd/kuprin/ru-PD_kuprin-kust-sireni.txt
+    location: "Вера собирает драгоценности"
+    quote: "Старинный и погнутый… Где твой серебряный портсигар, Коля? Через пять минут все драгоценности были уложены в ридикюль."
+    label: null
+    why: "решающий жест: жена жертвует драгоценностями ради мужа"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 118
+
+  - id: EX-054
+    concept: NAR-009
+    kind: example
+    fixture: sources/pd/london/ru-PD_london-sila-silnyh.txt
+    location: "открытие-рамка"
+    quote: "Старик Длиннобородый прервал свой рассказ, облизал жирные пальцы и обтер их о голые бедра, едва прикрытые рваной медвежьей шкурой."
+    label: {facet: narration, axis: narrative_form, value: frame}
+    why: "рамка: старик рассказывает внукам историю племени"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 130
+
+  - id: EX-055
+    concept: HOK-001
+    kind: example
+    fixture: sources/pd/london/ru-PD_london-syn-solntsa.txt
+    location: "открытие: пролив и шхуна"
+    quote: "«Уилли-Уо» стоял в проливе за внешним рифом; тихо рокотал ленивый прибой, а узкая защищенная полоса воды, шириной не более ста ярдов, считая от рифа до белого берега, усыпанного коралловым песком, была гладкой как зеркало."
+    label: {facet: hook, axis: opening_line, value: strong}
+    why: "открытие-сцена: место, тишина, напряжение до первой реплики"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 222
+
+  - id: EX-056
+    concept: IMM-001
+    kind: example
+    fixture: sources/pd/london/ru-PD_london-syn-solntsa.txt
+    location: "кораллы и рыбы"
+    quote: "Крупная треска, темная и пятнистая, осторожно проплывала между кораллами."
+    label: {facet: immersion, axis: world_specificity, value: rich}
+    why: "точные детали среды (кораллы, рыба, прибой) делают мир осязаемым"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 73
+
+  - id: EX-057
+    concept: CHR-009
+    kind: example
+    fixture: sources/pd/london/ru-PD_london-syn-solntsa.txt
+    location: "Гриф рискует"
+    quote: "Это была забава, шутка, задача, маленькая игра, в которой он шутя рисковал жизнью, отдаваясь наслаждению игры."
+    label: {facet: arc, axis: agency, value: high}
+    why: "герой сам идёт на риск — высокая агентность"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 110
+
+  - id: EX-058
+    concept: THM-002
+    kind: example
+    fixture: sources/pd/london/ru-PD_london-sila-silnyh.txt
+    location: "вывод племени"
+    quote: "Тогда мы еще не знали, как соединить свои силы, чтобы стать могучими."
+    label: {facet: theme, axis: theme_delivery, value: shown}
+    why: "моральный вывод выведен из истории племени, а не объявлен"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 69
+
+  - id: EX-059
+    concept: HUM-002
+    kind: example
+    fixture: sources/pd/london/ru-PD_london-yaichnaya-afera.txt
+    location: "цена яйца"
+    quote: "Порция ветчины и одно яйцо — три доллара."
+    label: {facet: humor, axis: humor_type, value: situational}
+    why: "абсурдная цена на Севере — ситуативная шутка-зацепка"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 41
+
+  - id: EX-060
+    concept: SAT-002
+    kind: example
+    fixture: sources/pd/london/ru-PD_london-shutniki-na-novom-gibbona.txt
+    location: "ироничный зачин Грифа"
+    quote: "— Я почти боюсь брать вас на Новый Гиббон, — сказал Дэвид Гриф."
+    label: null
+    why: "сатира на колониальную политику через ироничную реплику"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 63
+
+  - id: EX-061
+    concept: ROM-005
+    kind: example
+    fixture: sources/pd/london/ru-PD_london-tam-gde-rashhodyatsya-dorogi.txt
+    location: "Хичкок и женщины"
+    quote: "В отличие от всех белых, являвшихся на Север, Хичкок никогда не стремился к любовным утехам у местных женщин."
+    label: null
+    why: "внутреннее препятствие (характер) важнее внешних обстоятельств"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 109
+
+  - id: EX-062
+    concept: END-003
+    kind: example
+    fixture: sources/pd/london/ru-PD_london-vkus-myasa.txt
+    location: "финал-ирония"
+    quote: "Кроме того, я решил отправиться за медвежатиной, — вот и все!"
+    label: {facet: ending, axis: emotional_landing, value: lands}
+    why: "финал замыкает тему (регресс к зверю) ироничным образом"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 61
+
+  - id: EX-063
+    concept: WES-001
+    kind: example
+    fixture: sources/pd/harte/ru-PD_harte-schaste-revushchego-stana.txt
+    location: "открытие: лагерь золотоискателей"
+    quote: "Въ «Ревущемъ Станѣ» происходило большое смятеніе."
+    label: {facet: genre-contract, axis: genre, value: western}
+    why: "вестерн: с первой фразы — лагерь старателей и «смятение» как крючок"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 49
+
+  - id: EX-064
+    concept: TEN-009
+    kind: example
+    fixture: sources/pd/collins/ru-PD_collins-strashnaya-krovat.txt
+    location: "предосторожности перед угрозой"
+    quote: "Такимъ образомъ я оградилъ себя отъ нападеній, потомъ посмотрѣлъ подъ кровать и въ шкапъ, попробовалъ прочность оконныхъ рамъ, и тогда уже, успокоенный тѣмъ, что принялъ всевозможныя предосторожности, я снялъ съ себя верхнее платье, поставилъ ночникъ въ каминъ на груду истлѣвшаго пепла и легъ на постель, положивъ платокъ съ деньгами подъ подушку."
+    label: null
+    why: "саспенс: герой знает об угрозе и готовится — ожидание длится всю сцену"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 348
+
+  - id: EX-065
+    concept: SAT-001
+    kind: example
+    fixture: sources/pd/saltykov/ru-PD_saltykov-muzhik-dvuh-generalov.txt
+    location: "зачин-сказка"
+    quote: "Жили да были два генерала, и так как оба были легкомысленны, то в скором времени, по щучьему велению, по моему хотению, очутились на необитаемом острове."
+    label: {facet: genre-contract, axis: genre, value: satire}
+    why: "сатира: объект — беспомощная власть; зачин-сказка"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 153
+
+  - id: EX-066
+    concept: SAT-002
+    kind: example
+    fixture: sources/pd/saltykov/ru-PD_saltykov-muzhik-dvuh-generalov.txt
+    location: "щучье веление"
+    quote: "Жили да были два генерала, и так как оба были легкомысленны, то в скором времени, по щучьему велению, по моему хотению, очутились на необитаемом острове."
+    label: null
+    why: "гипербола и абсурд как метод сатиры"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 153
+
+  - id: EX-067
+    concept: SAT-003
+    kind: example
+    fixture: sources/pd/saltykov/ru-PD_saltykov-muzhik-dvuh-generalov.txt
+    location: "регистратура"
+    quote: "Служили генералы всю жизнь в какой-то регистратуре; там родились, воспитались и состарились, следовательно, ничего не понимали."
+    label: null
+    why: "мёртвенно-серьёзный тон при абсурдном содержании"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 127
+
+  - id: EX-068
+    concept: HUM-005
+    kind: example
+    fixture: sources/pd/saltykov/ru-PD_saltykov-muzhik-dvuh-generalov.txt
+    location: "найти мужика"
+    quote: "И вдруг генерала, который был учителем каллиграфии, озарило вдохновение… — А что, ваше превосходительство, — сказал он радостно, — если бы нам найти мужика?"
+    label: null
+    why: "комедийная эскалация: от беспомощности к «решению»"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 156
+
+  - id: EX-069
+    concept: ADV-001
+    kind: example
+    fixture: sources/pd/reid/ru-PD_reid-legenda-o-belom-kone.txt
+    location: "заветное желание"
+    quote: "Поймать дикую лошадь — вот самое заветное желание обитателя дальнего Запада, и охотники обычно добывают себе лошадей из диких степных табунов."
+    label: null
+    why: "приключение: цель-охота задана с первой фразы"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 142
+
+  - id: EX-070
+    concept: AUD-001
+    kind: example
+    fixture: sources/pd/reid/ru-PD_reid-legenda-o-belom-kone.txt
+    location: "табуны у Скалистых гор"
+    quote: "Эти табуны особенно многочисленны возле Скалистых гор, и здесь найдешь немало разных пород."
+    label: {facet: audience, axis: age_band, value: young-adult}
+    why: "подростковая проза: реалии Запада и лошади"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 91
+
+  - id: EX-071
+    concept: HOR-002
+    kind: example
+    fixture: sources/pd/bierce/ru-PD_bierce-strazh-mertvetsa.txt
+    location: "спокойная подача ужаса"
+    quote: "Этот страж мертвеца, без сомнения, исполнял свои обязанности вполне разумно и с подобающим хладнокровием."
+    label: null
+    why: "ужас из деловой, спокойной подачи — предвестник нуара"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 105
+
+  - id: EX-072
+    concept: STR-013
+    kind: example
+    fixture: sources/pd/chekhov/ru-PD_chekhov-hirurgiya.txt
+    location: "вход в сцену по сути"
+    quote: "Фельдшер берет козью ножку, минуту смотрит на нее вопросительно, потом кладет и берет щипцы."
+    label: null
+    why: "поздний вход: сцена начинается сразу с действия"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 92
+
+  - id: EX-073
+    concept: TEN-007
+    kind: example
+    fixture: sources/pd/chekhov/ru-PD_chekhov-loshadinaya-familiya.txt
+    location: "перебор фамилий"
+    quote: "Васильичу… Чёрт… Как же его фамилия?"
+    label: null
+    why: "циклы «попытка—провал»: герой перебирает варианты"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 36
+
+  - id: EX-074
+    concept: TEN-012
+    kind: example
+    fixture: sources/pd/chekhov/ru-PD_chekhov-pari.txt
+    location: "пятнадцать лет"
+    quote: "Старый банкир ходил у себя в кабинете из угла в угол и вспоминал, как пятнадцать лет тому назад, осенью, он давал вечер."
+    label: null
+    why: "тикающие часы: срок в 15 лет давит на героя"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 120
+
+  - id: EX-075
+    concept: CHR-011
+    kind: example
+    fixture: sources/pd/chekhov/ru-PD_chekhov-chyornyy-monah.txt
+    location: "избранничество"
+    quote: "Ты один из тех немногих, которые по справедливости называются избранниками божиими."
+    label: null
+    why: "изъян героя (мания избранности) ведёт к падению"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 83
+
+  - id: EX-076
+    concept: GEN-003
+    kind: example
+    fixture: sources/pd/poe/ru-PD_poe-serdce-oblichitel.txt
+    location: "ужас в душе"
+    quote: "Это не был стон боли или горя — о, нет! Это был подавленный звук, который вырывается из глубины души, переполненной ужасом."
+    label: {facet: genre-contract, axis: dread_vs_shock, value: dread-led}
+    why: "дрэд: накопление ужаса важнее внезапного шока"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 123
+
+  - id: EX-077
+    concept: HOK-002
+    kind: example
+    fixture: sources/pd/doyle/ru-PD_doyle-odinokaya-velosipedistka.txt
+    location: "обещание жанра"
+    quote: "Исходя из этой точки зрения, я хочу рассказать историю мисс Виолетты Смит, одинокой велосипедистки из Чарлингтона."
+    label: {facet: hook, axis: genre_promise, value: clear}
+    why: "обещание жанра: сразу «история мисс …»"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 114
+
+  - id: EX-078
+    concept: STR-001
+    kind: example
+    fixture: sources/pd/chekhov/ru-PD_chekhov-smert-chinovnika.txt
+    location: "STR-001"
+    quote: "— Вчера в «Аркадии», ежели припомните, ваше —ство, — начал докладывать экзекутор, — я чихнул-с и…"
+    label: null
+    why: "нарастающее действие ведёт к кульминации"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 97
+
+  - id: EX-079
+    concept: STR-004
+    kind: example
+    fixture: sources/pd/london/ru-PD_london-vkus-myasa.txt
+    location: "STR-004"
+    quote: "Вначале он был Кристоф Беллью."
+    label: null
+    why: "путь героя с обратным знаком: регресс к зверю"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 30
+
+  - id: EX-080
+    concept: CHR-006
+    kind: example
+    fixture: sources/pd/chekhov/ru-PD_chekhov-hameleon.txt
+    location: "CHR-006"
+    quote: "Через базарную площадь идёт полицейский надзиратель Очумелов в новой шинели и с узелком в руке."
+    label: {facet: character-appeal, axis: roundness, value: flat}
+    why: "плоский сатирический персонаж: одна черта, флип-флоп"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 95
+
+  - id: EX-081
+    concept: CHR-010
+    kind: example
+    fixture: sources/pd/doyle/ru-PD_doyle-v-pustom-dome.txt
+    location: "CHR-010"
+    quote: "Весьма понятно, что, благодаря тесной дружбе с Шерлоком Холмсом, я глубоко заинтересовался этим преступлением и так как его уже не было, то я сам тщательно изучил и иссле"
+    label: null
+    why: "компетентность героя: Холмс решает задачу"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 170
+
+  - id: EX-082
+    concept: NAR-002
+    kind: example
+    fixture: sources/pd/chekhov/ru-PD_chekhov-smert-chinovnika.txt
+    location: "NAR-002"
+    quote: "В один прекрасный вечер не менее прекрасный экзекутор, Иван Дмитрич Червяков, сидел во втором ряду кресел и глядел в бинокль на «Корневильские колокола»."
+    label: {facet: narration, axis: person, value: third-limited}
+    why: "третье ограниченное: держимся сознания Червякова"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 153
+
+  - id: EX-083
+    concept: NAR-003
+    kind: example
+    fixture: sources/pd/bunin/ru-PD_bunin-legkoe-dyhanie.txt
+    location: "NAR-003"
+    quote: "В самый же крест вделан довольно большой, выпуклый фарфоровый медальон, а в медальоне — фотографический портрет гимназистки с радостными, поразительно живыми глазами."
+    label: {facet: narration, axis: chronology, value: non-linear-intentional}
+    why: "нелинейная хронология: рамка и вставки создают смысл"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 166
+
+  - id: EX-084
+    concept: FAN-001
+    kind: example
+    fixture: sources/pd/wells/ru-PD_wells-ostrov-epiornisa.txt
+    location: "FAN-001"
+    quote: "Я был на этих островах двадцать пять, нет — двадцать семь лет назад."
+    label: null
+    why: "логика вторичного мира держится изнутри"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 68
+
+  - id: EX-085
+    concept: PAC-001
+    kind: example
+    fixture: sources/pd/chekhov/ru-PD_chekhov-hameleon.txt
+    location: "PAC-001"
+    quote: "Слышен вторично собачий визг и крик: «Не пущай!» Из лавок высовываются сонные физиономии, и скоро около дровяного склада, словно из земли выросши, собирается толпа."
+    label: null
+    why: "быстрый темп: сцена сменяется репликами и поворотами"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 164
+
+  - id: EX-086
+    concept: PRS-009
+    kind: example
+    fixture: sources/pd/chekhov/ru-PD_chekhov-toska.txt
+    location: "PRS-009"
+    quote: "Извозчик Иона Потапов весь бел, как привидение."
+    label: null
+    why: "лестница абстракции: конкретная деталь вместо обобщения"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 47
+
+  - id: EX-087
+    concept: EDT-001
+    kind: example
+    fixture: sources/pd/chekhov/ru-PD_chekhov-hirurgiya.txt
+    location: "EDT-001"
+    quote: "Фельдшер берет козью ножку, минуту смотрит на нее вопросительно, потом кладет и берет щипцы."
+    label: null
+    why: "повторы (щипцы/фельдшер) — что редактор проверяет"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 92
+
+  - id: EX-088
+    concept: EDT-004
+    kind: example
+    fixture: sources/pd/chekhov/ru-PD_chekhov-hirurgiya.txt
+    location: "EDT-004"
+    quote: "В приемную входит дьячок Вонмигласов, высокий коренастый старик в коричневой рясе и с широким кожаным поясом."
+    label: null
+    why: "экономика сцены: сцена несёт работу (вводит клиента)"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 109
+
+  - id: EX-089
+    concept: END-007
+    kind: example
+    fixture: sources/pd/london/ru-PD_london-sila-silnyh.txt
+    location: "END-007"
+    quote: "Потому что его сила пугала бы остальных, и племя опять стало бы таким же слабым, каким оно было во время нашествия мясоедов, убивших Бу-У."
+    label: null
+    why: "горько-сладкий финал: победа племени ценой слабых"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 138
+
+  - id: EX-090
+    concept: GEN-005
+    kind: example
+    fixture: sources/pd/chekhov/ru-PD_chekhov-posle-teatra.txt
+    location: "GEN-005"
+    quote: "Надя Зеленина, вернувшись с мамой из театра, где давали «Евгения Онегина», и придя к себе в комнату, быстро сбросила платье, распустила косу и в одной юбке и в белой кофт"
+    label: null
+    why: "слайс-оф-лайф: настроение и микро-сдвиг вместо поворота"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 170
+
+  - id: EX-091
+    concept: ROM-001
+    kind: example
+    fixture: sources/pd/kuprin/ru-PD_kuprin-kust-sireni.txt
+    location: "ROM-001"
+    quote: "Николай Евграфович Алмазов едва дождался, пока жена отворила ему двери, и, не снимая пальто, в фуражке прошел в свой кабинет."
+    label: null
+    why: "романтика: встреча и общий быт задают близость"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 125
+
+  - id: EX-092
+    concept: SFR-002
+    kind: example
+    fixture: sources/pd/verne/ru-PD_verne-v-2889-godu.txt
+    location: "SFR-002"
+    quote: "В одном углу комнаты находились различные телефонные аппараты, с помощью которых сотрудники газеты рассказывали главы романов невидимым подписчикам газеты."
+    label: {facet: genre-contract, axis: genre, value: sf}
+    why: "чувство чуда: техника будущего как новация"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 155
+
+  - id: EX-093
+    concept: NAR-006
+    kind: example
+    fixture: sources/pd/gogol/ru-PD_gogol-zapiski-sumasshedshego.txt
+    location: "NAR-006"
+    quote: "Числа не помню."
+    label: null
+    why: "поток сознания: ассоциации и обрывки в финале дневника"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 15
+
+  - id: EX-094
+    concept: MYS-004
+    kind: example
+    fixture: sources/pd/doyle/ru-PD_doyle-v-pustom-dome.txt
+    location: "MYS-004"
+    quote: "— Теперь же поговорим о трех последних годах; это займет нас до половины десятого, когда придется отся в пустой дом и пережить интересное приключение."
+    label: null
+    why: "замкнутое пространство: дом и ограниченный круг"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 150
+
+  - id: EX-095
+    concept: PRC-001
+    kind: example
+    fixture: sources/pd/doyle/ru-PD_doyle-poslednee-delo-holmsa.txt
+    location: "PRC-001"
+    quote: "Надо заметить, что, после моей женитьбы и увеличения частной практики, мои близкие отношения с Холмсом несколько изменились."
+    label: null
+    why: "процедура: шаги расследования и тупики"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 124
+
+  - id: EX-096
+    concept: STR-002
+    kind: example
+    fixture: sources/pd/chekhov/ru-PD_chekhov-vragi.txt
+    location: "STR-002"
+    quote: "В десятом часу темного сентябрьского вечера у земского доктора Кирилова скончался от дифтерита его единственный сын, шестилетний Андрей."
+    label: null
+    why: "три акта: настройка (горе) → противостояние → разрешение"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 136
+
+  - id: EX-097
+    concept: STR-006
+    kind: example
+    fixture: sources/pd/chekhov/ru-PD_chekhov-palata-6.txt
+    location: "STR-006"
+    quote: "В палатах, коридорах и в больничном дворе тяжело было дышать от смрада."
+    label: null
+    why: "серединный переворот меняет ставки"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 71
+
+  - id: EX-098
+    concept: STR-011
+    kind: example
+    fixture: sources/pd/collins/ru-PD_collins-strashnaya-krovat.txt
+    location: "STR-011"
+    quote: "Держите! Чей же тостъ?"
+    label: null
+    why: "обещание→расплата: обещанная угроза реализуется"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 22
+
+  - id: EX-099
+    concept: END-006
+    kind: example
+    fixture: sources/pd/harte/ru-PD_harte-schaste-revushchego-stana.txt
+    location: "END-006"
+    quote: "Въ «Ревущемъ Станѣ» происходило большое смятеніе."
+    label: null
+    why: "кольцо: финал возвращает к начальному образу лагеря"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 49
+
+  - id: EX-100
+    concept: HUM-004
+    kind: example
+    fixture: sources/pd/chekhov/ru-PD_chekhov-hirurgiya.txt
+    location: "HUM-004"
+    quote: "В приемную входит дьячок Вонмигласов, высокий коренастый старик в коричневой рясе и с широким кожаным поясом."
+    label: null
+    why: "резонёр и комик: серьёзный партнёр оттеняет чудака"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 109
+
+  - id: EX-101
+    concept: IMM-004
+    kind: example
+    fixture: sources/pd/poe/ru-PD_poe-serdce-oblichitel.txt
+    location: "IMM-004"
+    quote: "Вы воображаете, что я сумасшедший."
+    label: null
+    why: "согласованность POV: первое лицо не читает чужие мысли"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 34
+
+  - id: EX-102
+    concept: THM-005
+    kind: example
+    fixture: sources/pd/chekhov/ru-PD_chekhov-chyornyy-monah.txt
+    location: "THM-005"
+    quote: "Ты один из тех немногих, которые по справедливости называются избранниками божиими."
+    label: null
+    why: "объявленная тема: кто-то формулирует мысль вслух"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 83
+
+  - id: EX-103
+    concept: THM-006
+    kind: example
+    fixture: sources/pd/chekhov/ru-PD_chekhov-dama-s-sobachkoy.txt
+    location: "THM-006"
+    quote: "И по себе он судил о других, не верил тому, что видел, и всегда предполагал, что у каждого человека под покровом тайны, как под покровом ночи, проходит его настоящая, сам"
+    label: null
+    why: "тематический вопрос закрывается ходом событий"
+    lang: ru
+    license: PD
+    prompt_safe: true
+    length_chars: 170

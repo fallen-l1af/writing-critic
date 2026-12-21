@@ -1,0 +1,458 @@
+========================================================================
+COVERAGE — провенанс и покрытие (генерируется из concepts.txt)
+Не редактировать вручную: правь concepts.txt и перегенерируй отчёт.
+========================================================================
+Концепций: 173
+
+------------------------------------------------------------------------
+1. ЛИТЕРАТУРА И ИСТОЧНИКИ (на что опираемся)
+------------------------------------------------------------------------
+  [16] практика — редакторская практика
+  [12] практика — жанровая практика
+  [10] практика — литературная практика
+  [ 6] John Truby — The Anatomy of Story (2007)
+  [ 6] практика — сценарная практика
+  [ 5] Blake Snyder — Save the Cat! (2005)
+  [ 4] практика — драматургическая практика
+  [ 3] Dwight V. Swain — Techniques of the Selling Writer (1965)
+  [ 3] Gwen Hayes — Romancing the Beat (2016)
+  [ 3] Аристотель — Поэтика (~335 до н.э.)
+  [ 3] практика детектива — жанровая практика
+  [ 3] практика — литературная традиция
+  [ 2] Brandon Sanderson — лекции по письму (BYU)
+  [ 2] K. M. Weiland — Creating Character Arcs (2016)
+  [ 2] Robert McKee — Dialogue (2016)
+  [ 2] Gérard Genette — Narrative Discourse (1972)
+  [ 1] Percy Lubbock; практика — The Craft of Fiction (1921)
+  [ 1] John Gardner — The Art of Fiction (1983)
+  [ 1] практика редактуры — распространённая редакторская практика
+  [ 1] Gary Provost — 100 Ways to Improve Your Writing (1985)
+  [ 1] Elmore Leonard; практика — 10 Rules of Writing (2001); редакторская практика
+  [ 1] Helen Sword; George Orwell — The Writer's Diet (2016); Politics and the English Language (1946)
+  [ 1] George Orwell — Politics and the English Language (1946)
+  [ 1] Arthur Quiller-Couch; Stephen King — On the Art of Writing (1916); On Writing (2000)
+  [ 1] S. I. Hayakawa — Language in Thought and Action (1939)
+  [ 1] Angela Ackerman & Becca Puglisi — The Emotion Thesaurus (2012)
+  [ 1] Strunk & White; практика — The Elements of Style (1918)
+  [ 1] практика — редакторская/сценарная практика
+  [ 1] практика — теория литературы
+  [ 1] Gustav Freytag — Die Technik des Dramas (1863)
+  [ 1] Syd Field — Screenplay (1979)
+  [ 1] K. M. Weiland — Structuring Your Novel (2013)
+  [ 1] Joseph Campbell; Christopher Vogler — The Hero with a Thousand Faces (1949); The Writer's Journey (1992)
+  [ 1] Dan Harmon — Story Circle (по мотивам Кэмпбелла)
+  [ 1] восточноазиатская традиция — классическая поэтика (Китай/Япония)
+  [ 1] Orson Scott Card — Characters & Viewpoint (1988)
+  [ 1] Kenn Adams — Pixar / Kenn Adams
+  [ 1] Bill Johnson — A Story is a Promise (2000)
+  [ 1] Ernest Hemingway — Death in the Afternoon (1932)
+  [ 1] Гораций; практика — Ars Poetica; практика
+  [ 1] Dwight V. Swain; практика драматургии — Techniques of the Selling Writer (1965)
+  [ 1] Mary Robinette Kowal — курс/лекции по письму
+  [ 1] Trey Parker & Matt Stone — разбор сценарной практики
+  [ 1] Alfred Hitchcock — беседа о «бомбе под столом»
+  [ 1] античная традиция — классическая драматургия
+  [ 1] Антон Чехов — письма/беседы
+  [ 1] Debra Dixon — GMC: Goal, Motivation & Conflict (1996)
+  [ 1] John Truby; Ackerman & Puglisi — Anatomy of Story (2007); The Emotional Wound Thesaurus (2017)
+  [ 1] E. M. Forster — Aspects of the Novel (1927)
+  [ 1] Lajos Egri; практика — The Art of Dramatic Writing (1946)
+  [ 1] Angela Ackerman & Becca Puglisi — The Negative Trait Thesaurus (2014)
+  [ 1] Robert McKee — Story (1997)
+  [ 1] Lajos Egri — The Art of Dramatic Writing (1946)
+  [ 1] практика — классическая практика; Aristotle, Poetics
+  [ 1] Ronald Knox; S. S. Van Dine — 10 заповедей детектива / 20 правил
+  [ 1] практика — хоррор-практика
+  [ 1] Brandon Sanderson — эссе о «магических системах»
+  [ 1] Stephen King — On Writing (2000)
+  [ 1] комедийная практика — комедийная практика (варьете/стендап)
+  [ 1] комедийная практика — стендап/комедийная практика
+  [ 1] комедийная практика — стендап/сценарная практика
+  [ 1] комедийная практика — комедийная практика (дуэты)
+  [ 1] комедийная практика — сценарная комедийная практика
+  [ 1] Arthur Koestler; Henri Bergson — The Act of Creation (1964); Laughter (1900)
+  [ 1] практика сатиры; Northrop Frye — Anatomy of Criticism (1957)
+  [ 1] практика сатиры — сатирическая традиция (Свифт и др.)
+  [ 1] практика сатиры — литературная практика (Свифт, «Скромное предложение»)
+  [ 1] Gwen Hayes; Jennifer Crusie — Romancing the Beat (2016); эссе о романе
+  [ 1] жанровая практика — конвенции романтического жанра
+  [ 1] Jennifer Crusie; практика — эссе о романе; жанровая практика
+  [ 1] H. P. Lovecraft; Noël Carroll — Supernatural Horror in Literature (1927); The Philosophy of Horror (1990)
+  [ 1] Stephen King — Danse Macabre (1981)
+  [ 1] Sigmund Freud; Tzvetan Todorov — Das Unheimliche (1919); The Fantastic (1970)
+  [ 1] Ronald Knox; Dorothy L. Sayers — 10 заповедей детектива; практика детектива
+  [ 1] практика детектива — жанровая практика (классический детектив)
+  [ 1] Darko Suvin — Metamorphoses of Science Fiction (1979)
+  [ 1] практика НФ — жанровая практика (Силверберг и др.)
+  [ 1] J. R. R. Tolkien — On Fairy-Stories (1947)
+  [ 1] практика фэнтези — жанровая практика (по мотивам Кэмпбелла)
+  [ 1] практика приключений — жанровая практика
+  [ 1] практика; Christopher Booker — The Seven Basic Plots (2004)
+  [ 1] Wayne C. Booth — The Rhetoric of Fiction (1961)
+  [ 1] Gérard Genette; David Bordwell — Narrative Discourse (1972); Narration in the Fiction Film (1985)
+  [ 1] практика магического реализма — жанровая практика (Борхес, Маркес)
+  [ 1] редакторская практика — историческая редактура
+  [ 1] Эзопова традиция — басенная традиция
+  [ 1] практика жанра — конвенции вестерна
+  [ 1] редакторская практика — практика детской редактуры
+  [ 1] практика антиутопии — жанровая практика (Оруэлл, Замятин)
+  [ 1] практика нуара — жанровая практика (нуар)
+  [ 1] Robert McKee; Dwight V. Swain — Story (1997); Techniques of the Selling Writer (1965)
+  [ 1] практика; Hemingway — жанровая практика; теория айсберга
+  [ 1] редакторская практика — сценарная практика
+  [ 1] издательская практика — издательская практика
+  [ 1] практика; Gérard Genette — литературная практика
+  [ 1] практика модернизма — модернистская практика (Джойс, Вулф)
+  [ 1] Georges Polti — Les Trente-Six Situations Dramatiques (1895)
+  [ 1] Vladimir Propp — Morphology of the Folktale (1928)
+  [ 1] Christopher Booker — The Seven Basic Plots (2004)
+  [ 1] Northrop Frye — Anatomy of Criticism (1957)
+  [ 1] практика — готическая традиция
+  [ 1] H. P. Lovecraft; практика — Supernatural Horror in Literature (1927)
+  [ 1] практика; Joseph Campbell — The Hero with a Thousand Faces (1949)
+  [ 1] литературная традиция — притчевая традиция
+  [ 1] практика — жанровая практика (Чандлер, Хэмметт)
+  [ 1] Christopher Vogler — The Writer's Journey (1992)
+  [ 1] практика — сериальная/сценарная практика
+  Итого уникальных источников: 107
+
+------------------------------------------------------------------------
+2. ПОКРЫТИЕ: facet × ЖАНР (число концепций)
+------------------------------------------------------------------------
+facet             univer  litera  fantas      sf  myster  romanc  thrill  horror  comedy  slice-   drama  satire  advent  traged   crime    noir  dystop  magica  histor  coming   fable  wester  urban-  cyberp  childr  young-    epic  post-a  space-  hard-s  time-t  altern  gothic   weird     spy   heist     war  surviv    myth  folk-t  parabl  melodr  romcom  proced  cozy-m  hardbo  middle  new-ad  slipst  surrea
+character-appeal       9       ·       1       1       1       ·       1       ·       ·       ·       1       ·       1       ·       2       2       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·
+immersion              5       2       2       2       1       ·       ·       2       ·       ·       ·       ·       ·       ·       ·       ·       ·       1       1       ·       ·       ·       2       ·       ·       ·       1       ·       ·       ·       ·       ·       1       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·
+tension-rhythm        10       ·       1       2       2       2       4       5       ·       ·       ·       ·       3       ·       2       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       1       ·       ·       ·       ·       ·       ·       ·       1       ·       1       1       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·
+architecture          11       2       1       3       3       1       2       ·       ·       2       ·       ·       1       ·       4       ·       1       ·       ·       ·       1       ·       ·       1       1       ·       ·       ·       ·       ·       1       ·       ·       ·       ·       1       ·       ·       1       1       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·
+arc                    4       1       1       ·       ·       ·       ·       ·       ·       ·       1       ·       ·       1       ·       ·       ·       ·       ·       1       ·       ·       ·       ·       ·       2       1       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·
+theme                  7       2       1       1       ·       ·       ·       ·       1       ·       2       2       1       1       1       1       1       ·       1       ·       4       1       ·       ·       1       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       1       ·       1       ·       2       ·       ·       ·       ·       ·       ·       ·       ·       ·
+dialogue               4       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·
+prose                 12       1       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       1       1       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·
+ending                 5       2       ·       ·       3       1       4       ·       ·       ·       2       ·       1       1       2       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·
+hook                   3       ·       1       1       1       1       1       ·       ·       ·       ·       ·       1       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·
+genre-contract         1       ·       ·       ·       1       2       ·       ·       1       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       1       ·       ·       ·       ·       ·       ·       ·
+repetition             2       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·
+continuity             2       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·
+economy                4       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·
+branching              1       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·
+humor                  ·       1       ·       ·       ·       ·       ·       ·       7       ·       ·       7       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·
+narration              4       6       ·       ·       1       ·       2       ·       ·       1       1       ·       ·       ·       ·       ·       ·       ·       1       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·
+pacing                 2       ·       ·       ·       1       ·       1       ·       ·       ·       ·       ·       ·       ·       1       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       1       ·       ·       ·       ·       ·       ·
+worldbuilding          ·       ·       3       6       ·       ·       ·       ·       ·       ·       ·       ·       1       ·       ·       ·       1       ·       3       ·       ·       ·       ·       ·       ·       ·       1       1       1       1       ·       1       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·
+tone                   3       2       ·       ·       1       1       ·       1       ·       ·       1       ·       ·       ·       1       1       ·       1       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       1       ·       ·       ·       ·       1       ·       ·       1       ·       ·       ·       1       ·       ·       2       1
+imagery                2       2       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·
+audience               ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       1       1       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       ·       1       ·       ·       ·
+
+  Всего по жанрам:
+    universal       91  ████████████████████████████████████████
+    literary        21  █████████████████████
+    fantasy         11  ███████████
+    sf              16  ████████████████
+    mystery         15  ███████████████
+    romance          8  ████████
+    thriller        15  ███████████████
+    horror           8  ████████
+    comedy           9  █████████
+    slice-of-life    3  ███
+    drama            8  ████████
+    satire           9  █████████
+    adventure        9  █████████
+    tragedy          3  ███
+    crime           13  █████████████
+    noir             4  ████
+    dystopia         3  ███
+    magical-realism   2  ██
+    historical       6  ██████
+    coming-of-age    1  █
+    fable            5  █████
+    western          1  █
+    urban-fantasy    2  ██
+    cyberpunk        1  █
+    children         4  ████
+    young-adult      4  ████
+    epic             4  ████
+    post-apocalyptic   1  █
+    space-opera      1  █
+    hard-sf          1  █
+    time-travel      1  █
+    alternate-history   1  █
+    gothic           1  █
+    weird            1  █
+    spy              1  █
+    heist            1  █
+    war              2  ██
+    survival         1  █
+    myth             3  ███
+    folk-tale        1  █
+    parable          2  ██
+    melodrama        1  █
+    romcom           1  █
+    procedural       1  █
+    cozy-mystery     0  
+    hardboiled       1  █
+    middle-grade     1  █
+    new-adult        0  
+    slipstream       2  ██
+    surreal          1  █
+
+------------------------------------------------------------------------
+3. ПОКРЫТИЕ: facet × ФОРМА (scale)
+------------------------------------------------------------------------
+facet             micro-fic      flash      short    novella      novel    feature         tv       play        any
+character-appeal          ·          1          6          7          7          6          1          ·          5
+immersion                 ·          3          5          7          7          ·          ·          ·          5
+tension-rhythm            ·          2         14         16         16         10          ·          ·          5
+architecture              3          5         15         16         15         11          1          2          1
+arc                       ·          1          6          7          7          5          ·          1          ·
+theme                     3          5         13         13         12          9          ·          3          2
+dialogue                  ·          ·          ·          ·          ·          ·          ·          ·          4
+prose                     1          1          2          1          ·          ·          ·          ·         12
+ending                    ·          ·          5          6          6          5          1          1          5
+hook                      ·          1          3          3          3          3          ·          ·          2
+genre-contract            ·          ·          3          3          3          1          ·          ·          1
+repetition                ·          ·          ·          ·          ·          ·          ·          ·          2
+continuity                ·          ·          ·          ·          ·          ·          ·          ·          2
+economy                   ·          ·          2          2          2          2          ·          ·          2
+branching                 ·          ·          1          1          1          1          ·          ·          ·
+humor                     2          5          6          5          3          5          4          2          2
+narration                 1          4          6          5          4          1          ·          ·          3
+pacing                    ·          ·          2          2          2          1          ·          ·          1
+worldbuilding             ·          1          5          5          5          ·          ·          ·          1
+tone                      1          2          3          2          1          ·          ·          ·          4
+imagery                   ·          ·          ·          ·          ·          ·          ·          ·          2
+audience                  ·          ·          1          1          1          ·          ·          ·          ·
+
+------------------------------------------------------------------------
+4. ИТОГИ ПО facet / origin
+------------------------------------------------------------------------
+  По facet:
+    architecture      21  █████████████████████
+    tension-rhythm    21  █████████████████████
+    theme             17  █████████████████
+    prose             14  ██████████████
+    immersion         12  ████████████
+    character-appeal  12  ████████████
+    ending            11  ███████████
+    narration          9  █████████
+    humor              8  ████████
+    arc                7  ███████
+    tone               7  ███████
+    worldbuilding      6  ██████
+    hook               5  █████
+    economy            4  ████
+    dialogue           4  ████
+    genre-contract     4  ████
+    pacing             3  ███
+    continuity         2  ██
+    repetition         2  ██
+    imagery            2  ██
+    branching          1  █
+    audience           1  █
+  По origin:
+    genre             46  ████████████████████████████████████████
+    literary          45  ████████████████████████████████████████
+    screenwriting     39  ███████████████████████████████████████
+    editorial         26  ██████████████████████████
+    classical         17  █████████████████
+
+------------------------------------------------------------------------
+5. ПРОБЕЛЫ И СЛАБЫЕ МЕСТА (кандидаты на пополнение)
+------------------------------------------------------------------------
+  Мало моделей по facet (<3): repetition, continuity, branching, imagery, audience
+  Пустые ячейки facet×жанр: 944
+    character-appeal×literary, character-appeal×romance, character-appeal×horror, character-appeal×comedy, character-appeal×slice-of-life, character-appeal×satire
+    character-appeal×tragedy, character-appeal×dystopia, character-appeal×magical-realism, character-appeal×historical, character-appeal×coming-of-age, character-appeal×fable
+    character-appeal×western, character-appeal×urban-fantasy, character-appeal×cyberpunk, character-appeal×children, character-appeal×young-adult, character-appeal×epic
+    character-appeal×post-apocalyptic, character-appeal×space-opera, character-appeal×hard-sf, character-appeal×time-travel, character-appeal×alternate-history, character-appeal×gothic
+    character-appeal×weird, character-appeal×spy, character-appeal×heist, character-appeal×war, character-appeal×survival, character-appeal×myth
+    character-appeal×folk-tale, character-appeal×parable, character-appeal×melodrama, character-appeal×romcom, character-appeal×procedural, character-appeal×cozy-mystery
+    character-appeal×hardboiled, character-appeal×middle-grade, character-appeal×new-adult, character-appeal×slipstream, character-appeal×surreal, immersion×romance
+    immersion×thriller, immersion×comedy, immersion×slice-of-life, immersion×drama, immersion×satire, immersion×adventure
+    immersion×tragedy, immersion×crime, immersion×noir, immersion×dystopia, immersion×coming-of-age, immersion×fable
+    immersion×western, immersion×cyberpunk, immersion×children, immersion×young-adult, immersion×post-apocalyptic, immersion×space-opera
+    immersion×hard-sf, immersion×time-travel, immersion×alternate-history, immersion×weird, immersion×spy, immersion×heist
+    immersion×war, immersion×survival, immersion×myth, immersion×folk-tale, immersion×parable, immersion×melodrama
+    immersion×romcom, immersion×procedural, immersion×cozy-mystery, immersion×hardboiled, immersion×middle-grade, immersion×new-adult
+    immersion×slipstream, immersion×surreal, tension-rhythm×literary, tension-rhythm×comedy, tension-rhythm×slice-of-life, tension-rhythm×drama
+    tension-rhythm×satire, tension-rhythm×tragedy, tension-rhythm×noir, tension-rhythm×dystopia, tension-rhythm×magical-realism, tension-rhythm×historical
+    tension-rhythm×coming-of-age, tension-rhythm×fable, tension-rhythm×western, tension-rhythm×urban-fantasy, tension-rhythm×cyberpunk, tension-rhythm×children
+    tension-rhythm×young-adult, tension-rhythm×post-apocalyptic, tension-rhythm×space-opera, tension-rhythm×hard-sf, tension-rhythm×time-travel, tension-rhythm×alternate-history
+    tension-rhythm×gothic, tension-rhythm×weird, tension-rhythm×heist, tension-rhythm×myth, tension-rhythm×folk-tale, tension-rhythm×parable
+    tension-rhythm×melodrama, tension-rhythm×romcom, tension-rhythm×procedural, tension-rhythm×cozy-mystery, tension-rhythm×hardboiled, tension-rhythm×middle-grade
+    tension-rhythm×new-adult, tension-rhythm×slipstream, tension-rhythm×surreal, architecture×horror, architecture×comedy, architecture×drama
+    architecture×satire, architecture×tragedy, architecture×noir, architecture×magical-realism, architecture×historical, architecture×coming-of-age
+    architecture×western, architecture×urban-fantasy, architecture×young-adult, architecture×epic, architecture×post-apocalyptic, architecture×space-opera
+    architecture×hard-sf, architecture×alternate-history, architecture×gothic, architecture×weird, architecture×spy, architecture×war
+    architecture×survival, architecture×parable, architecture×melodrama, architecture×romcom, architecture×procedural, architecture×cozy-mystery
+    architecture×hardboiled, architecture×middle-grade, architecture×new-adult, architecture×slipstream, architecture×surreal, arc×sf
+    arc×mystery, arc×romance, arc×thriller, arc×horror, arc×comedy, arc×slice-of-life
+    arc×satire, arc×adventure, arc×crime, arc×noir, arc×dystopia, arc×magical-realism
+    arc×historical, arc×fable, arc×western, arc×urban-fantasy, arc×cyberpunk, arc×children
+    arc×post-apocalyptic, arc×space-opera, arc×hard-sf, arc×time-travel, arc×alternate-history, arc×gothic
+    arc×weird, arc×spy, arc×heist, arc×war, arc×survival, arc×myth
+    arc×folk-tale, arc×parable, arc×melodrama, arc×romcom, arc×procedural, arc×cozy-mystery
+    arc×hardboiled, arc×middle-grade, arc×new-adult, arc×slipstream, arc×surreal, theme×mystery
+    theme×romance, theme×thriller, theme×horror, theme×slice-of-life, theme×magical-realism, theme×coming-of-age
+    theme×urban-fantasy, theme×cyberpunk, theme×young-adult, theme×epic, theme×post-apocalyptic, theme×space-opera
+    theme×hard-sf, theme×time-travel, theme×alternate-history, theme×gothic, theme×weird, theme×spy
+    theme×heist, theme×survival, theme×folk-tale, theme×melodrama, theme×romcom, theme×procedural
+    theme×cozy-mystery, theme×hardboiled, theme×middle-grade, theme×new-adult, theme×slipstream, theme×surreal
+    dialogue×literary, dialogue×fantasy, dialogue×sf, dialogue×mystery, dialogue×romance, dialogue×thriller
+    dialogue×horror, dialogue×comedy, dialogue×slice-of-life, dialogue×drama, dialogue×satire, dialogue×adventure
+    dialogue×tragedy, dialogue×crime, dialogue×noir, dialogue×dystopia, dialogue×magical-realism, dialogue×historical
+    dialogue×coming-of-age, dialogue×fable, dialogue×western, dialogue×urban-fantasy, dialogue×cyberpunk, dialogue×children
+    dialogue×young-adult, dialogue×epic, dialogue×post-apocalyptic, dialogue×space-opera, dialogue×hard-sf, dialogue×time-travel
+    dialogue×alternate-history, dialogue×gothic, dialogue×weird, dialogue×spy, dialogue×heist, dialogue×war
+    dialogue×survival, dialogue×myth, dialogue×folk-tale, dialogue×parable, dialogue×melodrama, dialogue×romcom
+    dialogue×procedural, dialogue×cozy-mystery, dialogue×hardboiled, dialogue×middle-grade, dialogue×new-adult, dialogue×slipstream
+    dialogue×surreal, prose×fantasy, prose×sf, prose×mystery, prose×romance, prose×thriller
+    prose×horror, prose×comedy, prose×slice-of-life, prose×drama, prose×satire, prose×adventure
+    prose×tragedy, prose×crime, prose×noir, prose×dystopia, prose×magical-realism, prose×historical
+    prose×coming-of-age, prose×fable, prose×western, prose×urban-fantasy, prose×cyberpunk, prose×epic
+    prose×post-apocalyptic, prose×space-opera, prose×hard-sf, prose×time-travel, prose×alternate-history, prose×gothic
+    prose×weird, prose×spy, prose×heist, prose×war, prose×survival, prose×myth
+    prose×folk-tale, prose×parable, prose×melodrama, prose×romcom, prose×procedural, prose×cozy-mystery
+    prose×hardboiled, prose×middle-grade, prose×new-adult, prose×slipstream, prose×surreal, ending×fantasy
+    ending×sf, ending×horror, ending×comedy, ending×slice-of-life, ending×satire, ending×noir
+    ending×dystopia, ending×magical-realism, ending×historical, ending×coming-of-age, ending×fable, ending×western
+    ending×urban-fantasy, ending×cyberpunk, ending×children, ending×young-adult, ending×epic, ending×post-apocalyptic
+    ending×space-opera, ending×hard-sf, ending×time-travel, ending×alternate-history, ending×gothic, ending×weird
+    ending×spy, ending×heist, ending×war, ending×survival, ending×myth, ending×folk-tale
+    ending×parable, ending×melodrama, ending×romcom, ending×procedural, ending×cozy-mystery, ending×hardboiled
+    ending×middle-grade, ending×new-adult, ending×slipstream, ending×surreal, hook×literary, hook×horror
+    hook×comedy, hook×slice-of-life, hook×drama, hook×satire, hook×tragedy, hook×crime
+    hook×noir, hook×dystopia, hook×magical-realism, hook×historical, hook×coming-of-age, hook×fable
+    hook×western, hook×urban-fantasy, hook×cyberpunk, hook×children, hook×young-adult, hook×epic
+    hook×post-apocalyptic, hook×space-opera, hook×hard-sf, hook×time-travel, hook×alternate-history, hook×gothic
+    hook×weird, hook×spy, hook×heist, hook×war, hook×survival, hook×myth
+    hook×folk-tale, hook×parable, hook×melodrama, hook×romcom, hook×procedural, hook×cozy-mystery
+    hook×hardboiled, hook×middle-grade, hook×new-adult, hook×slipstream, hook×surreal, genre-contract×literary
+    genre-contract×fantasy, genre-contract×sf, genre-contract×thriller, genre-contract×horror, genre-contract×slice-of-life, genre-contract×drama
+    genre-contract×satire, genre-contract×adventure, genre-contract×tragedy, genre-contract×crime, genre-contract×noir, genre-contract×dystopia
+    genre-contract×magical-realism, genre-contract×historical, genre-contract×coming-of-age, genre-contract×fable, genre-contract×western, genre-contract×urban-fantasy
+    genre-contract×cyberpunk, genre-contract×children, genre-contract×young-adult, genre-contract×epic, genre-contract×post-apocalyptic, genre-contract×space-opera
+    genre-contract×hard-sf, genre-contract×time-travel, genre-contract×alternate-history, genre-contract×gothic, genre-contract×weird, genre-contract×spy
+    genre-contract×heist, genre-contract×war, genre-contract×survival, genre-contract×myth, genre-contract×folk-tale, genre-contract×parable
+    genre-contract×melodrama, genre-contract×procedural, genre-contract×cozy-mystery, genre-contract×hardboiled, genre-contract×middle-grade, genre-contract×new-adult
+    genre-contract×slipstream, genre-contract×surreal, repetition×literary, repetition×fantasy, repetition×sf, repetition×mystery
+    repetition×romance, repetition×thriller, repetition×horror, repetition×comedy, repetition×slice-of-life, repetition×drama
+    repetition×satire, repetition×adventure, repetition×tragedy, repetition×crime, repetition×noir, repetition×dystopia
+    repetition×magical-realism, repetition×historical, repetition×coming-of-age, repetition×fable, repetition×western, repetition×urban-fantasy
+    repetition×cyberpunk, repetition×children, repetition×young-adult, repetition×epic, repetition×post-apocalyptic, repetition×space-opera
+    repetition×hard-sf, repetition×time-travel, repetition×alternate-history, repetition×gothic, repetition×weird, repetition×spy
+    repetition×heist, repetition×war, repetition×survival, repetition×myth, repetition×folk-tale, repetition×parable
+    repetition×melodrama, repetition×romcom, repetition×procedural, repetition×cozy-mystery, repetition×hardboiled, repetition×middle-grade
+    repetition×new-adult, repetition×slipstream, repetition×surreal, continuity×literary, continuity×fantasy, continuity×sf
+    continuity×mystery, continuity×romance, continuity×thriller, continuity×horror, continuity×comedy, continuity×slice-of-life
+    continuity×drama, continuity×satire, continuity×adventure, continuity×tragedy, continuity×crime, continuity×noir
+    continuity×dystopia, continuity×magical-realism, continuity×historical, continuity×coming-of-age, continuity×fable, continuity×western
+    continuity×urban-fantasy, continuity×cyberpunk, continuity×children, continuity×young-adult, continuity×epic, continuity×post-apocalyptic
+    continuity×space-opera, continuity×hard-sf, continuity×time-travel, continuity×alternate-history, continuity×gothic, continuity×weird
+    continuity×spy, continuity×heist, continuity×war, continuity×survival, continuity×myth, continuity×folk-tale
+    continuity×parable, continuity×melodrama, continuity×romcom, continuity×procedural, continuity×cozy-mystery, continuity×hardboiled
+    continuity×middle-grade, continuity×new-adult, continuity×slipstream, continuity×surreal, economy×literary, economy×fantasy
+    economy×sf, economy×mystery, economy×romance, economy×thriller, economy×horror, economy×comedy
+    economy×slice-of-life, economy×drama, economy×satire, economy×adventure, economy×tragedy, economy×crime
+    economy×noir, economy×dystopia, economy×magical-realism, economy×historical, economy×coming-of-age, economy×fable
+    economy×western, economy×urban-fantasy, economy×cyberpunk, economy×children, economy×young-adult, economy×epic
+    economy×post-apocalyptic, economy×space-opera, economy×hard-sf, economy×time-travel, economy×alternate-history, economy×gothic
+    economy×weird, economy×spy, economy×heist, economy×war, economy×survival, economy×myth
+    economy×folk-tale, economy×parable, economy×melodrama, economy×romcom, economy×procedural, economy×cozy-mystery
+    economy×hardboiled, economy×middle-grade, economy×new-adult, economy×slipstream, economy×surreal, branching×literary
+    branching×fantasy, branching×sf, branching×mystery, branching×romance, branching×thriller, branching×horror
+    branching×comedy, branching×slice-of-life, branching×drama, branching×satire, branching×adventure, branching×tragedy
+    branching×crime, branching×noir, branching×dystopia, branching×magical-realism, branching×historical, branching×coming-of-age
+    branching×fable, branching×western, branching×urban-fantasy, branching×cyberpunk, branching×children, branching×young-adult
+    branching×epic, branching×post-apocalyptic, branching×space-opera, branching×hard-sf, branching×time-travel, branching×alternate-history
+    branching×gothic, branching×weird, branching×spy, branching×heist, branching×war, branching×survival
+    branching×myth, branching×folk-tale, branching×parable, branching×melodrama, branching×romcom, branching×procedural
+    branching×cozy-mystery, branching×hardboiled, branching×middle-grade, branching×new-adult, branching×slipstream, branching×surreal
+    humor×fantasy, humor×sf, humor×mystery, humor×romance, humor×thriller, humor×horror
+    humor×slice-of-life, humor×drama, humor×adventure, humor×tragedy, humor×crime, humor×noir
+    humor×dystopia, humor×magical-realism, humor×historical, humor×coming-of-age, humor×fable, humor×western
+    humor×urban-fantasy, humor×cyberpunk, humor×children, humor×young-adult, humor×epic, humor×post-apocalyptic
+    humor×space-opera, humor×hard-sf, humor×time-travel, humor×alternate-history, humor×gothic, humor×weird
+    humor×spy, humor×heist, humor×war, humor×survival, humor×myth, humor×folk-tale
+    humor×parable, humor×melodrama, humor×romcom, humor×procedural, humor×cozy-mystery, humor×hardboiled
+    humor×middle-grade, humor×new-adult, humor×slipstream, humor×surreal, narration×fantasy, narration×sf
+    narration×romance, narration×horror, narration×comedy, narration×satire, narration×adventure, narration×tragedy
+    narration×crime, narration×noir, narration×dystopia, narration×magical-realism, narration×coming-of-age, narration×fable
+    narration×western, narration×urban-fantasy, narration×cyberpunk, narration×children, narration×young-adult, narration×epic
+    narration×post-apocalyptic, narration×space-opera, narration×hard-sf, narration×time-travel, narration×alternate-history, narration×gothic
+    narration×weird, narration×spy, narration×heist, narration×war, narration×survival, narration×myth
+    narration×folk-tale, narration×parable, narration×melodrama, narration×romcom, narration×procedural, narration×cozy-mystery
+    narration×hardboiled, narration×middle-grade, narration×new-adult, narration×slipstream, narration×surreal, pacing×literary
+    pacing×fantasy, pacing×sf, pacing×romance, pacing×horror, pacing×comedy, pacing×slice-of-life
+    pacing×drama, pacing×satire, pacing×adventure, pacing×tragedy, pacing×noir, pacing×dystopia
+    pacing×magical-realism, pacing×historical, pacing×coming-of-age, pacing×fable, pacing×western, pacing×urban-fantasy
+    pacing×cyberpunk, pacing×children, pacing×young-adult, pacing×epic, pacing×post-apocalyptic, pacing×space-opera
+    pacing×hard-sf, pacing×time-travel, pacing×alternate-history, pacing×gothic, pacing×weird, pacing×spy
+    pacing×heist, pacing×war, pacing×survival, pacing×myth, pacing×folk-tale, pacing×parable
+    pacing×melodrama, pacing×romcom, pacing×cozy-mystery, pacing×hardboiled, pacing×middle-grade, pacing×new-adult
+    pacing×slipstream, pacing×surreal, worldbuilding×literary, worldbuilding×mystery, worldbuilding×romance, worldbuilding×thriller
+    worldbuilding×horror, worldbuilding×comedy, worldbuilding×slice-of-life, worldbuilding×drama, worldbuilding×satire, worldbuilding×tragedy
+    worldbuilding×crime, worldbuilding×noir, worldbuilding×magical-realism, worldbuilding×coming-of-age, worldbuilding×fable, worldbuilding×western
+    worldbuilding×urban-fantasy, worldbuilding×cyberpunk, worldbuilding×children, worldbuilding×young-adult, worldbuilding×time-travel, worldbuilding×gothic
+    worldbuilding×weird, worldbuilding×spy, worldbuilding×heist, worldbuilding×war, worldbuilding×survival, worldbuilding×myth
+    worldbuilding×folk-tale, worldbuilding×parable, worldbuilding×melodrama, worldbuilding×romcom, worldbuilding×procedural, worldbuilding×cozy-mystery
+    worldbuilding×hardboiled, worldbuilding×middle-grade, worldbuilding×new-adult, worldbuilding×slipstream, worldbuilding×surreal, tone×fantasy
+    tone×sf, tone×thriller, tone×comedy, tone×slice-of-life, tone×satire, tone×adventure
+    tone×tragedy, tone×dystopia, tone×historical, tone×coming-of-age, tone×fable, tone×western
+    tone×urban-fantasy, tone×cyberpunk, tone×children, tone×young-adult, tone×epic, tone×post-apocalyptic
+    tone×space-opera, tone×hard-sf, tone×time-travel, tone×alternate-history, tone×gothic, tone×spy
+    tone×heist, tone×war, tone×survival, tone×folk-tale, tone×parable, tone×romcom
+    tone×procedural, tone×cozy-mystery, tone×middle-grade, tone×new-adult, imagery×fantasy, imagery×sf
+    imagery×mystery, imagery×romance, imagery×thriller, imagery×horror, imagery×comedy, imagery×slice-of-life
+    imagery×drama, imagery×satire, imagery×adventure, imagery×tragedy, imagery×crime, imagery×noir
+    imagery×dystopia, imagery×magical-realism, imagery×historical, imagery×coming-of-age, imagery×fable, imagery×western
+    imagery×urban-fantasy, imagery×cyberpunk, imagery×children, imagery×young-adult, imagery×epic, imagery×post-apocalyptic
+    imagery×space-opera, imagery×hard-sf, imagery×time-travel, imagery×alternate-history, imagery×gothic, imagery×weird
+    imagery×spy, imagery×heist, imagery×war, imagery×survival, imagery×myth, imagery×folk-tale
+    imagery×parable, imagery×melodrama, imagery×romcom, imagery×procedural, imagery×cozy-mystery, imagery×hardboiled
+    imagery×middle-grade, imagery×new-adult, imagery×slipstream, imagery×surreal, audience×literary, audience×fantasy
+    audience×sf, audience×mystery, audience×romance, audience×thriller, audience×horror, audience×comedy
+    audience×slice-of-life, audience×drama, audience×satire, audience×adventure, audience×tragedy, audience×crime
+    audience×noir, audience×dystopia, audience×magical-realism, audience×historical, audience×coming-of-age, audience×fable
+    audience×western, audience×urban-fantasy, audience×cyberpunk, audience×epic, audience×post-apocalyptic, audience×space-opera
+    audience×hard-sf, audience×time-travel, audience×alternate-history, audience×gothic, audience×weird, audience×spy
+    audience×heist, audience×war, audience×survival, audience×myth, audience×folk-tale, audience×parable
+    audience×melodrama, audience×romcom, audience×procedural, audience×cozy-mystery, audience×hardboiled, audience×new-adult
+    audience×slipstream, audience×surreal
+
+  Подсказка: не всякий пробел — проблема (не всем жанрам нужны все facet).
+  Ориентир — rubric.facet_families и применимость по форме.
+
+------------------------------------------------------------------------
+6. ПРИМЕРЫ (concepts/examples.txt) vs example_need=high
+------------------------------------------------------------------------
+  example_need=high: 27  | с примерами: 27  | без примеров: 0
+    STR-006   пример         target=one
+    STR-008   пример         target=two
+    STR-009   пример         target=many
+    TEN-002   пример         target=many
+    TEN-004   пример         target=two
+    TEN-008   пример         target=two
+    TEN-010   пример         target=two
+    CHR-001   пример         target=many
+    CHR-002   пример         target=two
+    CHR-003   пример         target=two
+    THM-002   пример         target=two
+    THM-003   пример         target=many
+    END-002   пример         target=many
+    HUM-001   пример         target=two
+    HUM-006   пример         target=two
+    TRG-001   пример         target=two
+    TRG-002   пример         target=two
+    TRG-003   пример         target=two
+    ROM-002   пример         target=two
+    HOR-002   пример         target=many
+    MYS-001   пример         target=two
+    MYS-002   пример         target=two
+    SFR-001   пример         target=two
+    SFR-002   пример         target=two
+    NAR-001   пример         target=two
+    WLD-001   пример         target=two
+    WLD-002   пример         target=two
+  из них локальные (examples_local.txt, купленные): 5
+  Контрпримеров всего: 16
+  counterexample_need=high: 16  | с контрпримером: 16  | без: 0
