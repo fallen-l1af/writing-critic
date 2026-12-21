@@ -2,11 +2,13 @@
 # -*- coding: utf-8 -*-
 """Стикерпак для Telegram из листов эмоций (по умолчанию — cartoonish_2).
 
-Делает PNG 512×512 с прозрачным фоном (требование Telegram для статичных стикеров),
-обрезая по содержимому и вписывая в квадрат с полями. Плюс лист-превью и WEBP-вариант.
+Формат стикера — как у листа-рендера: лицо в «поле» + пунктир вокруг поля + золотая
+рамка кадра + подпись; фон прозрачный. Для каждой эмоции делаются две версии:
+с открытыми глазами и с закрытыми (мигание). Выход — PNG 512×512 (RGBA), дубли в WEBP,
+лист-превью.
 
 Запуск:  python ui/make_stickers.py [cartoonish_1|cartoonish_2] [out_dir]
-Вывод:   ui/stickers/<лист>/<эмоция>.png (512×512), .webp, и _preview.png
+Вывод:   ui/stickers/<лист>/<эмоция>.png, <эмоция>_blink.png, .webp, _preview.png
 
 Как загрузить: см. docs/STICKERS.md (через @Stickers в Telegram).
 """
@@ -22,27 +24,33 @@ sys.path.insert(0, HERE)
 import face  # noqa: E402
 import face2  # noqa: E402
 import render_png  # noqa: E402
+import sheet_layout as L  # noqa: E402
 
 MODS = {"cartoonish_1": face, "cartoonish_2": face2}
 SIZE = 512          # размер стикера (Telegram: 512×512)
-MARGIN = 28         # поля внутри квадрата
-SCALE = 0.62        # масштаб лица при рендере «с запасом» (потом обрежем по bbox)
-CANVAS = 1400       # рабочий холст
+MARGIN = 20         # поля внутри квадрата
+LABEL_H = 58        # полоса под подписью под кадром
 
 
 def render_one(mod, name, blink=False):
-    """RGBA-картинка эмоции с прозрачным фоном (обрезана по содержимому)."""
+    """Кадр стикера: прозрачный фон, поле с лицом, пунктир, рамка, подпись."""
     cfg = mod.MOODS[name]
-    im = Image.new("RGBA", (CANVAS, CANVAS), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    mod.draw(render_png.PillowAdapter(d), cfg[0], cfg[1], cfg[2],
-             cx=CANVAS / 2, cy=CANVAS / 2, scale=SCALE,
-             ornament=cfg[3], overrides=cfg[4] if len(cfg) > 4 else None,
-             blink=blink)
-    bb = im.getbbox()
-    if bb:
-        im = im.crop(bb)
-    return im
+    canvas = Image.new("RGBA", (L.CELL_W, L.CELL_H + LABEL_H), (0, 0, 0, 0))
+    sub = Image.new("RGBA", (L.FIELD_W, L.FIELD_H), (0, 0, 0, 0))
+    mod.draw(render_png.PillowAdapter(ImageDraw.Draw(sub)),
+             cfg[0], cfg[1], cfg[2], cx=L.FIELD_W / 2, cy=L.FIELD_H / 2,
+             scale=L.FACE_SCALE, ornament=cfg[3],
+             overrides=cfg[4] if len(cfg) > 4 else None, blink=blink)
+    canvas.alpha_composite(sub, (L.M, L.M))
+    d = ImageDraw.Draw(canvas)
+    # пунктир вокруг поля (как в листе) и золотая рамка кадра
+    L._dashed(d, [L.M - 8, L.M - 8, L.M + L.FIELD_W + 8, L.M + L.FIELD_H + 8],
+              L.DASH, width=6, dash=18, gap=12)
+    d.rectangle([0, 0, L.CELL_W - 1, L.CELL_H - 1], outline=L.FRAME, width=6)
+    d.text((L.CELL_W / 2, L.CELL_H + LABEL_H / 2 - 4),
+           name + (" · мигание" if blink else ""),
+           fill=render_png.WHITE, font=render_png.load_font(34, True), anchor="mm")
+    return canvas
 
 
 def fit_square(im, size=SIZE, margin=MARGIN):
@@ -63,20 +71,19 @@ def build(sheet="cartoonish_2", out_dir=None):
     os.makedirs(out_dir, exist_ok=True)
     made = []
     for name in mod.MOODS:
-        st = fit_square(render_one(mod, name))
-        png = os.path.join(out_dir, f"{name}.png")
-        st.save(png)
-        st.save(os.path.join(out_dir, f"{name}.webp"), "WEBP", lossless=True, quality=95)
-        made.append((name, st))
-    # лист-превью на тёмном фоне (для просмотра)
+        for blink in (False, True):
+            st = fit_square(render_one(mod, name, blink=blink))
+            suffix = "_blink" if blink else ""
+            st.save(os.path.join(out_dir, f"{name}{suffix}.png"))
+            st.save(os.path.join(out_dir, f"{name}{suffix}.webp"), "WEBP",
+                    lossless=True, quality=95)
+            made.append((name + (" · мигание" if blink else ""), st))
     cols = 4
     rows = (len(made) + cols - 1) // cols
     prev = Image.new("RGB", (cols * SIZE, rows * SIZE), render_png.BG)
     for i, (name, st) in enumerate(made):
         x, y = (i % cols) * SIZE, (i // cols) * SIZE
         prev.paste(st, (x, y), st)
-        ImageDraw.Draw(prev).text((x + 12, y + 10), name, fill=render_png.WHITE,
-                                  font=render_png.load_font(26, bold=True))
     prev.save(os.path.join(out_dir, "_preview.png"))
     return out_dir, [n for n, _ in made]
 
@@ -86,4 +93,4 @@ if __name__ == "__main__":
     out = sys.argv[2] if len(sys.argv) > 2 else None
     d, names = build(sheet, out)
     print(d)
-    print("stickers:", ", ".join(names))
+    print("stickers:", len(names), "|", ", ".join(names))
