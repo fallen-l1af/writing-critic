@@ -3,7 +3,7 @@
 """Стикерпак для Telegram из листов эмоций (по умолчанию — cartoonish_2).
 
 Формат стикера — как у листа-рендера: лицо в «поле» + пунктир вокруг поля + золотая
-рамка кадра + подпись; фон прозрачный. Для каждой эмоции делаются две версии:
+рамка кадра + подпись; фон — тёмный (BG, как в предпросмотрах). Для каждой эмоции — две версии:
 с открытыми глазами и с закрытыми (мигание). Выход — PNG 512×512 (RGBA) и лист-превью.
 
 Запуск:  python ui/make_stickers.py [cartoonish_1|cartoonish_2] [out_dir]
@@ -27,6 +27,7 @@ import sheet_layout as L  # noqa: E402
 
 MODS = {"cartoonish_1": face, "cartoonish_2": face2}
 SIZE = 512          # размер стикера (Telegram: 512×512)
+BG = render_png.BG  # фон стикера (тёмный, как в предпросмотрах)
 MARGIN = 20         # поля внутри квадрата
 LABEL_H = 58        # полоса под подписью под кадром
 
@@ -72,15 +73,17 @@ def build(sheet="cartoonish_2", out_dir=None):
     for name in mod.MOODS:
         for blink in (False, True):
             st = fit_square(render_one(mod, name, blink=blink))
+            bg = Image.new("RGB", st.size, BG)          # непрозрачный фон
+            bg.paste(st, (0, 0), st)
             suffix = "_blink" if blink else ""
-            st.save(os.path.join(out_dir, f"{name}{suffix}.png"))
-            made.append((name + (" · мигание" if blink else ""), st))
+            bg.save(os.path.join(out_dir, f"{name}{suffix}.png"))
+            made.append((name + (" · мигание" if blink else ""), bg))
     cols = 4
     rows = (len(made) + cols - 1) // cols
     prev = Image.new("RGB", (cols * SIZE, rows * SIZE), render_png.BG)
     for i, (name, st) in enumerate(made):
         x, y = (i % cols) * SIZE, (i // cols) * SIZE
-        prev.paste(st, (x, y), st)
+        prev.paste(st, (x, y))
     prev.save(os.path.join(out_dir, "_preview.png"))
     return out_dir, [n for n, _ in made]
 
