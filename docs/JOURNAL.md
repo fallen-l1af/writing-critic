@@ -4,6 +4,14 @@
 
 ---
 
+## 2026-12-21 (115) — Ссылка на готовый стикерпак
+
+**Сделано**
+- Добавлена ссылка https://t.me/addstickers/Writing_critic в `docs/STICKERS.md`, `README.md`,
+  `docs/README.md`. Решение — D-130.
+
+---
+
 ## 2026-12-21 (114) — Третья иллюстрация: лист cartoonish_2_render
 
 **Сделано**

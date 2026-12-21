@@ -22,7 +22,8 @@
   контрпримерами из корпуса.
 - **Листы эмоций:** рендеры/кастомные PNG, 8 пресетов (в т.ч. «озорство»), мигание;
   два независимых размера текста (интерфейс и методичка).
-- **Стикерпак Telegram** из листа `cartoonish_2` (16 PNG) — `ui/stickers/cartoonish_2/`.
+- **Стикерпак Telegram** из листа `cartoonish_2` (16 PNG) — `ui/stickers/cartoonish_2/`;
+  добавить: <https://t.me/addstickers/Writing_critic>.
 
 ## Быстрый старт
 

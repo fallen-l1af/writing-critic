@@ -1,5 +1,7 @@
 # Стикерпак для Telegram (на основе `cartoonish_2`)
 
+**Готовый набор:** <https://t.me/addstickers/Writing_critic> — можно добавить себе в Telegram.
+
 Генератор: `python ui/make_stickers.py` (по умолчанию `cartoonish_2`; можно
 `cartoonish_1` или свой путь: `python ui/make_stickers.py cartoonish_1 out/`).
 
