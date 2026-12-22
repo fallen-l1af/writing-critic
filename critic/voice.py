@@ -107,12 +107,15 @@ def _norms(shown, params=None):
     jpt = float(p.get("jokes_per_thoughts", 3.5) or 3.5)
     jmin = int(p.get("jokes_min", 2) or 2)
     jmax = int(p.get("jokes_max", 6) or 6)
+    mpt = float(p.get("metaphors_per_thoughts", 2 * jpt) or (2 * jpt))
     mps = int(p.get("max_thoughts_per_sentence", 2) or 2)
     n = max(1, int(shown or 1))
     reactions = max(2, int(round(n / rpt)))
     jokes = max(jmin, min(jmax, int(round(n / jpt))))
+    metaphors = max(1, min(jokes, int(round(n / mpt))))     # сравнений/метафор — вдвое реже
     return {"thoughts": n, "reactions": reactions, "jokes": jokes,
-            "jokes_min": jmin, "jokes_max": jmax, "max_thoughts_per_sentence": mps}
+            "jokes_min": jmin, "jokes_max": jmax, "metaphors": metaphors,
+            "max_thoughts_per_sentence": mps}
 
 
 def _rhythm_block(norms):
@@ -121,8 +124,10 @@ def _rhythm_block(norms):
         f"• мыслей в выводе: {norms['thoughts']};\n"
         f"• живых реакций (восклицания, наивные вопросы, «ой», «ну нет»): примерно "
         f"{norms['reactions']};\n"
-        f"• шуток/сравнений из твоих образов: {norms['jokes_min']}–{norms['jokes_max']} "
+        f"• шуток из твоих образов: {norms['jokes_min']}–{norms['jokes_max']} "
         "(не в соседних предложениях и не две в одном);\n"
+        f"• СРАВНЕНИЙ и метафор — заметно меньше, не больше {norms['metaphors']} на отзыв "
+        "(шутить можно, а красивые сравнения — редко);\n"
         f"• не больше {norms['max_thoughts_per_sentence']} мыслей на предложение."
     )
 
@@ -163,7 +168,8 @@ def compose(provider, model, script, tone=None, soft_target=(4, 8), temperature=
     m = ""
     if motifs:
         from .motifs import prompt_block
-        b = prompt_block(motifs, min_uses=norms["jokes_min"], max_uses=norms["jokes_max"])
+        b = prompt_block(motifs, min_uses=norms["jokes_min"], max_uses=norms["jokes_max"],
+                         metaphors=norms["metaphors"])
         if b:
             m = "\n\n" + b
     g = ""

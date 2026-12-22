@@ -95,6 +95,7 @@ class TestVoiceNorms(unittest.TestCase):
         self.assertEqual(n["reactions"], 6)      # 9 / 1.5
         self.assertGreaterEqual(n["jokes"], n["jokes_min"])
         self.assertLessEqual(n["jokes"], n["jokes_max"])
+        self.assertLessEqual(n["metaphors"], n["jokes"])   # метафор вдвое реже шуток
 
     def test_script_text_caps_and_counts(self):
         sc = {"praise_significant": [{"facet": "a", "axis": "b", "value": "c", "evidence": ""}] * 9}

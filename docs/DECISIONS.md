@@ -1766,3 +1766,14 @@
   эмоция на весь текст.
 - **Последствия.** `critic/voice.py` (`EMOTIONS`, `split_emotions`, промпт), `ui/app.py`
   (`_split_emotions`, `_animate_critic` по блокам), тесты (`TestEmotionSplit`) — 26 всего.
+
+### D-175. Метафор вдвое меньше (шутки — как были)
+
+- **Выбор.** Норма разведена: **шутки** — как раньше (`jokes_per_thoughts = 3.5`,
+  `jokes_min/jokes_max = 2/6`), а **сравнения/метафоры — вдвое реже**
+  (`metaphors_per_thoughts = 7`, значение `metaphors` в блоке «РИТМ»). Голос получает отдельную
+  строку: «шуток 2–6; СРАВНЕНИЙ и метафор — не больше N (шутить можно, сравнивать — редко)».
+  `motifs.prompt_block(..., metaphors=N)`.
+- **Почему.** Метафор стало слишком много, читать тяжело; шуток было в норме.
+- **Последствия.** `config.toml`, `critic/voice.py` (`_norms`, `_rhythm_block`, `compose`),
+  `critic/motifs.py` (`prompt_block`), тест в `TestVoiceNorms`; README, MOTIFS.
