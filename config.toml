@@ -32,7 +32,7 @@ chat    = "deepseek/deepseek-v4.1-flash"
 [params]
 temperature = 0.0        # постоянство; суждение всё равно детерминировано локально
 n_runs_min = 2           # адаптивное голосование: начать с 2 (D-20)
-n_runs_max = 3           # максимум прогонов судьи (D-157: было 5)
+n_runs_max = 5           # максимум прогонов судьи
 few_shot_limit = "auto"  # "auto" → 1.5 иллюстрации на активный facet, но не меньше
                          # few_shot_min и не больше few_shot_max; можно задать числом
 few_shot_per_facet = 1.5 # сколько примеров на каждый оцениваемый facet (режим "auto")

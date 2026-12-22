@@ -58,7 +58,7 @@ FACET_RU = {
     "branching": "Развилки",
 }
 
-GUTTER_W = 168          # ширина поля для картинок (лицо 152 + запас)
+GUTTER_W = 156          # ширина поля картинок (лицо 152 + 4)
 
 MODELS = ["google/gemini-3.1-pro-preview", "openai/gpt-5.5",
           "moonshot/kimi-k3.1-pro", "deepseek/deepseek-v4-pro-0813",
@@ -251,7 +251,7 @@ class App(tk.Tk):
         self._pending_face = None
         self._pending_index = None
         self.chat = self._reg(tk.Text(chatwrap, bg=CHAT, fg=WHITE, wrap="word", state="normal",
-                                      relief="flat", padx=14, pady=8,
+                                      relief="flat", padx=8, pady=8,
                                       spacing1=3, spacing3=6), 12)
         cscroll = tk.Scrollbar(chatwrap, command=self._chat_yview)
         self._cscroll = cscroll
@@ -1574,6 +1574,14 @@ class App(tk.Tk):
             pass
         self._gutter_redraw()
 
+    def _ypixels(self, i1, i2="end-1c"):
+        """Высота в пикселях между индексами (Tk отдаёт то кортеж, то число)."""
+        try:
+            v = self.chat.count(i1, i2, "ypixels")
+            return v[0] if isinstance(v, (tuple, list)) else int(v)
+        except Exception:
+            return 0
+
     def _line_h(self):
         try:
             import tkinter.font as tkfont
@@ -1587,13 +1595,10 @@ class App(tk.Tk):
             self.face_gutter.delete("all")
             if not self._gut:
                 return
-            top = self.chat.count("1.0", self.chat.index("@0,0"), "ypixels")[0]
+            top = self._ypixels("1.0", self.chat.index("@0,0"))
             for idx, img in self._gut:
-                try:
-                    y = self.chat.count("1.0", idx, "ypixels")[0] - top
-                except Exception:
-                    continue
-                self.face_gutter.create_image(0, y, image=img, anchor="nw")
+                y = self._ypixels("1.0", idx) - top
+                self.face_gutter.create_image(GUTTER_W - 4, y, image=img, anchor="ne")
         except Exception:
             pass
 
@@ -1604,7 +1609,7 @@ class App(tk.Tk):
         if img is None or idx is None:
             return
         try:
-            h = self.chat.count(idx, "end-1c", "ypixels")[0]
+            h = self._ypixels(idx, "end-1c")
             need = img.height() + 10
             if h < need:                      # текст короче картинки → следующий абзац ниже
                 pad = int((need - h) / self._line_h()) + 1
