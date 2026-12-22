@@ -109,6 +109,22 @@ class TestVoiceNorms(unittest.TestCase):
         self.assertTrue(any("шуток" in p for p in probs))
 
 
+class TestEmotionSplit(unittest.TestCase):
+    def test_merges_same_and_changes(self):
+        t = "[умилена] Раз! [умилена] Два. [скептична] Три. [восторг] Четыре!"
+        runs = voice.split_emotions(t)
+        self.assertEqual([e for e, _ in runs], ["умилена", "скептична", "восторг"])
+        self.assertEqual(runs[0][1], "Раз! Два.")          # одна плашка, без дубля
+
+    def test_unknown_tag_falls_back(self):
+        runs = voice.split_emotions("[чепуха] Текст.")
+        self.assertEqual(runs[0][0], "внимательна")
+
+    def test_no_tags_single_block(self):
+        runs = voice.split_emotions("Просто текст без меток.")
+        self.assertEqual(len(runs), 1)
+
+
 class TestGuideRefs(unittest.TestCase):
     def test_ref_regex(self):
         import re

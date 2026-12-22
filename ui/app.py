@@ -60,6 +60,7 @@ FACET_RU = {
 
 GUTTER_W = 156          # ширина поля картинок (лицо 152 + 4)
 _REF_RE = re.compile(r"§\s*([A-Z]{2,4}-[0-9]{3})")   # ссылка на концепцию в методичке
+_EMO_TAG_RE = re.compile(r"\[\s*([а-яёА-ЯЁ]+)\s*\]")   # метка эмоции в отзыве: [восторг]
 
 MODELS = ["google/gemini-3.1-pro-preview", "openai/gpt-5.5",
           "moonshot/kimi-k3.1-pro", "deepseek/deepseek-v4-pro-0813",
@@ -1792,24 +1793,26 @@ class App(tk.Tk):
         self.chat.see("end")
         self._gutter_redraw()
 
-    def _animate_critic(self, text, script, vote):
-        """Показывает отзыв по частям, ведя лицо по кривой настроения (D-26)."""
-        sents = [s for s in re.split(r"(?<=[.!?…])\s+", text.strip()) if s]
-        n = max(1, len(sents))
-        pr = cr = 0
-        if script:
-            pr = len(script.get("praise_significant", [])) + len(script.get("praise_minor", []))
-            cr = len(script.get("critique_significant", [])) + len(script.get("critique_minor", []))
-        frac = pr / (pr + cr) if (pr + cr) else 0.5   # каких частей больше — та и раньше
-        be, bo, bs = self.t_ent.get(), self.t_off.get(), self.t_sas.get()
+    @staticmethod
+    def _split_emotions(text, default="внимательна"):
+        """Блоки (эмоция, текст) по меткам [эмоция]; одинаковые подряд склеиваются."""
+        from critic.voice import split_emotions
+        return split_emotions(text, default=default, allowed=set(face.MOODS))
 
-        # лицо СЛЕВА от текста (в строку), затем подпись и сам отзыв
-        self._put_face(self._mood(clamp(be + 0.15 * pr), clamp(bo + 0.15 * cr), bs), inline=True)
+    def _animate_critic(self, text, script, vote):
+        """Отзыв по мыслям: у каждой мысли своя эмоция (метки [эмоция]); одинаковые подряд —
+        одна картинка и одна «плашка» без нового абзаца."""
+        runs = self._split_emotions(text)
+        seq = []                                   # (эмоция, предложение, начало_блока)
+        for emo, block in runs:
+            sents = [s for s in re.split(r"(?<=[.!?…])\s+", block.strip()) if s]
+            for i, sent in enumerate(sents):
+                seq.append((emo, sent, i == 0))
+        n = max(1, len(seq))
 
         def step(i):
             if i >= n:
-                self._insert("\n", "criticind")
-                self._flush_face()                 # лицо — в своё поле (паддинг — сразу под отзывом)
+                self._flush_face()                 # последнее поле
                 if vote:
                     self._sys(f"прогонов судьи: {vote.get('runs', '?')}"
                               + ("  ⚠ достигнут максимум" if vote.get("maxed") else ""))
@@ -1819,17 +1822,14 @@ class App(tk.Tk):
                 self._face_from_script(script, None)
                 self._finish()
                 return
-            self._insert(sents[i] + " ", "criticind")
-            t = (i + 1) / n
-            if t <= frac:                      # фаза похвалы — энтузиазм растёт
-                k = t / frac if frac else 1.0
-                e = clamp(be + (0.97 - be) * k)
-                o = clamp(bo * 0.4)
-            else:                              # фаза критики — спокойнее, обида растёт
-                k = (t - frac) / (1 - frac) if frac < 1 else 1.0
-                e = clamp(0.97 * (1 - k) + 0.45 * k)
-                o = clamp(bo * 0.4 + (0.95 - bo * 0.4) * k)
-            self.set_face(e, o, bs)
+            emo, sent, start = seq[i]
+            if start:
+                if i > 0:
+                    self._flush_face()             # закрыть предыдущий блок (паддинг + лицо)
+                    self._insert("\n", "criticind")
+                self._put_face(emo, inline=True)   # новое поле с лицом этой мысли
+                self._set_face_named(emo)          # и лицо слева сверху
+            self._insert(sent + " ", "criticind")
             self.after(150, step, i + 1)
 
         step(0)

@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """Голос персонажа: озвучивает скрипт вердикта (VISION I4, docs/PERSONA.md)."""
 
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -20,6 +21,13 @@ SYSTEM = (
     "«важное → мелочи», а потом так же критику.\n"
     "• Не повторяй одни и те же связки и сравнения из раза в раз; без канцелярита.\n"
     "• Не оскорбляй автора; шутки тёплые, можно слегка язвить; не отказывайся читать текст."
+    "\n\nМЕТКИ ЭМОЦИЙ (обязательно):\n"
+    "• Каждую мысль начинай с метки эмоции в квадратных скобках — строго из списка: "
+    "[восторг] [умилена] [внимательна] [скептична] [придирчива] [обижена] [задумчива] [озорство].\n"
+    "• Метка ставится только в начале мысли; в самом тексте её не повторяй.\n"
+    "• Эмоция должна подходить мысли: похвала → [восторг]/[умилена]; сомнение → [скептична]; "
+    "замечание → [придирчива]; досада → [обижена]; раздумье → [задумчива]; шутка → [озорство].\n"
+    "• Эмоция меняется вместе с мыслью: не держи одну на весь отзыв."
 )
 
 
@@ -56,6 +64,40 @@ def _script_text(script, max_sig=3, max_minor=2):
         return "(сигналов не найдено)", 0
     lines.append("(Это главное; остальное перечислять не нужно.)")
     return "\n".join(lines), shown
+
+
+EMOTIONS = ["восторг", "умилена", "внимательна", "скептична",
+            "придирчива", "обижена", "задумчива", "озорство"]
+_EMO_TAG = re.compile(r"\[\s*([а-яёА-ЯЁ]+)\s*\]")
+
+
+def split_emotions(text, default="внимательна", allowed=None):
+    """Разобрать отзыв на блоки (эмоция, текст) по меткам вида [восторг].
+
+    Подряд идущие мысли с одной эмоцией склеиваются в один блок — чтобы не дублировать
+    картинку и не начинать новый абзац. Без меток — один блок с `default`.
+    """
+    allowed = set(allowed or EMOTIONS)
+    parts, cur, pos = [], default, 0
+    for m in _EMO_TAG.finditer(text or ""):
+        chunk = (text[pos:m.start()] or "").strip()
+        if chunk:
+            parts.append((cur, chunk))
+        name = (m.group(1) or "").lower()
+        cur = name if name in allowed else default
+        pos = m.end()
+    tail = (text[pos:] or "").strip()
+    if tail:
+        parts.append((cur, tail))
+    if not parts:
+        return [(default, (text or "").strip())]
+    runs = []
+    for emo, chunk in parts:
+        if runs and runs[-1][0] == emo:
+            runs[-1][1].append(chunk)
+        else:
+            runs.append([emo, [chunk]])
+    return [(e, " ".join(cs)) for e, cs in runs]
 
 
 def _norms(shown, params=None):
@@ -131,8 +173,8 @@ def compose(provider, model, script, tone=None, soft_target=(4, 8), temperature=
              "НЕ пересказывай):\n" + guide)
     user = (f"{t}\n\nВЫВОДЫ АНАЛИЗА (озвучь, не пересказывай дословно):\n"
             f"{body}{g}{m}{_rhythm_block(norms)}\n\n"
-            "Напиши отзыв критика: живо, по одной мысли с реакцией, без списков "
-            "(только текст отзыва).")
+            "Напиши отзыв критика: живо, по одной мысли с реакцией, без списков. "
+            "Каждая мысль — с меткой эмоции в начале, как описано. Только текст отзыва.")
     system = SYSTEM + "\n\n---\nПРАВИЛА ПЕРСОНАЖА:\n" + _persona()
     msgs = [{"role": "system", "content": system}, {"role": "user", "content": user}]
     text = provider.chat(model, msgs, temperature=temperature, timeout=timeout).strip()
