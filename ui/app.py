@@ -91,6 +91,8 @@ NP_PER_MIN = 3                # максимум «рожиц» в минуту
 POSITIVES = ["восторг", "умилена", "внимательна"]
 NEGATIVES = ["скептична", "придирчива", "обижена", "задумчива", "озорство"]
 MISCHIEF_MAX = 1.0             # с: «озорство» — не дольше 1 секунды
+TYPING_MOODS = ["восторг", "умилена", "внимательна", "озорство"]  # разрешены при наборе текста
+TYPING_HOLD = 2.5              # с: держим «режим набора» после последнего нажатия
 
 
 def clamp(v, a=0.0, b=1.0):
@@ -141,6 +143,8 @@ class App(tk.Tk):
         self._analysis_brief = ""                 # конспект последнего разбора (для чата)
         self._chat_log = []                      # недавний диалог для контекста
         self._collapsed = {}                     # свёрнутые длинные сообщения пользователя
+        self._typing = False                     # пользователь набирает текст
+        self._typing_job = None
         self._msg_seq = 0
         self._ui_size = 12                      # размер интерфейса и переписки (независимо)
         self._guide_size = 12                   # размер текста методички (независимо)
@@ -218,8 +222,10 @@ class App(tk.Tk):
         self._caption.pack(side="right", padx=(0, 10))   # левее — со стрелкой на «Разобрать»
         self._caption_render()
         self._note_render()
-        self.input.bind("<KeyRelease>", lambda e: self._maybe_story_hint())
-        self.input.bind("<<Paste>>", lambda e: self.after(10, self._maybe_story_hint))
+        self.input.bind("<KeyRelease>", lambda e: (self._maybe_story_hint(), self._on_typing()))
+        self.input.bind("<<Paste>>", lambda e: self.after(10, lambda: (self._maybe_story_hint(),
+                                                                      self._on_typing())))
+        self.input.bind("<FocusIn>", self._on_typing)
 
         # полотно чата — со СКРОЛЛОМ (занимает всё оставшееся место над вводом)
         chatwrap = tk.Frame(right, bg=CHAT)
@@ -769,6 +775,11 @@ class App(tk.Tk):
             try: self.after_cancel(job)
             except Exception: pass
             self._mischief_job = None
+        tjob = getattr(self, "_typing_job", None)
+        if tjob:
+            try: self.after_cancel(tjob)
+            except Exception: pass
+            self._typing_job = None
 
     # ---- моргание: раз в 10–15 с на 200–400 мс (интервалы случайные), поверх эмоции
     def _schedule_blink(self):
@@ -831,8 +842,11 @@ class App(tk.Tk):
 
     def _do_outburst(self):
         self._np_events.append(time.time())
-        n = random.choice([1, 2])                      # «рожицы» идут по 1–2 подряд
-        seq = [(random.choice(NEGATIVES), random.uniform(NP_MIN, NP_MAX)) for _ in range(n)]
+        if self._typing:                               # при наборе — только «озорство»
+            seq = [("озорство", min(MISCHIEF_MAX, random.uniform(0.6, MISCHIEF_MAX)))]
+        else:
+            n = random.choice([1, 2])                  # «рожицы» идут по 1–2 подряд
+            seq = [(random.choice(NEGATIVES), random.uniform(NP_MIN, NP_MAX)) for _ in range(n)]
         self._play_np(seq, 0)
 
     def _play_np(self, seq, i):
@@ -1275,6 +1289,21 @@ class App(tk.Tk):
             picked.append(line)
             total += len(line) + 1
         return list(reversed(picked))
+
+    def _on_typing(self, _ev=None):
+        """Пока пользователь набирает — держим «режим набора» и мягкие эмоции."""
+        self._typing = True
+        if self._typing_job:
+            try: self.after_cancel(self._typing_job)
+            except Exception: pass
+        self._typing_job = self.after(int(TYPING_HOLD * 1000), self._typing_off)
+        # если сейчас «неразрешённая» эмоция — вернёмся к мягкой
+        if self._idle_on and not self._busy and self._face_name not in TYPING_MOODS:
+            self._set_face_named(random.choice(["восторг", "умилена", "внимательна"]))
+
+    def _typing_off(self):
+        self._typing_job = None
+        self._typing = False
 
     def _maybe_story_hint(self):
         """Эвристика: если в поле уже похоже на рассказ — предложить разбор (разово)."""
