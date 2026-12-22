@@ -265,8 +265,6 @@ class App(tk.Tk):
         self.chat.pack(side="left", fill="both", expand=True)
         self.chat.tag_configure("user", background=USER, foreground=WHITE,
                                 lmargin1=140, lmargin2=140, rmargin=8, justify="right")
-        self.chat.tag_configure("criticimg", background=CRITIC, foreground=WHITE,
-                                lmargin1=8, lmargin2=8, rmargin=140)
         self.chat.tag_configure("critic", background=CRITIC, foreground=WHITE,
                                 lmargin1=8, lmargin2=8, rmargin=140)
         self.chat.tag_configure("criticind", background=CRITIC, foreground=WHITE,
@@ -522,8 +520,7 @@ class App(tk.Tk):
         img = self._thumb_for(mood)
         if img:
             self.chat.configure(state="normal")
-            self.chat.image_create("end", image=img, padx=6, pady=4,
-                                   align="top", **({"tags": "criticimg"} if inline else {}))
+            self.chat.image_create("end", image=img, padx=6, pady=4, align="top")
         self.bind("<Configure>", self._on_root_resize)
 
     def _on_root_resize(self, e):
@@ -1534,8 +1531,13 @@ class App(tk.Tk):
                 fn, args = self._uiq.get_nowait()
                 try:
                     fn(*args)
-                except Exception:
-                    pass
+                except Exception as e:
+                    import traceback
+                    traceback.print_exc()
+                    try:
+                        self._err(f"Сбой интерфейса: {e}")
+                    except Exception:
+                        pass
         except queue.Empty:
             pass
         self.after(120, self._pump_ui)
