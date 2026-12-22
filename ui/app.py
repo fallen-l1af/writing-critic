@@ -177,6 +177,9 @@ class App(tk.Tk):
         self.face_canvas.bind("<Button-1>", self._on_face_click)
         self.mood_lbl = self._reg(tk.Label(left, text="", bg=PANEL, fg=MUTED), 11)
         self.mood_lbl.pack(pady=(0, 2))
+        self.motif_lbl = self._reg(tk.Label(left, text="", bg=PANEL, fg=MUTED,
+                                            wraplength=330, justify="left"), 9)
+        self.motif_lbl.pack(pady=(0, 6))
 
         # настройки — в ПРОКРУЧИВАЕМОЙ области
         self.settings = ScrollFrame(left, PANEL)
@@ -295,6 +298,7 @@ class App(tk.Tk):
         self.bind_all("<Control-equal>", lambda e: self._change_ui_font(+1))
         self.bind_all("<Control-minus>", lambda e: self._change_ui_font(-1))
         self.bind_all("<Control-Key-0>", lambda e: self._change_ui_font(12 - self._ui_size))
+        self._update_motifs_label()
         self._start_idle()
         self._pump_ui()
         self._open_wide()                      # окно сразу пошире (все кнопки влезают)
@@ -1078,8 +1082,23 @@ class App(tk.Tk):
                   "«Разобрать рассказ» — полный разбор.")
         self._sys("Образы на сегодня — " + motifs_mod.label(self._motifs) + ".")
 
+    def _update_motifs_label(self):
+        """Темы для шуток/метафор сессии — под лицом персонажа."""
+        try:
+            sel = self._motifs or {}
+            main, others = sel.get("main"), (sel.get("others") or [])
+            txt = ""
+            if main:
+                txt = "темы шуток: главная — " + main
+                if others:
+                    txt += "; вторая — " + ", ".join(others)
+            self.motif_lbl.config(text=txt)
+        except Exception:
+            pass
+
     def _roll_motifs(self, announce=False):
         self._motifs = motifs_mod.pick()
+        self._update_motifs_label()
         if announce and self._motifs.get("main"):
             self._sys("Образы на сегодня — " + motifs_mod.label(self._motifs) + ".")
 
