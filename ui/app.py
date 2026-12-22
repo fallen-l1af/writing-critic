@@ -1646,7 +1646,7 @@ class App(tk.Tk):
                 e = clamp(0.97 * (1 - k) + 0.45 * k)
                 o = clamp(bo * 0.4 + (0.95 - bo * 0.4) * k)
             self.set_face(e, o, bs)
-            self.after(70, step, i + 1)
+            self.after(150, step, i + 1)
 
         step(0)
 
