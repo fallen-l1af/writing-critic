@@ -58,7 +58,9 @@ FACET_RU = {
     "branching": "Развилки",
 }
 
-GUTTER_W = 156          # ширина поля картинок (лицо 152 + 4)
+GUTTER_W = 156          # ширина поля картинок (стартовое значение; дальше — по размеру шрифта)
+FACE_LINES = 4          # высота картинки эмоции = 4 строки текста
+FACE_ASPECT = 152.0 / 168.0     # соотношение сторон лица (ширина / высота)
 _REF_RE = re.compile(r"§\s*([A-Z]{2,4}-[0-9]{3})")   # ссылка на концепцию в методичке
 _EMO_TAG_RE = re.compile(r"\[\s*([а-яёА-ЯЁ]+)\s*\]")   # метка эмоции в отзыве: [восторг]
 
@@ -159,6 +161,8 @@ class App(tk.Tk):
         self._motifs = motifs_mod.pick()         # «образы»: 1 главный + 1 вспомогательный
         self._msg_seq = 0
         self._ui_size = 12                      # размер интерфейса и переписки (независимо)
+        self._face_w, self._face_h = 152, 168   # размер картинки лица (обновится по шрифту)
+        self._gutter_w = GUTTER_W               # ширина поля картинок слева от текста
         self._guide_size = 12                   # размер текста методички (независимо)
         self._ui_widgets = []                   # (widget, base, bold, family, italic)
         self._hand_family = "Sans"              # «рукописный» шрифт (если есть в системе)
@@ -246,7 +250,7 @@ class App(tk.Tk):
         # полотно чата — со СКРОЛЛОМ (занимает всё оставшееся место над вводом)
         chatwrap = tk.Frame(right, bg=CHAT)
         chatwrap.pack(side="top", fill="both", expand=True)
-        self._gut = []                       # [(индекс в тексте, PIL-картинка, Canvas-поле)]
+        self._gut = []                       # [{"idx", "mood", "cv"}] — поля лиц слева от текста
         self._pending_face = None
         self._pending_index = None
         self.chat = self._reg(tk.Text(chatwrap, bg=CHAT, fg=WHITE, wrap="word", state="normal",
@@ -287,7 +291,7 @@ class App(tk.Tk):
                                 lmargin1=8, lmargin2=8, rmargin=140)
         self.chat.tag_configure("who", foreground=ACCENT, font=("Sans", 10, "bold"))
 
-        self._thumb = self._build_thumbs()
+        self._apply_face_metrics()      # размер картинки лица — по шрифту чата (4 строки)
         self._sys("Если написал что-то крутое, жми «Разобрать рассказ». Если хочешь просто "
                   "поговорить или обсудить разобранное, не стесняйся — кнопка «Поболтать» "
                   "для этого и создана.")
@@ -462,12 +466,13 @@ class App(tk.Tk):
         self._sheet = sheets_mod.load(name)
         self._sheet_cache = {}
         self._save_sheet_pref(name)
-        self._thumb = self._build_thumbs()
+        self._apply_face_metrics()      # пересобрать картинки лиц под новый лист
         self._draw_face()
         self._sys(f"Лист эмоций: {name}")
 
-    def _build_thumbs(self):
+    def _build_thumbs(self, size=None):
         """Небольшие картинки лица по эмоциям для вставки в чат (по текущему листу)."""
+        w, h = size or (self._face_w, self._face_h)
         try:
             from PIL import Image, ImageDraw, ImageTk
             out = {}
@@ -496,13 +501,14 @@ class App(tk.Tk):
                     im = Image.new("RGB", (152, 168), FACE_BG)
                     mod.draw(_Pil(ImageDraw.Draw(im)), e, o, s, cx=76, cy=92,
                              scale=0.34, ornament=orn, overrides=ov)
+                    if (w, h) != (152, 168):              # тянем под размер строки
+                        im = im.resize((w, h), Image.LANCZOS)
                     out[name] = (im, ImageTk.PhotoImage(im))
             else:
                 rects = sh.get("rects") or {}
                 field = sheets_mod.field_rect(sh.get("meta"))
                 for name, path in sh["images"].items():
-                    im = sheets_mod.display_image(path, rects.get(name) or field,
-                                                  (152, 168))
+                    im = sheets_mod.display_image(path, rects.get(name) or field, (w, h))
                     out[name] = (im, ImageTk.PhotoImage(im))
             return out
         except Exception:
@@ -531,16 +537,67 @@ class App(tk.Tk):
         t = self._thumb.get(mood) or self._thumb.get("скептична") or self._thumb.get("обижена")
         return t[1] if t else None
 
+    def _line_pitch(self):
+        """Полный шаг строки чата в пикселях (высота букв + отбивки сверху/снизу)."""
+        try:
+            import tkinter.font as tkfont
+            ls = tkfont.Font(font=self.chat.cget("font")).metrics("linespace")
+        except Exception:
+            ls = 18
+        try:
+            s1 = int(float(self.chat.cget("spacing1")))
+            s3 = int(float(self.chat.cget("spacing3")))
+        except Exception:
+            s1 = s3 = 0
+        return max(8, ls + s1 + s3)
+
+    def _face_px(self):
+        """Картинка эмоции — высотой в FACE_LINES строк чата, ширина по пропорции лица."""
+        h = max(24, int(round(self._line_pitch() * FACE_LINES)))
+        w = max(20, int(round(h * FACE_ASPECT)))
+        return w, h
+
+    def _apply_face_metrics(self):
+        """Пересчитать размер картинки лица под шрифт, обновить отступ и перерисовать поля (D-177)."""
+        self._face_w, self._face_h = self._face_px()
+        self._gutter_w = self._face_w + 4
+        try:
+            for tag in ("critic", "criticind"):
+                self.chat.tag_configure(tag, lmargin1=self._gutter_w,
+                                        lmargin2=self._gutter_w, rmargin=140)
+        except Exception:
+            pass
+        self._thumb = self._build_thumbs((self._face_w, self._face_h))
+        self._rebuild_faces()
+
+    def _rebuild_faces(self):
+        """Перерисовать уже созданные поля лиц новым размером (после смены шрифта/листа)."""
+        entries = [(g["idx"], g["mood"]) for g in self._gut]
+        for g in self._gut:
+            try: g["cv"].destroy()
+            except Exception: pass
+        self._gut = []
+        for idx, mood in entries:
+            img = self._thumb_for(mood)
+            if img is None:
+                continue
+            cv = tk.Canvas(self.chat, width=self._gutter_w, height=self._face_h,
+                           bg=CHAT, highlightthickness=0)
+            cv.create_image(self._gutter_w - 2, 0, image=img, anchor="ne")
+            self._gut.append({"idx": idx, "mood": mood, "cv": cv})
+        self._gutter_redraw()
+
     def _put_face(self, mood, inline=False):
-        img = self._thumb_for(mood)
-        if img and inline:
-            # перерисовать уже существующие «поля» при смене размера шрифта и т.п.
+        if inline:
             # лицо рисуется в отдельном поле слева; привязываем к началу абзаца
-            self._pending_face = img
-            self._pending_index = self.chat.index("end-1c")
-        elif img:
-            self.chat.configure(state="normal")
-            self.chat.image_create("end", image=img, padx=6, pady=4, align="top")
+            if self._thumb_for(mood):
+                self._pending_face = mood            # имя эмоции; картинку возьмём при flush
+                self._pending_index = self.chat.index("end-1c")
+        else:
+            img = self._thumb_for(mood)
+            if img:
+                self.chat.configure(state="normal")
+                self.chat.image_create("end", image=img, padx=6, pady=4, align="top")
         self.bind("<Configure>", self._on_root_resize)
 
     def _on_root_resize(self, e):
@@ -1080,8 +1137,8 @@ class App(tk.Tk):
         self._analysis_brief = ""
         self._hint_shown = False
         self._collapsed = {}
-        for _, _, cv in self._gut:
-            try: cv.destroy()
+        for g in self._gut:
+            try: g["cv"].destroy()
             except Exception: pass
         self._gut = []
         self._pending_face = self._pending_index = None
@@ -1359,6 +1416,10 @@ class App(tk.Tk):
             self._note_render()
         except Exception:
             pass
+        try:
+            self._apply_face_metrics()      # картинка лица = 4 строки → тянется за шрифтом (D-177)
+        except Exception:
+            pass
 
     def _change_guide_font(self, d):
         self._guide_size = max(9, min(28, self._guide_size + d))
@@ -1611,13 +1672,6 @@ class App(tk.Tk):
         except Exception:
             return 0
 
-    def _line_h(self):
-        try:
-            import tkinter.font as tkfont
-            return max(10, tkfont.Font(font=self.chat.cget("font")).metrics("linespace"))
-        except Exception:
-            return 18
-
     def _gutter_redraw(self):
         """Переставить «поля картинок» вслед за прокруткой текста (только у сообщений персонажа).
 
@@ -1627,44 +1681,51 @@ class App(tk.Tk):
         if not self._gut:
             return
         vis_h = max(1, self.chat.winfo_height())
-        for idx, img, cv in self._gut:
+        ch = self._face_h
+        for g in self._gut:
+            cv = g["cv"]
             try:
-                info = self.chat.dlineinfo(idx)     # (x, y, w, h, baseline) или None
+                info = self.chat.dlineinfo(g["idx"])   # (x, y, w, h, baseline) или None
             except Exception:
                 info = None
-            if not info:                            # строка не показана (выше/ниже окна)
+            if not info:                               # строка не показана (выше/ниже окна)
                 cv.place_forget()
                 continue
             y = info[1]
-            ch = img.height() + 8
-            if y + ch < 0 or y > vis_h:             # вне видимой области — спрятать
+            if y + ch < 0 or y > vis_h:                # вне видимой области — спрятать
                 cv.place_forget()
                 continue
             try:
-                cv.place(x=0, y=y, width=GUTTER_W, height=ch)
+                cv.place(x=0, y=y, width=self._gutter_w, height=ch)
                 cv.lift()
             except Exception:
                 pass
 
     def _flush_face(self):
-        """Поле с лицом у сообщения персонажа; если текст короче картинки — добить пустыми строками."""
-        img, idx = self._pending_face, self._pending_index
+        """Поле с лицом у сообщения персонажа; если текст короче картинки — добить пустыми строками.
+
+        Картинка = 4 строки текста (D-177): если блок текста ниже картинки, следующее поле встаёт
+        сразу под ним, без лишнего зазора; если короче — добиваем до высоты картинки.
+        """
+        mood, idx = self._pending_face, self._pending_index
         self._pending_face = self._pending_index = None
-        if img is None or idx is None:
+        if mood is None or idx is None:
+            return
+        img = self._thumb_for(mood)
+        if img is None:
             return
         try:
-            h = self._ypixels(idx, "end-1c")
-            need = img.height() + 10
-            if h < need:                      # текст короче картинки → следующий абзац ниже
-                pad = int((need - h) / self._line_h()) + 1
+            cur = self._ypixels(idx, "end-1c")
+            if 0 <= cur < self._face_h:                # текст короче картинки → следующий блок ниже
+                pad = int((self._face_h - cur) / max(1, self._line_pitch())) + 1
                 self.chat.configure(state="normal")
-                self.chat.insert("end", "\n" * pad, "critic")
+                self.chat.insert("end", "\n" * pad, "criticind")
         except Exception:
             pass
-        cv = tk.Canvas(self.chat, width=GUTTER_W, height=img.height() + 8,
+        cv = tk.Canvas(self.chat, width=self._gutter_w, height=self._face_h,
                        bg=CHAT, highlightthickness=0)
-        cv.create_image(GUTTER_W - 4, 0, image=img, anchor="ne")
-        self._gut.append((idx, img, cv))
+        cv.create_image(self._gutter_w - 2, 0, image=img, anchor="ne")
+        self._gut.append({"idx": idx, "mood": mood, "cv": cv})
         self._gutter_redraw()
 
     def _pump_ui(self):
@@ -1837,8 +1898,8 @@ class App(tk.Tk):
             emo, sent, start = seq[i]
             if start:
                 if i > 0:
-                    self._flush_face()             # закрыть предыдущий блок (паддинг + лицо)
-                    self._insert("\n", "criticind")
+                    self._insert("\n", "criticind")   # разрыв строки между блоками
+                    self._flush_face()                # закрыть предыдущий блок (паддинг + лицо)
                 self._put_face(emo, inline=True)   # новое поле с лицом этой мысли
                 self._set_face_named(emo)          # и лицо слева сверху
             self._insert(sent + " ", "criticind")
