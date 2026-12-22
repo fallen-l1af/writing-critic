@@ -91,7 +91,9 @@ NP_PER_MIN = 3                # максимум «рожиц» в минуту
 POSITIVES = ["восторг", "умилена", "внимательна"]
 NEGATIVES = ["скептична", "придирчива", "обижена", "задумчива", "озорство"]
 MISCHIEF_MAX = 1.0             # с: «озорство» — не дольше 1 секунды
-TYPING_MOODS = ["восторг", "умилена", "внимательна", "озорство"]  # разрешены при наборе текста
+TYPING_MOODS = ["умилена", "внимательна", "скептична", "озорство"]  # разрешены при наборе текста
+TYPING_CALM = ["умилена", "внимательна"]        # «спокойные» при наборе
+TYPING_OUTBURST = ["скептична", "озорство"]     # «рожицы» при наборе
 
 
 def clamp(v, a=0.0, b=1.0):
@@ -813,7 +815,7 @@ class App(tk.Tk):
     def _begin_positive(self):
         if not self._idle_on:
             return
-        self._pos_name = random.choice(POSITIVES)
+        self._pos_name = random.choice(TYPING_CALM if self._typing else POSITIVES)
         self._set_face_named(self._pos_name)
         now = time.time()
         self._pos_until = now + random.uniform(POS_MIN, POS_MAX)     # 20–80 с
@@ -836,8 +838,12 @@ class App(tk.Tk):
 
     def _do_outburst(self):
         self._np_events.append(time.time())
-        if self._typing:                               # при наборе — только «озорство»
-            seq = [("озорство", min(MISCHIEF_MAX, random.uniform(0.6, MISCHIEF_MAX)))]
+        if self._typing:                               # при наборе — скептичность или озорство
+            f = random.choice(TYPING_OUTBURST)
+            dur = random.uniform(NP_MIN, NP_MAX)
+            if f == "озорство":
+                dur = min(dur, MISCHIEF_MAX)
+            seq = [(f, dur)]
         else:
             n = random.choice([1, 2])                  # «рожицы» идут по 1–2 подряд
             seq = [(random.choice(NEGATIVES), random.uniform(NP_MIN, NP_MAX)) for _ in range(n)]
@@ -1299,7 +1305,7 @@ class App(tk.Tk):
         # при начале набора — вернуться к мягкой эмоции, если сейчас «серьёзная»
         if nonempty and not was and self._idle_on and not self._busy \
                 and self._face_name not in TYPING_MOODS:
-            self._set_face_named(random.choice(["восторг", "умилена", "внимательна"]))
+            self._set_face_named(random.choice(TYPING_CALM))
 
     def _maybe_story_hint(self):
         """Эвристика: если в поле уже похоже на рассказ — предложить разбор (разово)."""
