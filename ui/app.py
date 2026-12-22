@@ -547,10 +547,6 @@ class App(tk.Tk):
         sheet_cb.pack(anchor="w")
         sheet_cb.bind("<<ComboboxSelected>>", self._on_sheet_change)
 
-        self._reg(tk.Button(box, text="Сменить образы (шутки/метафоры)",
-                            command=self._roll_motifs, bg="#2a2f40", fg=WHITE,
-                            relief="flat", padx=10, pady=4, anchor="w"),
-                  10).pack(anchor="w", pady=(6, 0))
         self._reg(tk.Button(box, text="Персонаж: внешность и характер",
                             command=self.open_persona_editor, bg="#2a2f40", fg=WHITE,
                             relief="flat", padx=10, pady=4, anchor="w"),
