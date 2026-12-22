@@ -1730,6 +1730,12 @@ class App(tk.Tk):
             return
         vis_h = max(1, self.chat.winfo_height())
         ch = self._face_h
+        # `dlineinfo` даёт y в системе координат текстового поля (со сдвигом на внутренний
+        # `pady`), а `place` — от края виджета; вычитаем `pady`, иначе картинка чуть ниже строки.
+        try:
+            pad_y = int(float(self.chat.cget("pady")))
+        except Exception:
+            pad_y = 0
         for g in self._gut:
             cv = g["cv"]
             try:
@@ -1739,7 +1745,7 @@ class App(tk.Tk):
             if not info:                               # строка не показана (выше/ниже окна)
                 cv.place_forget()
                 continue
-            y = info[1]
+            y = info[1] - pad_y
             if y + ch < 0 or y > vis_h:                # вне видимой области — спрятать
                 cv.place_forget()
                 continue
