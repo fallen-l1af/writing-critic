@@ -43,7 +43,7 @@ def local_context(text, code=None, cfg=None):
 
 
 def review(text, cfg=None, use_llm=True, temperature=0.0, judge_fn=None, tone=None,
-           motifs=None):
+           motifs=None, progress=None):
     cfg = cfg or config.load_config()
     pc = config.provider_conf(cfg)
     ctx = local_context(text, cfg=cfg)
@@ -53,11 +53,15 @@ def review(text, cfg=None, use_llm=True, temperature=0.0, judge_fn=None, tone=No
         return out
 
     params = pc.get("params", {})
-    p = prov.Provider(pc["base_url"], config.load_api_key(cfg))
+    p = prov.Provider(pc["base_url"], config.load_api_key(cfg),
+                      timeout=params.get("llm_timeout", 90),
+                      retries=params.get("llm_retries", 1))
     jm = pc["models"].get("judge") or pc["models"].get("voice")
     # автоопределение жанра (лёгкой моделью) → включаем фильтр по жанру (D-54)
     if params.get("genre_autodetect", True):
         try:
+            if progress:
+                progress("определяю жанр")
             g = genre.detect(p, pc["models"].get("chat") or jm, ctx["norm"])
             if g:
                 ctx["form"]["genre"] = g
@@ -74,8 +78,10 @@ def review(text, cfg=None, use_llm=True, temperature=0.0, judge_fn=None, tone=No
                                           limit=fl, preferred=preferred_folders()))
     items, meta = consensus.run_adaptive(
         p, jm, ctx["labels"], ctx["facets"], ctx["norm"],
-        min_runs=params.get("n_runs_min", 2), max_runs=params.get("n_runs_max", 5),
-        temperature=temperature, judge_fn=judge_fn, norm_text=ctx["norm"], few_shot=fs)
+        min_runs=params.get("n_runs_min", 2), max_runs=params.get("n_runs_max", 3),
+        temperature=temperature, judge_fn=judge_fn, norm_text=ctx["norm"], few_shot=fs,
+        parallel_first=params.get("judge_parallel_first", 2),
+        similarity=params.get("vote_similarity", 0.9), progress=progress)
     script = verdict.build(items, ctx["labels"], ctx["rubric"], local=ctx["analysis"])
     # точечно: разделы методички по топ-находкам → голосу (D-85)
     top_facets = []
@@ -90,6 +96,8 @@ def review(text, cfg=None, use_llm=True, temperature=0.0, judge_fn=None, tone=No
         vm = pc["models"].get("chat") or pc["models"].get("voice") or jm
     else:
         vm = pc["models"].get("voice") or jm
+    if progress:
+        progress("пишу отзыв")
     text_out = voice.compose(p, vm, script, tone=tone or pc.get("persona"),
                              soft_target=tuple(pc.get("output", {}).get("soft_target_sentences", [4, 8])),
                              guide=guide, motifs=motifs)

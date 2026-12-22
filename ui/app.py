@@ -173,9 +173,6 @@ class App(tk.Tk):
         self.face_canvas.bind("<Button-1>", self._on_face_click)
         self.mood_lbl = self._reg(tk.Label(left, text="", bg=PANEL, fg=MUTED), 11)
         self.mood_lbl.pack(pady=(0, 2))
-        self.motif_lbl = tk.Label(left, text="", bg=PANEL, fg=MUTED, font=("Sans", 9),
-                                  wraplength=330, justify="left")
-        self.motif_lbl.pack(pady=(0, 6))
 
         # настройки — в ПРОКРУЧИВАЕМОЙ области
         self.settings = ScrollFrame(left, PANEL)
@@ -289,7 +286,6 @@ class App(tk.Tk):
         self.bind_all("<Control-equal>", lambda e: self._change_ui_font(+1))
         self.bind_all("<Control-minus>", lambda e: self._change_ui_font(-1))
         self.bind_all("<Control-Key-0>", lambda e: self._change_ui_font(12 - self._ui_size))
-        self._update_motifs_label()
         self._start_idle()
         self._open_wide()                      # окно сразу пошире (все кнопки влезают)
 
@@ -1063,16 +1059,8 @@ class App(tk.Tk):
                   "«Разобрать рассказ» — полный разбор.")
         self._sys("Образы на сегодня — " + motifs_mod.label(self._motifs) + ".")
 
-    def _update_motifs_label(self):
-        try:
-            self.motif_lbl.config(text="образы — " + motifs_mod.label(self._motifs)
-                                  if self._motifs.get("main") else "")
-        except Exception:
-            pass
-
     def _roll_motifs(self, announce=False):
         self._motifs = motifs_mod.pick()
-        self._update_motifs_label()
         if announce and self._motifs.get("main"):
             self._sys("Образы на сегодня — " + motifs_mod.label(self._motifs) + ".")
 
@@ -1088,6 +1076,22 @@ class App(tk.Tk):
         self.chat.insert("end", "\n\n", "sys")
         self.chat.see("end")
         self._load_step()
+
+    def _set_loading_base(self, base):
+        """Сменить текст индикатора («Разбираю рассказ (судья 1/3)») без сброса анимации."""
+        if not getattr(self, "_load_tag", None):
+            return
+        self._load_base = "Разбираю рассказ (" + str(base) + ")"
+        try:
+            self.chat.configure(state="normal")
+            rng = self.chat.tag_ranges(self._load_tag)
+            if rng:
+                self.chat.delete(rng[0], rng[1])
+                self.chat.insert(self._load_pos, self._load_base + "." * self._load_dots,
+                                 ("sys", self._load_tag))
+                self.chat.see("end")
+        except Exception:
+            pass
 
     def _load_step(self):
         try:
@@ -1507,7 +1511,9 @@ class App(tk.Tk):
     def _worker_chat(self, text):
         try:
             from critic import advisor
-            p = Provider(self.pc["base_url"], config.load_api_key(self.cfg))
+            _prm = self.pc.get("params", {})
+            p = Provider(self.pc["base_url"], config.load_api_key(self.cfg),
+                         timeout=_prm.get("llm_timeout", 90), retries=_prm.get("llm_retries", 1))
             chat_model = self.pc["models"].get("chat") or self.m_voice.get()
             res = advisor.chat(p, chat_model, self._load_concepts(), text,
                                temperature=max(0.3, self.temperature.get()),
@@ -1530,7 +1536,8 @@ class App(tk.Tk):
             cfg["params"]["n_runs_max"] = int(self.rmax.get())
             res = pipeline.review(text, cfg=cfg, use_llm=not self.local_only.get(),
                                   temperature=self.temperature.get(), tone=self._tone(),
-                                  motifs=self._motifs)
+                                  motifs=self._motifs,
+                                  progress=lambda m: self.after(0, self._set_loading_base, m))
             self.after(0, self._done_analysis, res)
         except ProviderError as e:
             self.after(0, self._err, f"Ошибка провайдера: {e}")

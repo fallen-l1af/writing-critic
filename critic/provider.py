@@ -2,6 +2,7 @@
 """OpenAI-совместимый клиент (requesty и аналоги). DECISIONS D-19/D-34."""
 
 import json
+import time
 import urllib.error
 import urllib.request
 
@@ -11,7 +12,7 @@ class ProviderError(Exception):
 
 
 class Provider:
-    def __init__(self, base_url, api_key, timeout=180):
+    def __init__(self, base_url, api_key, timeout=90, retries=1):
         if not base_url:
             raise ProviderError("Не задан base_url в config.toml")
         if not api_key:
@@ -20,7 +21,8 @@ class Provider:
                 "(или env WC_SECRETS / REQUESTY_API_KEY).")
         self.url = base_url.rstrip("/") + "/chat/completions"
         self.key = api_key
-        self.timeout = timeout
+        self.timeout = max(10, int(timeout))
+        self.retries = max(0, int(retries))
 
     def chat(self, model, messages, temperature=0.0, json_mode=False, max_tokens=None):
         if not model:
@@ -34,14 +36,27 @@ class Provider:
             self.url, data=json.dumps(body).encode("utf-8"),
             headers={"Authorization": "Bearer " + self.key,
                      "Content-Type": "application/json"})
-        try:
-            with urllib.request.urlopen(req, timeout=self.timeout) as r:
-                data = json.load(r)
-        except urllib.error.HTTPError as e:
-            detail = e.read().decode("utf-8", "replace")[:400]
-            raise ProviderError(f"HTTP {e.code}: {detail}")
-        except Exception as e:
-            raise ProviderError(f"Сбой запроса: {e}")
+        last = None
+        for attempt in range(self.retries + 1):
+            try:
+                with urllib.request.urlopen(req, timeout=self.timeout) as r:
+                    data = json.load(r)
+                break
+            except urllib.error.HTTPError as e:
+                detail = e.read().decode("utf-8", "replace")[:400]
+                last = ProviderError(f"HTTP {e.code}: {detail}")
+                if e.code in (429, 500, 502, 503, 504) and attempt < self.retries:
+                    time.sleep(1.5 * (attempt + 1))
+                    continue
+                raise last
+            except Exception as e:
+                last = ProviderError(f"Сбой запроса: {e}")
+                if attempt < self.retries:
+                    time.sleep(1.5 * (attempt + 1))
+                    continue
+                raise last
+        else:
+            raise last or ProviderError("Сбой запроса")
         try:
             return data["choices"][0]["message"]["content"]
         except Exception:

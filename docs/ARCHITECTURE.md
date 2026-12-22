@@ -102,6 +102,9 @@ flowchart LR
 
 ## Конфигурация и секреты (DECISIONS D-18, D-19)
 
+- Провайдер: таймаут запроса `[params].llm_timeout` (90 с) и `llm_retries` (1 повтор для
+  429/5xx); голосование судьи — первые `judge_parallel_first` (2) прогонов параллельно, дальше по
+  одному, ранняя остановка при совпадении осей ≥ `vote_similarity` (0.9); индикатор шага в чате.
 - `config.toml` (в репозитории): `provider`, `base_url`, `models.judge/voice/advisor`,
   `params`, `n_runs`-overrides, `soft_target_sentences`.
 - Секреты (вне репозитория, `chmod 600`): API-ключ. Путь — `WC_SECRETS` или
