@@ -198,7 +198,7 @@ class App(tk.Tk):
         inp = tk.Frame(right, bg=CHAT)
         inp.pack(side="bottom", fill="x", padx=14, pady=12)
         tk.Label(inp, text="Вставьте текст и выберите: «Поболтать» — поговорить с критиком, "
-                           "«Разобрать рассказ» — полный разбор (или «Открыть файл…»)",
+                           "«Разобрать рассказ» — полный разбор (или «Выгрузить рассказ из файла»)",
                  bg=CHAT, fg=MUTED, font=("Sans", 9), anchor="w").pack(fill="x", pady=(0, 4))
         self.input = self._reg(tk.Text(inp, height=6, bg=PANEL, fg=WHITE, wrap="word",
                                        relief="flat", padx=8, pady=6), 12)
