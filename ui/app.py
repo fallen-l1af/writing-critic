@@ -282,7 +282,7 @@ class App(tk.Tk):
         for seq in ("<MouseWheel>", "<Button-4>", "<Button-5>"):   # колесо/тачпад — переставить поля
             self.chat.bind(seq, lambda e: self.after_idle(self._gutter_redraw), add="+")
         self.chat.tag_configure("user", background=USER, foreground=WHITE,
-                                lmargin1=140, lmargin2=140, rmargin=8, justify="right")
+                                lmargin1=28, lmargin2=28, rmargin=40, justify="left")
         self.chat.tag_configure("critic", background=CRITIC, foreground=WHITE,
                                 lmargin1=GUTTER_W, lmargin2=GUTTER_W, rmargin=140)
         self.chat.tag_configure("criticind", background=CRITIC, foreground=WHITE,
@@ -290,6 +290,8 @@ class App(tk.Tk):
         self.chat.tag_configure("sys", background=SYS, foreground=MUTED,
                                 lmargin1=8, lmargin2=8, rmargin=140)
         self.chat.tag_configure("who", foreground=ACCENT, font=("Sans", 10, "bold"))
+        self.chat.tag_configure("uwho", foreground=ACCENT, font=("Sans", 10, "bold"),
+                                lmargin1=28, lmargin2=28)
 
         self._apply_face_metrics()      # размер картинки лица — по шрифту чата (4 строки)
         self._sys("Если написал что-то крутое, жми «Разобрать рассказ». Если хочешь просто "
@@ -1112,11 +1114,11 @@ class App(tk.Tk):
         return "break"
 
     def _user(self, t):
-        """Сообщение пользователя: длинный текст показываем СВЁРНУТЫМ, с кнопкой снизу-справа."""
+        """Сообщение пользователя: по левому краю с небольшим отступом; длинное — свёрнуто."""
         LIMIT = 500
         t = (t or "").strip()
         self.chat.configure(state="normal")
-        self.chat.insert("end", "Я\n", "who")
+        self.chat.insert("end", "Я\n", ("who", "uwho"))
         if len(t) <= LIMIT and t.count("\n") < 10:   # короткое и без «полотна» строк
             self.chat.insert("end", t + "\n\n", "user")
             self.chat.see("end")
@@ -1133,7 +1135,7 @@ class App(tk.Tk):
         btn = self._reg(tk.Button(fr, text="Развернуть ▾", command=lambda: self._toggle_msg(tag),
                                   bg="#2a2f40", fg=WHITE, relief="flat", padx=8, pady=1), 10)
         btn.pack()
-        self.chat.insert("end", "\n", "user")          # строка кнопки — тоже «правая»
+        self.chat.insert("end", "\n", "user")          # строка кнопки — у левого края
         self.chat.window_create("end", window=fr)
         self.chat.insert("end", "\n\n")
         self._collapsed[tag] = {"full": full, "short": short, "btn": btn, "expanded": False}
