@@ -307,6 +307,7 @@ class App(tk.Tk):
         self.bind_all("<Control-equal>", lambda e: self._change_ui_font(+1))
         self.bind_all("<Control-minus>", lambda e: self._change_ui_font(-1))
         self.bind_all("<Control-Key-0>", lambda e: self._change_ui_font(12 - self._ui_size))
+        self.bind("<Configure>", self._on_root_resize)   # ширина левой панели по размеру окна
         self._update_motifs_label()
         self._start_idle()
         self._pump_ui()
@@ -649,13 +650,12 @@ class App(tk.Tk):
             if img:
                 self.chat.configure(state="normal")
                 self.chat.image_create("end", image=img, padx=6, pady=4, align="top")
-        self.bind("<Configure>", self._on_root_resize)
 
     def _on_root_resize(self, e):
         if e.widget is self:
             # левая панель: доля ширины, но в разумных пределах — иначе на широком окне
             # (окно открывается «во весь экран») настройки раздуваются на пол-экрана (D-184)
-            self.left.config(width=max(300, min(420, int(self.winfo_width() * 0.32))))
+            self.left.config(width=max(300, min(380, int(self.winfo_width() * 0.32))))
             self._draw_face()
             self._wrap_settings()
             self._gutter_redraw()
