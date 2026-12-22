@@ -62,7 +62,8 @@ GUTTER_W = 156          # ширина поля картинок (стартов
 FACE_LINES = 3          # высота картинки эмоции = 3 строки текста (D-179)
 FACE_SCALE = 0.9        # ...чуть меньше (≈10%), чтобы точно не выше трёх строк (D-183)
 FACE_ASPECT = 152.0 / 168.0     # соотношение сторон лица (ширина / высота), если контент не найден
-_REF_RE = re.compile(r"§\s*([A-Z]{2,4}-[0-9]{3})")   # ссылка на концепцию в методичке
+# ссылка на методичку: код концепции (§STR-001) или название раздела (§Структура: каркасы)
+_REF_RE = re.compile(r"§\s*([A-Z]{2,4}-[0-9]{3}|[0-9]{0,2}\.?\s*[А-ЯЁ][А-Яа-яЁё0-9 :,\-]{2,60})")
 _EMO_TAG_RE = re.compile(r"\[\s*([а-яёА-ЯЁ]+)\s*\]")   # метка эмоции в отзыве: [восторг]
 
 MODELS = ["google/gemini-3.1-pro-preview", "openai/gpt-5.5",
@@ -1434,7 +1435,11 @@ class App(tk.Tk):
         t.tag_configure("hit", background="#3a3050")
         if anchor:
             try:
-                idx = t.search(f"[{anchor}]", "1.0", stopindex="end")
+                idx = None
+                if re.fullmatch(r"[A-Z]{2,4}-\d{3}", (anchor or "").strip()):
+                    idx = t.search(f"[{anchor}]", "1.0", stopindex="end")
+                if not idx:                       # §Название раздела (диалог цитирует раздел)
+                    idx = self._guide_anchor(t, anchor)
                 if idx:
                     end = t.index(f"{idx} lineend")
                     t.tag_add("hit", idx, end)
@@ -1443,6 +1448,35 @@ class App(tk.Tk):
             except Exception:
                 pass
         t.configure(state="disabled")
+
+    @staticmethod
+    def _guide_anchor(t, name):
+        """Место в методичке по названию раздела: заголовок, содержащий `name` (без учёта регистра)."""
+        nm = (name or "").strip().lstrip("# ").strip()
+        if not nm:
+            return None
+        cands = [nm] + [nm[:k].rstrip() for k in (24, 16, 10) if len(nm) > k]
+        for c in cands:                           # сначала — строка-заголовок
+            try:
+                pos = t.search(c, "1.0", stopindex="end", nocase=True)
+            except Exception:
+                pos = None
+            if not pos:
+                continue
+            try:
+                line = t.get(f"{pos} linestart", f"{pos} lineend").lstrip()
+            except Exception:
+                line = ""
+            if line.startswith("#"):
+                return f"{pos} linestart"
+        for c in cands:                           # запасной путь — любое вхождение
+            try:
+                pos = t.search(c, "1.0", stopindex="end", nocase=True)
+            except Exception:
+                pos = None
+            if pos:
+                return pos
+        return None
         try:
             w.lift()                    # показать поверх главного окна и забрать фокус
             w.focus_force()
@@ -1921,19 +1955,23 @@ class App(tk.Tk):
         self._finish()
 
     def _tag_refs(self, start, end):
-        """Сделать ссылки вида «§STR-001» кликабельными (открывают методичку на этом месте)."""
+        """Сделать ссылки «§ID»/«§Раздел» кликабельными (открывают методичку на нужном месте)."""
         try:
             chunk = self.chat.get(start, end)
         except Exception:
             return
         for m in _REF_RE.finditer(chunk):
-            cid = m.group(1)
+            raw = m.group(1) or ""
+            trimmed = raw.rstrip(".,;:—- ")
+            cid = trimmed.strip()
+            if not cid:
+                continue
             try:
                 i0 = self.chat.index(f"{start}+{m.start()}c")
-                i1 = self.chat.index(f"{start}+{m.end()}c")
+                i1 = self.chat.index(f"{start}+{m.start(1) + len(trimmed)}c")
             except Exception:
                 continue
-            tag = "ref_" + cid
+            tag = "ref_" + re.sub(r"\W+", "_", cid)[:48]
             self.chat.tag_add(tag, i0, i1)
             self.chat.tag_configure(tag, foreground=ACCENT, underline=True)
             self.chat.tag_bind(tag, "<Button-1>", lambda _e, c=cid: self.open_guide(c))
