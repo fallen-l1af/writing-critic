@@ -86,6 +86,25 @@ class TestConsensusClose(unittest.TestCase):
             similarity=0.9)
         self.assertEqual(meta["runs"], 2)
 
+    def test_stop_against_majority_not_only_previous(self):
+        # A, B, A: разовая «икота» B. Новое правило сравнивает с накопленным большинством,
+        # поэтому стоп на 3-м прогоне (старое «последние два» тянуло бы дальше — к 4–5).
+        A = {"a": "v", "b": "w", "c": "x", "d": "y", "e": "z"}
+        B = {"a": "q", "b": "w", "c": "x", "d": "y", "e": "z"}
+        seq = iter([A, B, A, A, A])
+
+        def jf():
+            d = next(seq)
+            return [{"facet": "f", "axis": k, "value": v,
+                     "confidence": "high", "evidence": ""} for k, v in d.items()]
+
+        items, meta = consensus.run_adaptive(
+            None, None, None, None, "t", min_runs=2, max_runs=5,
+            judge_fn=jf, parallel_first=1, similarity=0.9)
+        self.assertEqual(meta["runs"], 3)
+        val = {(i["facet"], i["axis"]): i["value"] for i in items}
+        self.assertEqual(val[("f", "a")], "v")     # победило большинство
+
 
 class TestVoiceNorms(unittest.TestCase):
     def test_norms_scale_with_thoughts(self):

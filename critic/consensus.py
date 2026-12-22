@@ -18,7 +18,9 @@ def run_adaptive(provider, model, labels, facets, text,
     """Голосование судьи с ранней остановкой.
 
     Первые `parallel_first` прогонов идут **параллельно** (если нужен второй), затем —
-    по одному; остановка, когда два последних набора совпадают хотя бы на `similarity`.
+    по одному. Остановка — когда последний прогон совпадает хотя бы на `similarity` с
+    **накопленным большинством** уже сделанных прогонов (а не только с предыдущим): разовая
+    «икота» модели тогда не гонит счёт до потолка (D-178).
     """
     if judge_fn is None:
         judge_fn = lambda: judge_once(provider, model, labels, facets, text,  # noqa: E731
@@ -48,6 +50,14 @@ def run_adaptive(provider, model, labels, facets, text,
         same = sum(1 for k in solid if a.get(k) == b.get(k))
         return (same / len(solid)) >= similarity
 
+    def maj(sigs):
+        """Накопленное большинство по осям (значение, чаще всего встречавшееся)."""
+        acc = defaultdict(list)
+        for s in sigs:
+            for k, v in s.items():
+                acc[k].append(v)
+        return {k: Counter(vs).most_common(1)[0][0] for k, vs in acc.items()}
+
     runs = []
     n0 = max(1, min(int(parallel_first or 1), int(max_runs)))
     if n0 > 1:
@@ -59,11 +69,13 @@ def run_adaptive(provider, model, labels, facets, text,
         note("судья: 1 прогон")
         runs.append(judge_fn())
 
+    sigs = [sig(r) for r in runs]
     while len(runs) < max_runs:
-        if len(runs) >= min_runs and close(sig(runs[-1]), sig(runs[-2])):
+        if len(runs) >= min_runs and close(sigs[-1], maj(sigs)):
             break
         note(f"судья: прогон {len(runs) + 1}/{max_runs}")
         runs.append(judge_fn())
+        sigs.append(sig(runs[-1]))
 
     vals = defaultdict(list)
     evs = defaultdict(list)

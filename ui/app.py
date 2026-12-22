@@ -59,8 +59,8 @@ FACET_RU = {
 }
 
 GUTTER_W = 156          # ширина поля картинок (стартовое значение; дальше — по размеру шрифта)
-FACE_LINES = 4          # высота картинки эмоции = 4 строки текста
-FACE_ASPECT = 152.0 / 168.0     # соотношение сторон лица (ширина / высота)
+FACE_LINES = 3          # высота картинки эмоции = 3 строки текста (D-179)
+FACE_ASPECT = 152.0 / 168.0     # соотношение сторон лица (ширина / высота), если контент не найден
 _REF_RE = re.compile(r"§\s*([A-Z]{2,4}-[0-9]{3})")   # ссылка на концепцию в методичке
 _EMO_TAG_RE = re.compile(r"\[\s*([а-яёА-ЯЁ]+)\s*\]")   # метка эмоции в отзыве: [восторг]
 
@@ -470,13 +470,37 @@ class App(tk.Tk):
         self._draw_face()
         self._sys(f"Лист эмоций: {name}")
 
+    def _content_bbox(self, images, thresh=18, pad=3):
+        """Общий прямоугольник «содержимого» лиц (по всем эмоциям) — чтобы обрезать пустые поля.
+
+        У листов фон поля совпадает с `FACE_BG`; рамка картинки лежит за пределами поля.
+        """
+        try:
+            from PIL import Image, ImageChops
+            box = None
+            for im in images.values():
+                bg = Image.new("RGB", im.size, FACE_BG)
+                diff = ImageChops.difference(im.convert("RGB"), bg).convert("L")
+                b = diff.point(lambda p: 255 if p > thresh else 0).getbbox()
+                if not b:
+                    continue
+                box = b if box is None else (min(box[0], b[0]), min(box[1], b[1]),
+                                             max(box[2], b[2]), max(box[3], b[3]))
+            if not box:
+                return None
+            w0, h0 = next(iter(images.values())).size
+            l, t, r, b = box
+            return (max(0, l - pad), max(0, t - pad), min(w0, r + pad), min(h0, b + pad))
+        except Exception:
+            return None
+
     def _build_thumbs(self, size=None):
-        """Небольшие картинки лица по эмоциям для вставки в чат (по текущему листу)."""
+        """Картинки лица по эмоциям для чата: обрезаем пустые поля и тянем на всю высоту поля."""
         w, h = size or (self._face_w, self._face_h)
         try:
             from PIL import Image, ImageDraw, ImageTk
-            out = {}
             sh = self._sheet
+            raw = {}
             if sh["kind"] == "procedural":
                 mod = sh["module"]
 
@@ -501,15 +525,25 @@ class App(tk.Tk):
                     im = Image.new("RGB", (152, 168), FACE_BG)
                     mod.draw(_Pil(ImageDraw.Draw(im)), e, o, s, cx=76, cy=92,
                              scale=0.34, ornament=orn, overrides=ov)
-                    if (w, h) != (152, 168):              # тянем под размер строки
-                        im = im.resize((w, h), Image.LANCZOS)
-                    out[name] = (im, ImageTk.PhotoImage(im))
+                    raw[name] = im
             else:
                 rects = sh.get("rects") or {}
                 field = sheets_mod.field_rect(sh.get("meta"))
                 for name, path in sh["images"].items():
-                    im = sheets_mod.display_image(path, rects.get(name) or field, (w, h))
-                    out[name] = (im, ImageTk.PhotoImage(im))
+                    im = Image.open(path).convert("RGB")
+                    rect = rects.get(name) or field
+                    if rect:
+                        x, y, rw, rh = rect
+                        im = im.crop((x, y, x + rw, y + rh))
+                    raw[name] = im
+            bb = self._content_bbox(raw)            # обрезаем пустые поля у всех эмоций одинаково
+            self._face_bbox = bb
+            out = {}
+            for name, im in raw.items():
+                if bb:
+                    im = im.crop(bb)
+                im = im.resize((max(1, w), max(1, h)), Image.LANCZOS)
+                out[name] = (im, ImageTk.PhotoImage(im))
             return out
         except Exception:
             return {}
@@ -552,22 +586,36 @@ class App(tk.Tk):
         return max(8, ls + s1 + s3)
 
     def _face_px(self):
-        """Картинка эмоции — высотой в FACE_LINES строк чата, ширина по пропорции лица."""
+        """Картинка эмоции — высотой в FACE_LINES строк чата; ширина — по контенту лица."""
         h = max(24, int(round(self._line_pitch() * FACE_LINES)))
-        w = max(20, int(round(h * FACE_ASPECT)))
+        bb = getattr(self, "_face_bbox", None)
+        if bb:
+            bw = max(1, bb[2] - bb[0])
+            bh = max(1, bb[3] - bb[1])
+            aspect = bw / bh
+        else:
+            aspect = FACE_ASPECT
+        w = max(20, int(round(h * aspect)))
         return w, h
 
     def _apply_face_metrics(self):
-        """Пересчитать размер картинки лица под шрифт, обновить отступ и перерисовать поля (D-177)."""
+        """Пересчитать размер картинки лица под шрифт, обновить отступ и перерисовать поля (D-177).
+
+        Два прохода: сначала по пропорции лица, затем — по фактическим границам контента
+        (чтобы картинка занимала поле целиком, без пустых полос сверху/снизу).
+        """
+        self._face_bbox = None
+        self._face_w, self._face_h = self._face_px()
+        self._thumb = self._build_thumbs((self._face_w, self._face_h))
         self._face_w, self._face_h = self._face_px()
         self._gutter_w = self._face_w + 4
+        self._thumb = self._build_thumbs((self._face_w, self._face_h))
         try:
             for tag in ("critic", "criticind"):
                 self.chat.tag_configure(tag, lmargin1=self._gutter_w,
                                         lmargin2=self._gutter_w, rmargin=140)
         except Exception:
             pass
-        self._thumb = self._build_thumbs((self._face_w, self._face_h))
         self._rebuild_faces()
 
     def _rebuild_faces(self):
@@ -1702,10 +1750,11 @@ class App(tk.Tk):
                 pass
 
     def _flush_face(self):
-        """Поле с лицом у сообщения персонажа; если текст короче картинки — добить пустыми строками.
+        """Поле с лицом у сообщения персонажа.
 
-        Картинка = 4 строки текста (D-177): если блок текста ниже картинки, следующее поле встаёт
-        сразу под ним, без лишнего зазора; если короче — добиваем до высоты картинки.
+        Блок занимает ровно `FACE_LINES` строк (D-179): если текста меньше — добиваем пустыми
+        строками до высоты картинки, тогда следующая картинка встаёт впритык; если текста больше —
+        блок растёт по тексту. Лишних пустых строк не добавляем (нет «тёмной полосы» под картинкой).
         """
         mood, idx = self._pending_face, self._pending_index
         self._pending_face = self._pending_index = None
@@ -1715,9 +1764,17 @@ class App(tk.Tk):
         if img is None:
             return
         try:
-            cur = self._ypixels(idx, "end-1c")
-            if 0 <= cur < self._face_h:                # текст короче картинки → следующий блок ниже
-                pad = int((self._face_h - cur) / max(1, self._line_pitch())) + 1
+            lines = 0
+            try:
+                v = self.chat.count(idx, "end-1c", "displaylines")
+                lines = int(v[0] if isinstance(v, (tuple, list)) else v)
+            except Exception:
+                lines = 0
+            if lines <= 0:                             # запасной путь: считаем по пикселям
+                cur = self._ypixels(idx, "end-1c")
+                lines = max(1, int(round(cur / max(1, self._line_pitch()))) + 1)
+            pad = max(0, FACE_LINES - lines)           # добить блок до высоты картинки
+            if pad:
                 self.chat.configure(state="normal")
                 self.chat.insert("end", "\n" * pad, "criticind")
         except Exception:
