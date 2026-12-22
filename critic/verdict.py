@@ -43,6 +43,42 @@ def build(consensus_items, labels, rubric, local=None, threshold=None):
         critique.append({"facet": "prose", "axis": "cliche",
                          "value": ", ".join(f"{w}×{c}" for w, c in local["cliche"][:6]),
                          "evidence": "", "severity": 0.3, "level": "minor"})
+    # локальная похвала: что в тексте уже сделано хорошо (чтобы критик это назвал)
+    a = local or {}
+    if a.get("dialogue_ratio", 0) >= 0.35:
+        praise.append({"facet": "dialogue", "axis": "share",
+                       "value": f"диалог {a['dialogue_ratio']:.0%} текста",
+                       "evidence": "", "severity": 0.2, "level": "minor"})
+    if a.get("word_count", 0) and a.get("word_count", 0) <= 400:
+        praise.append({"facet": "form", "axis": "scale",
+                       "value": f"короткая форма ({a.get('word_count')} слов) — плотно и по делу",
+                       "evidence": "", "severity": 0.2, "level": "minor"})
+    if a.get("paragraphs", 0) >= 6:
+        praise.append({"facet": "form", "axis": "paragraphs",
+                       "value": f"{a['paragraphs']} абзацев — текст разбит и читается легко",
+                       "evidence": "", "severity": 0.15, "level": "minor"})
+    tp = (a.get("tension_peak") or {})
+    if tp.get("quartile") in (3, 4):
+        praise.append({"facet": "tension-rhythm", "axis": "peak",
+                       "value": "пик напряжения в финальной части — хорошая дуга",
+                       "evidence": "", "severity": 0.25, "level": "minor"})
+    if not a.get("cliche"):
+        praise.append({"facet": "prose", "axis": "cliche",
+                       "value": "штампов не замечено — язык свой, живой",
+                       "evidence": "", "severity": 0.15, "level": "minor"})
+    if not a.get("crutch"):
+        praise.append({"facet": "prose", "axis": "crutch",
+                       "value": "слов-паразитов нет — фразы чистые",
+                       "evidence": "", "severity": 0.15, "level": "minor"})
+    sm = a.get("sentence_mean") or 0
+    if 8 <= sm <= 20:
+        praise.append({"facet": "prose", "axis": "rhythm",
+                       "value": f"средняя длина фразы {sm:.0f} слов — ритм ровный, читается легко",
+                       "evidence": "", "severity": 0.15, "level": "minor"})
+    if a.get("pov") in ("first", "third"):
+        praise.append({"facet": "narration", "axis": "pov",
+                       "value": "точка зрения выдержана последовательно",
+                       "evidence": "", "severity": 0.1, "level": "minor"})
 
     def _sort(items):
         return sorted(items, key=lambda e: -e["severity"])

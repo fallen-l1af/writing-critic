@@ -244,10 +244,7 @@ class App(tk.Tk):
         # полотно чата — со СКРОЛЛОМ (занимает всё оставшееся место над вводом)
         chatwrap = tk.Frame(right, bg=CHAT)
         chatwrap.pack(side="top", fill="both", expand=True)
-        # ОТДЕЛЬНОЕ поле для картинок (лицо) — слева от текста
-        self.face_gutter = tk.Canvas(chatwrap, width=GUTTER_W, bg=CHAT, highlightthickness=0)
-        self.face_gutter.pack(side="left", fill="y")
-        self._gut = []                       # [(индекс в тексте, PIL-картинка)]
+        self._gut = []                       # [(индекс в тексте, PIL-картинка, Canvas-поле)]
         self._pending_face = None
         self._pending_index = None
         self.chat = self._reg(tk.Text(chatwrap, bg=CHAT, fg=WHITE, wrap="word", state="normal",
@@ -275,12 +272,13 @@ class App(tk.Tk):
             self.chat.bind(seq, self._paint_selection, add="+")
         cscroll.pack(side="right", fill="y")
         self.chat.pack(side="left", fill="both", expand=True)
+        self.chat.bind("<Configure>", lambda e: self._gutter_redraw(), add="+")
         self.chat.tag_configure("user", background=USER, foreground=WHITE,
                                 lmargin1=140, lmargin2=140, rmargin=8, justify="right")
         self.chat.tag_configure("critic", background=CRITIC, foreground=WHITE,
-                                lmargin1=8, lmargin2=8, rmargin=140)
+                                lmargin1=GUTTER_W, lmargin2=GUTTER_W, rmargin=140)
         self.chat.tag_configure("criticind", background=CRITIC, foreground=WHITE,
-                                lmargin1=8, lmargin2=8, rmargin=140)
+                                lmargin1=GUTTER_W, lmargin2=GUTTER_W, rmargin=140)
         self.chat.tag_configure("sys", background=SYS, foreground=MUTED,
                                 lmargin1=8, lmargin2=8, rmargin=140)
         self.chat.tag_configure("who", foreground=ACCENT, font=("Sans", 10, "bold"))
@@ -532,6 +530,7 @@ class App(tk.Tk):
     def _put_face(self, mood, inline=False):
         img = self._thumb_for(mood)
         if img and inline:
+            # перерисовать уже существующие «поля» при смене размера шрифта и т.п.
             # лицо рисуется в отдельном поле слева; привязываем к началу абзаца
             self._pending_face = img
             self._pending_index = self.chat.index("end-1c")
@@ -928,6 +927,7 @@ class App(tk.Tk):
             self.chat.insert("end", who + " ", "who")      # в строку (текст справа от лица)
         self.chat.insert("end", text.strip() + "\n\n", tag)
         self.chat.see("end")
+        self._gutter_redraw()
 
     # --- чат: только чтение, но с выделением/копированием
     def _chat_key(self, e):
@@ -1043,6 +1043,7 @@ class App(tk.Tk):
         except Exception:
             pass
         self.chat.see("end")
+        self._gutter_redraw()
     def _critic(self, t, indent=False):
         self._append("criticind" if indent else "critic", None, t)
         self._flush_face()
@@ -1073,10 +1074,11 @@ class App(tk.Tk):
         self._analysis_brief = ""
         self._hint_shown = False
         self._collapsed = {}
+        for _, _, cv in self._gut:
+            try: cv.destroy()
+            except Exception: pass
         self._gut = []
         self._pending_face = self._pending_index = None
-        try: self.face_gutter.delete("all")
-        except Exception: pass
         self._roll_motifs()
         self._sys("Чат очищен. Вставьте текст: «Поболтать» — поговорить, "
                   "«Разобрать рассказ» — полный разбор.")
@@ -1590,20 +1592,25 @@ class App(tk.Tk):
             return 18
 
     def _gutter_redraw(self):
-        """Нарисовать лица в «поле картинок» напротив начала соответствующих абзацев."""
+        """Переставить «поля картинок» вслед за прокруткой текста (только у сообщений персонажа)."""
         try:
-            self.face_gutter.delete("all")
             if not self._gut:
                 return
             top = self._ypixels("1.0", self.chat.index("@0,0"))
-            for idx, img in self._gut:
+            vis_h = max(1, self.chat.winfo_height())
+            for idx, img, cv in self._gut:
                 y = self._ypixels("1.0", idx) - top
-                self.face_gutter.create_image(GUTTER_W - 4, y, image=img, anchor="ne")
+                ch = img.height() + 8
+                if y + ch < 0 or y > vis_h:   # вне видимой области — спрятать
+                    cv.place_forget()
+                    continue
+                cv.place(x=0, y=y, width=GUTTER_W, height=ch)
+                cv.lift()
         except Exception:
             pass
 
     def _flush_face(self):
-        """Поставить лицо в поле картинок; если текст короче картинки — добить пустыми строками."""
+        """Поле с лицом у сообщения персонажа; если текст короче картинки — добить пустыми строками."""
         img, idx = self._pending_face, self._pending_index
         self._pending_face = self._pending_index = None
         if img is None or idx is None:
@@ -1617,7 +1624,10 @@ class App(tk.Tk):
                 self.chat.insert("end", "\n" * pad, "critic")
         except Exception:
             pass
-        self._gut.append((idx, img))
+        cv = tk.Canvas(self.chat, width=GUTTER_W, height=img.height() + 8,
+                       bg=CHAT, highlightthickness=0)
+        cv.create_image(GUTTER_W - 4, 0, image=img, anchor="ne")
+        self._gut.append((idx, img, cv))
         self._gutter_redraw()
 
     def _pump_ui(self):
@@ -1726,6 +1736,7 @@ class App(tk.Tk):
                       "чтобы получить отзыв критика.")
             self._put_face("скептична", inline=True)
             self._critic("(локальный анализ)\n" + ("\n".join(lines) or "заметных дефектов не найдено"))
+            self._flush_face()
             self.set_face(0.55, 0.4, 0.5)
         self._finish()
 
@@ -1733,6 +1744,7 @@ class App(tk.Tk):
         self.chat.configure(state="normal")
         self.chat.insert("end", text, tag)
         self.chat.see("end")
+        self._gutter_redraw()
 
     def _animate_critic(self, text, script, vote):
         """Показывает отзыв по частям, ведя лицо по кривой настроения (D-26)."""
@@ -1751,13 +1763,13 @@ class App(tk.Tk):
         def step(i):
             if i >= n:
                 self._insert("\n", "criticind")
+                self._flush_face()                 # лицо — в своё поле (паддинг — сразу под отзывом)
                 if vote:
                     self._sys(f"прогонов судьи: {vote.get('runs', '?')}"
                               + ("  ⚠ достигнут максимум" if vote.get("maxed") else ""))
                 if self.thematic.get() and script:
                     self._insert("Разбор по темам\n", "who")
                     self._insert(self._thematic_text(script), "sys")
-                self._flush_face()                 # лицо — в своё поле
                 self._face_from_script(script, None)
                 self._finish()
                 return
