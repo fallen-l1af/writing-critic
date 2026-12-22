@@ -19,6 +19,7 @@ import os
 import random
 import re
 import sys
+import queue
 import threading
 import time
 import tkinter as tk
@@ -148,6 +149,7 @@ class App(tk.Tk):
         self._collapsed = {}                     # свёрнутые длинные сообщения пользователя
         self._typing = False                     # в поле ввода есть непробельный текст
         self._load_job = None                    # анимация «Разбираю рассказ…»
+        self._uiq = queue.Queue()                # события из воркеров → главный поток
         self._load_tag = None
         self._load_dots = 0
         self._motifs = motifs_mod.pick()         # «образы»: 1 главный + 1 вспомогательный
@@ -287,6 +289,7 @@ class App(tk.Tk):
         self.bind_all("<Control-minus>", lambda e: self._change_ui_font(-1))
         self.bind_all("<Control-Key-0>", lambda e: self._change_ui_font(12 - self._ui_size))
         self._start_idle()
+        self._pump_ui()
         self._open_wide()                      # окно сразу пошире (все кнопки влезают)
 
     def _open_wide(self):
@@ -1385,9 +1388,15 @@ class App(tk.Tk):
         self._chat_log.append("Пользователь: " + text[:300])
         self._chat_log = self._chat_log[-100:]
         self._begin()
-        self._sys(f"Диалог…  (лёгкая модель: "
-                  f"{self.pc['models'].get('chat') or self.m_voice.get()})")
-        threading.Thread(target=self._worker_chat, args=(text,), daemon=True).start()
+        _prm = self.pc.get("params", {})
+        chat_model = self.pc["models"].get("chat") or self.m_voice.get()
+        self._sys(f"Диалог…  (лёгкая модель: {chat_model})")
+        ctx = {"base_url": self.pc["base_url"], "api_key": config.load_api_key(self.cfg),
+               "timeout": _prm.get("llm_timeout", 90), "retries": _prm.get("llm_retries", 1),
+               "chat_model": chat_model, "temperature": max(0.3, self.temperature.get()),
+               "brief": self._analysis_brief, "history": self._chat_context(),
+               "persona": self._persona_text(), "motifs": self._motifs}
+        threading.Thread(target=self._worker_chat, args=(text, ctx), daemon=True).start()
 
     def on_analyze(self):                   # разбор рассказа (тяжёлый судья + голос)
         if self._busy:
@@ -1401,7 +1410,17 @@ class App(tk.Tk):
         self._user(text)
         self._begin()
         self._sys_loading("Разбираю рассказ")
-        threading.Thread(target=self._worker_analysis, args=(text,), daemon=True).start()
+        cfg = dict(self.cfg)
+        cfg["models"] = dict(self.pc["models"])
+        cfg["models"]["judge"] = self.m_judge.get()
+        cfg["models"]["voice"] = self.m_voice.get()
+        cfg["params"] = dict(self.pc["params"])
+        cfg["params"]["n_runs_min"] = int(self.rmin.get())
+        cfg["params"]["n_runs_max"] = int(self.rmax.get())
+        ctx = {"cfg": cfg, "use_llm": not self.local_only.get(),
+               "temperature": self.temperature.get(), "tone": self._tone(),
+               "motifs": self._motifs}
+        threading.Thread(target=self._worker_analysis, args=(text, ctx), daemon=True).start()
 
     def _tone(self):
         return {"enthusiasm": self.t_ent.get(), "offense": self.t_off.get(),
@@ -1508,41 +1527,49 @@ class App(tk.Tk):
         except Exception:
             pass
 
-    def _worker_chat(self, text):
+    def _pump_ui(self):
+        """Выполнять колбэки из воркеров В ГЛАВНОМ потоке (Tkinter не потокобезопасен)."""
+        try:
+            while True:
+                fn, args = self._uiq.get_nowait()
+                try:
+                    fn(*args)
+                except Exception:
+                    pass
+        except queue.Empty:
+            pass
+        self.after(120, self._pump_ui)
+
+    def _post(self, fn, *args):
+        """Из воркера: поставить вызов в очередь главного потока."""
+        self._uiq.put((fn, args))
+
+    def _worker_chat(self, text, ctx):
         try:
             from critic import advisor
-            _prm = self.pc.get("params", {})
-            p = Provider(self.pc["base_url"], config.load_api_key(self.cfg),
-                         timeout=_prm.get("llm_timeout", 90), retries=_prm.get("llm_retries", 1))
-            chat_model = self.pc["models"].get("chat") or self.m_voice.get()
-            res = advisor.chat(p, chat_model, self._load_concepts(), text,
-                               temperature=max(0.3, self.temperature.get()),
-                               brief=self._analysis_brief, history=self._chat_context(),
-                               persona_text=self._persona_text(), motifs=self._motifs)
-            self.after(0, self._done_chat, res)
+            p = Provider(ctx["base_url"], ctx["api_key"],
+                         timeout=ctx["timeout"], retries=ctx["retries"])
+            res = advisor.chat(p, ctx["chat_model"], self._load_concepts(), text,
+                               temperature=ctx["temperature"],
+                               brief=ctx["brief"], history=ctx["history"],
+                               persona_text=ctx["persona"], motifs=ctx["motifs"])
+            self._post(self._done_chat, res)
         except ProviderError as e:
-            self.after(0, self._err, f"Ошибка провайдера: {e}")
+            self._post(self._err, f"Ошибка провайдера: {e}")
         except Exception as e:
-            self.after(0, self._err, f"Сбой: {e}")
+            self._post(self._err, f"Сбой: {e}")
 
-    def _worker_analysis(self, text):
+    def _worker_analysis(self, text, ctx):
         try:
-            cfg = dict(self.cfg)
-            cfg["models"] = dict(self.pc["models"])
-            cfg["models"]["judge"] = self.m_judge.get()
-            cfg["models"]["voice"] = self.m_voice.get()
-            cfg["params"] = dict(self.pc["params"])
-            cfg["params"]["n_runs_min"] = int(self.rmin.get())
-            cfg["params"]["n_runs_max"] = int(self.rmax.get())
-            res = pipeline.review(text, cfg=cfg, use_llm=not self.local_only.get(),
-                                  temperature=self.temperature.get(), tone=self._tone(),
-                                  motifs=self._motifs,
-                                  progress=lambda m: self.after(0, self._set_loading_base, m))
-            self.after(0, self._done_analysis, res)
+            res = pipeline.review(text, cfg=ctx["cfg"], use_llm=ctx["use_llm"],
+                                  temperature=ctx["temperature"], tone=ctx["tone"],
+                                  motifs=ctx["motifs"],
+                                  progress=lambda m: self._post(self._set_loading_base, m))
+            self._post(self._done_analysis, res)
         except ProviderError as e:
-            self.after(0, self._err, f"Ошибка провайдера: {e}")
+            self._post(self._err, f"Ошибка провайдера: {e}")
         except Exception as e:
-            self.after(0, self._err, f"Сбой: {e}")
+            self._post(self._err, f"Сбой: {e}")
 
     def _load_concepts(self):
         from critic.knowledge import load_concepts
