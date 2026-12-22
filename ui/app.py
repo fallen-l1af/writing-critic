@@ -184,7 +184,7 @@ class App(tk.Tk):
         # ввод фиксируем ВНИЗУ (пакуем до чата), чтобы он всегда был виден
         inp = tk.Frame(right, bg=CHAT)
         inp.pack(side="bottom", fill="x", padx=14, pady=12)
-        tk.Label(inp, text="Вставьте текст и выберите: «Спросить» — диалог с критиком, "
+        tk.Label(inp, text="Вставьте текст и выберите: «Поболтать» — поговорить с критиком, "
                            "«Разобрать рассказ» — полный разбор (или «Открыть файл…»)",
                  bg=CHAT, fg=MUTED, font=("Sans", 9), anchor="w").pack(fill="x", pady=(0, 4))
         self.input = self._reg(tk.Text(inp, height=6, bg=PANEL, fg=WHITE, wrap="word",
@@ -206,7 +206,7 @@ class App(tk.Tk):
                   fg=WHITE, relief="flat", padx=10, pady=4), 10).pack(side="left")
         act = tk.Frame(bar, bg=CHAT)
         act.pack(side="right")
-        self.send_btn = self._reg(tk.Button(act, text="Спросить", command=self.on_send,
+        self.send_btn = self._reg(tk.Button(act, text="Поболтать", command=self.on_send,
                                             bg="#2f4a3a", fg=WHITE, relief="flat", padx=16, pady=4), 10)
         self.send_btn.pack(side="right", anchor="n")     # крайняя справа
         col = tk.Frame(act, bg=CHAT)                     # колонка «Разобрать рассказ» + приписка
@@ -255,8 +255,9 @@ class App(tk.Tk):
         self.chat.tag_configure("who", foreground=ACCENT, font=("Sans", 10, "bold"))
 
         self._thumb = self._build_thumbs()
-        self._sys("Готово. Вставьте текст: «Спросить» — поговорить с критиком, "
-                  "«Разобрать рассказ» — полный разбор.")
+        self._sys("Если написал что-то крутое, жми «Разобрать рассказ». Если хочешь просто "
+                  "поговорить или обсудить разобранное, не стесняйся — кнопка «Поболтать» "
+                  "для этого и создана.")
         self._idle_on = False
         self._idle_job = None
         self._idle_i = 0
@@ -513,7 +514,7 @@ class App(tk.Tk):
         box = tk.Frame(parent, bg=PANEL)
         box.pack(fill="both", expand=True, padx=14, pady=6)
 
-        tk.Label(box, text="Чат: «Спросить» — диалог, «Разобрать рассказ» — полный разбор",
+        tk.Label(box, text="Чат: «Поболтать» — диалог, «Разобрать рассказ» — полный разбор",
                  bg=PANEL, fg=MUTED, font=("Sans", 8), wraplength=320,
                  justify="left").pack(anchor="w")
 
@@ -993,7 +994,7 @@ class App(tk.Tk):
         self._analysis_brief = ""
         self._hint_shown = False
         self._collapsed = {}
-        self._sys("Новый чат. Вставьте текст: «Спросить» — поговорить, "
+        self._sys("Новый чат. Вставьте текст: «Поболтать» — поговорить, "
                   "«Разобрать рассказ» — полный разбор.")
 
     def open_provider_dialog(self):
