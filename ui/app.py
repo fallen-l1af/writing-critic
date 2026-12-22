@@ -60,6 +60,7 @@ FACET_RU = {
 
 GUTTER_W = 156          # ширина поля картинок (стартовое значение; дальше — по размеру шрифта)
 FACE_LINES = 3          # высота картинки эмоции = 3 строки текста (D-179)
+FACE_SCALE = 0.9        # ...чуть меньше (≈10%), чтобы точно не выше трёх строк (D-183)
 FACE_ASPECT = 152.0 / 168.0     # соотношение сторон лица (ширина / высота), если контент не найден
 _REF_RE = re.compile(r"§\s*([A-Z]{2,4}-[0-9]{3})")   # ссылка на концепцию в методичке
 _EMO_TAG_RE = re.compile(r"\[\s*([а-яёА-ЯЁ]+)\s*\]")   # метка эмоции в отзыве: [восторг]
@@ -588,8 +589,8 @@ class App(tk.Tk):
         return max(8, ls + s1 + s3)
 
     def _face_px(self):
-        """Картинка эмоции — высотой в FACE_LINES строк чата; ширина — по контенту лица."""
-        h = max(24, int(round(self._line_pitch() * FACE_LINES)))
+        """Картинка эмоции — высотой в FACE_LINES строк чата (с масштабом FACE_SCALE)."""
+        h = max(20, int(round(self._line_pitch() * FACE_LINES * FACE_SCALE)))
         bb = getattr(self, "_face_bbox", None)
         if bb:
             bw = max(1, bb[2] - bb[0])
@@ -1733,11 +1734,12 @@ class App(tk.Tk):
         vis_h = max(1, self.chat.winfo_height())
         ch = self._face_h
         # `dlineinfo` даёт y в системе координат текстового поля (со сдвигом на внутренний
-        # `pady`), а `place` — от края виджета; вычитаем `pady`, иначе картинка чуть ниже строки.
+        # `pady`), а `place` — от края виджета; вычитаем `pady` и ещё половину от него (D-181/D-183).
         try:
             pad_y = int(float(self.chat.cget("pady")))
         except Exception:
             pad_y = 0
+        dy = pad_y + int(round(pad_y * 0.5))
         for g in self._gut:
             cv = g["cv"]
             try:
@@ -1747,7 +1749,7 @@ class App(tk.Tk):
             if not info:                               # строка не показана (выше/ниже окна)
                 cv.place_forget()
                 continue
-            y = info[1] - pad_y
+            y = info[1] - dy
             if y + ch < 0 or y > vis_h:                # вне видимой области — спрятать
                 cv.place_forget()
                 continue
@@ -1760,9 +1762,9 @@ class App(tk.Tk):
     def _flush_face(self):
         """Поле с лицом у сообщения персонажа.
 
-        Блок занимает ровно `FACE_LINES` строк (D-179): если текста меньше — добиваем пустыми
-        строками до высоты картинки, тогда следующая картинка встаёт впритык; если текста больше —
-        блок растёт по тексту. Лишних пустых строк не добавляем (нет «тёмной полосы» под картинкой).
+        Блок занимает столько строк, сколько нужно картинке (по её высоте, D-179/D-183): если текста
+        меньше — добиваем пустыми строками, тогда следующая картинка встаёт впритык; если текста
+        больше — блок растёт по тексту. Лишних пустых строк не добавляем.
         """
         mood, idx = self._pending_face, self._pending_index
         self._pending_face = self._pending_index = None
@@ -1781,7 +1783,9 @@ class App(tk.Tk):
             if lines <= 0:                             # запасной путь: считаем по пикселям
                 cur = self._ypixels(idx, "end-1c")
                 lines = max(1, int(round(cur / max(1, self._line_pitch()))) + 1)
-            pad = max(0, FACE_LINES - lines)           # добить блок до высоты картинки
+            pitch = max(1, self._line_pitch())
+            need = max(1, (self._face_h + pitch - 1) // pitch)   # строк под высоту картинки
+            pad = max(0, need - lines)                 # добить блок до высоты картинки
             if pad:
                 self.chat.configure(state="normal")
                 self.chat.insert("end", "\n" * pad, "criticind")
