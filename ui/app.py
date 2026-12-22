@@ -263,8 +263,12 @@ class App(tk.Tk):
         self.chat.pack(side="left", fill="both", expand=True)
         self.chat.tag_configure("user", background=USER, foreground=WHITE,
                                 lmargin1=140, lmargin2=140, rmargin=8, justify="right")
+        self.chat.tag_configure("criticimg", background=CRITIC, foreground=WHITE,
+                                lmargin1=8, lmargin2=8, rmargin=140)
         self.chat.tag_configure("critic", background=CRITIC, foreground=WHITE,
-                                lmargin1=84, lmargin2=84, rmargin=140)
+                                lmargin1=8, lmargin2=8, rmargin=140)
+        self.chat.tag_configure("criticind", background=CRITIC, foreground=WHITE,
+                                lmargin1=8, lmargin2=176, rmargin=140)   # текст правее лица
         self.chat.tag_configure("sys", background=SYS, foreground=MUTED,
                                 lmargin1=8, lmargin2=8, rmargin=140)
         self.chat.tag_configure("who", foreground=ACCENT, font=("Sans", 10, "bold"))
@@ -474,16 +478,16 @@ class App(tk.Tk):
                     e, o, s = cfg[0], cfg[1], cfg[2]
                     orn = cfg[3] if len(cfg) > 3 else None
                     ov = cfg[4] if len(cfg) > 4 else None
-                    im = Image.new("RGB", (76, 84), FACE_BG)
-                    mod.draw(_Pil(ImageDraw.Draw(im)), e, o, s, cx=38, cy=46,
-                             scale=0.17, ornament=orn, overrides=ov)
+                    im = Image.new("RGB", (152, 168), FACE_BG)
+                    mod.draw(_Pil(ImageDraw.Draw(im)), e, o, s, cx=76, cy=92,
+                             scale=0.34, ornament=orn, overrides=ov)
                     out[name] = (im, ImageTk.PhotoImage(im))
             else:
                 rects = sh.get("rects") or {}
                 field = sheets_mod.field_rect(sh.get("meta"))
                 for name, path in sh["images"].items():
                     im = sheets_mod.display_image(path, rects.get(name) or field,
-                                                  (76, 84))
+                                                  (152, 168))
                     out[name] = (im, ImageTk.PhotoImage(im))
             return out
         except Exception:
@@ -512,11 +516,12 @@ class App(tk.Tk):
         t = self._thumb.get(mood) or self._thumb.get("скептична") or self._thumb.get("обижена")
         return t[1] if t else None
 
-    def _put_face(self, mood):
+    def _put_face(self, mood, inline=False):
         img = self._thumb_for(mood)
         if img:
             self.chat.configure(state="normal")
-            self.chat.image_create("end", image=img, padx=8, pady=4)
+            self.chat.image_create("end", image=img, padx=6, pady=4,
+                                   align="top", **({"tags": "criticimg"} if inline else {}))
         self.bind("<Configure>", self._on_root_resize)
 
     def _on_root_resize(self, e):
@@ -902,7 +907,7 @@ class App(tk.Tk):
     def _append(self, tag, who, text):
         self.chat.configure(state="normal")
         if who:
-            self.chat.insert("end", who + "\n", "who")
+            self.chat.insert("end", who + " ", "who")      # в строку (текст справа от лица)
         self.chat.insert("end", text.strip() + "\n\n", tag)
         self.chat.see("end")
 
@@ -1020,7 +1025,8 @@ class App(tk.Tk):
         except Exception:
             pass
         self.chat.see("end")
-    def _critic(self, t): self._append("critic", "Критик", t)
+    def _critic(self, t, indent=False):
+        self._append("criticind" if indent else "critic", "Критик", t)
     def _sys(self, t): self._append("sys", "•", t)
 
     # -------------------------------------------------------------- действия
@@ -1500,7 +1506,7 @@ class App(tk.Tk):
 
     def _done_chat(self, res):
         emo = res.get("emotion", "внимательна")
-        self._put_face(emo)
+        self._put_face(emo, inline=True)
         self._set_face_emotion(emo, res.get("intensity", 2))
         if emo == "озорство":                       # шутка/безумная идея — держим 1 с
             job = getattr(self, "_mischief_job", None)
@@ -1511,7 +1517,7 @@ class App(tk.Tk):
         txt = res.get("reply", "")
         if res.get("ids"):
             txt += f"\n\n[концепции: {', '.join(res['ids'])}]"
-        self._critic(txt)
+        self._critic(txt, indent=True)
         self._chat_log.append("Критик: " + (txt or "")[:300])
         self._chat_log = self._chat_log[-100:]
         if res.get("suggest"):
@@ -1538,7 +1544,7 @@ class App(tk.Tk):
             self._sys("LLM ВЫКЛЮЧЕН — показан только локальный анализ. "
                       "Снимите галочку «Только локально» слева, "
                       "чтобы получить отзыв критика.")
-            self._put_face("скептична")
+            self._put_face("скептична", inline=True)
             self._critic("(локальный анализ)\n" + ("\n".join(lines) or "заметных дефектов не найдено"))
             self.set_face(0.55, 0.4, 0.5)
         self._finish()
@@ -1559,13 +1565,13 @@ class App(tk.Tk):
         frac = pr / (pr + cr) if (pr + cr) else 0.5   # каких частей больше — та и раньше
         be, bo, bs = self.t_ent.get(), self.t_off.get(), self.t_sas.get()
 
-        # картинка эмоции слева от текста (итоговое настроение сообщения)
-        self._put_face(self._mood(clamp(be + 0.15 * pr), clamp(bo + 0.15 * cr), bs))
-        self._insert("Критик\n", "who")
+        # лицо СЛЕВА от текста (в строку), затем подпись и сам отзыв
+        self._put_face(self._mood(clamp(be + 0.15 * pr), clamp(bo + 0.15 * cr), bs), inline=True)
+        self._insert("Критик ", "who")
 
         def step(i):
             if i >= n:
-                self._insert("\n", "critic")
+                self._insert("\n", "criticind")
                 if vote:
                     self._sys(f"прогонов судьи: {vote.get('runs', '?')}"
                               + ("  ⚠ достигнут максимум" if vote.get("maxed") else ""))
@@ -1575,7 +1581,7 @@ class App(tk.Tk):
                 self._face_from_script(script, None)
                 self._finish()
                 return
-            self._insert(sents[i] + " ", "critic")
+            self._insert(sents[i] + " ", "criticind")
             t = (i + 1) / n
             if t <= frac:                      # фаза похвалы — энтузиазм растёт
                 k = t / frac if frac else 1.0
