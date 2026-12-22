@@ -1026,7 +1026,7 @@ class App(tk.Tk):
             pass
         self.chat.see("end")
     def _critic(self, t, indent=False):
-        self._append("criticind" if indent else "critic", "Критик", t)
+        self._append("criticind" if indent else "critic", None, t)
     def _sys(self, t): self._append("sys", "•", t)
 
     # -------------------------------------------------------------- действия
@@ -1567,7 +1567,6 @@ class App(tk.Tk):
 
         # лицо СЛЕВА от текста (в строку), затем подпись и сам отзыв
         self._put_face(self._mood(clamp(be + 0.15 * pr), clamp(bo + 0.15 * cr), bs), inline=True)
-        self._insert("Критик ", "who")
 
         def step(i):
             if i >= n:
