@@ -110,11 +110,18 @@ class TestVoiceNorms(unittest.TestCase):
     def test_norms_scale_with_thoughts(self):
         n = voice._norms(9)
         self.assertEqual(n["thoughts"], 9)
-        self.assertEqual(n["jokes"], 3)          # 9 / 3.5
+        self.assertEqual(n["jokes"], 2)          # 9 / 5
         self.assertEqual(n["reactions"], 6)      # 9 / 1.5
         self.assertGreaterEqual(n["jokes"], n["jokes_min"])
         self.assertLessEqual(n["jokes"], n["jokes_max"])
-        self.assertLessEqual(n["metaphors"], n["jokes"])   # метафор вдвое реже шуток
+        self.assertLessEqual(n["metaphors"], n["jokes"])   # метафор ещё реже шуток
+
+    def test_style_flags_tag_per_sentence(self):
+        # метка эмоции на каждое предложение — блоки должны быть 2–5 предложений
+        text = ("[восторг] Раз! [скептична] Два. [придирчива] Три. [задумчива] Четыре. "
+                "[озорство] Пять.")
+        probs = voice.style_problems(text, voice._norms(9))
+        self.assertTrue(any("блок" in p for p in probs))
 
     def test_script_text_caps_and_counts(self):
         sc = {"praise_significant": [{"facet": "a", "axis": "b", "value": "c", "evidence": ""}] * 9}
