@@ -92,6 +92,7 @@ NP_PER_MIN = 3                # максимум «рожиц» в минуту
 POSITIVES = ["восторг", "умилена", "внимательна"]
 NEGATIVES = ["скептична", "придирчива", "обижена", "задумчива", "озорство"]
 MISCHIEF_MAX = 1.0             # с: «озорство» — не дольше 1 секунды
+SEL_DARKEN = 0.62              # выделение: во сколько раз темнее фон сообщения
 TYPING_MOODS = ["умилена", "внимательна", "скептична", "озорство"]  # разрешены при наборе текста
 TYPING_CALM = ["умилена", "внимательна"]        # «спокойные» при наборе
 TYPING_OUTBURST = ["скептична", "озорство"]     # «рожицы» при наборе
@@ -251,9 +252,12 @@ class App(tk.Tk):
         self.chat.bind("<Control-C>", self._chat_copy)
         self.chat.bind("<Control-a>", self._chat_select_all)
         self.chat.bind("<Control-A>", self._chat_select_all)
-        # выделение: заметный фон (иначе на цветных «плашках» сообщений его не видно)
+        # выделение: свой модификатор — фон выделенного становится ТЕМНЕЕ фона сообщения
         self.chat.tag_configure("sel", background="#3f6f9f", foreground="#ffffff")
         self.chat.tag_raise("sel")
+        for seq in ("<ButtonRelease-1>", "<B1-Motion>", "<Double-Button-1>", "<Triple-Button-1>",
+                    "<Button-1>", "<KeyRelease>", "<Shift-KeyRelease>"):
+            self.chat.bind(seq, self._paint_selection, add="+")
         cscroll.pack(side="right", fill="y")
         self.chat.pack(side="left", fill="both", expand=True)
         self.chat.tag_configure("user", background=USER, foreground=WHITE,
@@ -913,6 +917,39 @@ class App(tk.Tk):
             return None
         return "break"                                            # остальное — правку блокируем
 
+    @staticmethod
+    def _darken(color, k=SEL_DARKEN):
+        """Затемнить цвет на долю k (для фона выделения)."""
+        try:
+            h = color.lstrip("#")
+            r, g, b = (int(h[i:i + 2], 16) for i in (0, 2, 4))
+            return "#%02x%02x%02x" % (max(0, int(r * k)), max(0, int(g * k)), max(0, int(b * k)))
+        except Exception:
+            return "#2b3a55"
+
+    def _paint_selection(self, _ev=None):
+        """Подсветить выделение: фон темнее фона «плашки» (user/critic/sys)."""
+        try:
+            self.chat.tag_remove("selx", "1.0", "end")
+        except Exception:
+            pass
+        try:
+            a, b = self.chat.index("sel.first"), self.chat.index("sel.last")
+        except Exception:
+            return
+        base = CHAT
+        names = self.chat.tag_names(a)
+        for t, col in (("user", USER), ("critic", CRITIC), ("sys", SYS)):
+            if t in names:
+                base = col
+                break
+        try:
+            self.chat.tag_configure("selx", background=self._darken(base), foreground=WHITE)
+            self.chat.tag_add("selx", a, b)
+            self.chat.tag_raise("selx")
+        except Exception:
+            pass
+
     def _chat_copy(self, _ev=None):
         try:
             sel = self.chat.get("sel.first", "sel.last")
@@ -924,6 +961,7 @@ class App(tk.Tk):
 
     def _chat_select_all(self, _ev=None):
         self.chat.tag_add("sel", "1.0", "end-1c")
+        self._paint_selection()
         return "break"
 
     def _chat_menu(self, e):
