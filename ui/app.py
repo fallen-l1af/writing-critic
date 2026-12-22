@@ -275,6 +275,8 @@ class App(tk.Tk):
         cscroll.pack(side="right", fill="y")
         self.chat.pack(side="left", fill="both", expand=True)
         self.chat.bind("<Configure>", lambda e: self._gutter_redraw(), add="+")
+        for seq in ("<MouseWheel>", "<Button-4>", "<Button-5>"):   # колесо/тачпад — переставить поля
+            self.chat.bind(seq, lambda e: self.after_idle(self._gutter_redraw), add="+")
         self.chat.tag_configure("user", background=USER, foreground=WHITE,
                                 lmargin1=140, lmargin2=140, rmargin=8, justify="right")
         self.chat.tag_configure("critic", background=CRITIC, foreground=WHITE,
@@ -1617,22 +1619,32 @@ class App(tk.Tk):
             return 18
 
     def _gutter_redraw(self):
-        """Переставить «поля картинок» вслед за прокруткой текста (только у сообщений персонажа)."""
-        try:
-            if not self._gut:
-                return
-            top = self._ypixels("1.0", self.chat.index("@0,0"))
-            vis_h = max(1, self.chat.winfo_height())
-            for idx, img, cv in self._gut:
-                y = self._ypixels("1.0", idx) - top
-                ch = img.height() + 8
-                if y + ch < 0 or y > vis_h:   # вне видимой области — спрятать
-                    cv.place_forget()
-                    continue
+        """Переставить «поля картинок» вслед за прокруткой текста (только у сообщений персонажа).
+
+        Позицию строки берём у самого виджета: `Text.dlineinfo(idx)` уже учитывает и прокрутку,
+        и переносы строк, поэтому не нужно вычитать «верх» вручную (D-176).
+        """
+        if not self._gut:
+            return
+        vis_h = max(1, self.chat.winfo_height())
+        for idx, img, cv in self._gut:
+            try:
+                info = self.chat.dlineinfo(idx)     # (x, y, w, h, baseline) или None
+            except Exception:
+                info = None
+            if not info:                            # строка не показана (выше/ниже окна)
+                cv.place_forget()
+                continue
+            y = info[1]
+            ch = img.height() + 8
+            if y + ch < 0 or y > vis_h:             # вне видимой области — спрятать
+                cv.place_forget()
+                continue
+            try:
                 cv.place(x=0, y=y, width=GUTTER_W, height=ch)
                 cv.lift()
-        except Exception:
-            pass
+            except Exception:
+                pass
 
     def _flush_face(self):
         """Поле с лицом у сообщения персонажа; если текст короче картинки — добить пустыми строками."""
