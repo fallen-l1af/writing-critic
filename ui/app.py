@@ -59,6 +59,7 @@ FACET_RU = {
 }
 
 GUTTER_W = 156          # ширина поля картинок (лицо 152 + 4)
+_REF_RE = re.compile(r"§\s*([A-Z]{2,4}-[0-9]{3})")   # ссылка на концепцию в методичке
 
 MODELS = ["google/gemini-3.1-pro-preview", "openai/gpt-5.5",
           "moonshot/kimi-k3.1-pro", "deepseek/deepseek-v4-pro-0813",
@@ -925,7 +926,9 @@ class App(tk.Tk):
         self.chat.configure(state="normal")
         if who:
             self.chat.insert("end", who + " ", "who")      # в строку (текст справа от лица)
+        i0 = self.chat.index("end-1c")
         self.chat.insert("end", text.strip() + "\n\n", tag)
+        self._tag_refs(i0, "end-1c")
         self.chat.see("end")
         self._gutter_redraw()
 
@@ -1269,15 +1272,25 @@ class App(tk.Tk):
         tk.Button(row, text="Закрыть", command=w.destroy, bg="#2a2f40", fg=WHITE,
                   relief="flat", padx=10, pady=4).pack(side="right")
 
-    def open_guide(self):
-        """Показать методичку (docs/WRITING_GUIDE.md) во встроенном окне."""
+    def open_guide(self, anchor=None):
+        """Показать методичку (docs/WRITING_GUIDE.md). `anchor` — ID концепции (напр. STR-001):
+        окно откроется на нужном месте и подсветит его."""
         path = os.path.join(ROOT, "docs", "WRITING_GUIDE.md")
         try:
             txt = open(path, encoding="utf-8").read()
         except Exception as e:
             self._sys(f"Не удалось открыть методичку: {e}")
             return
+        # переиспользуем уже открытое окно методички
+        gw = getattr(self, "_guide_win", None)
+        if gw is not None:
+            try:
+                if gw.winfo_exists():
+                    gw.destroy()
+            except Exception:
+                pass
         w = tk.Toplevel(self)
+        self._guide_win = w
         w.title("Методичка: как писать, чтобы работало")
         w.geometry("820x760")
         w.configure(bg=PANEL)
@@ -1299,6 +1312,17 @@ class App(tk.Tk):
         self._render_md(t, self._reflow(txt))
         self._guide_text = t
         self._apply_guide_font()
+        t.tag_configure("hit", background="#3a3050")
+        if anchor:
+            try:
+                idx = t.search(f"[{anchor}]", "1.0", stopindex="end")
+                if idx:
+                    end = t.index(f"{idx} lineend")
+                    t.tag_add("hit", idx, end)
+                    t.see(idx)
+                    t.see(f"{idx} +8 lines")
+            except Exception:
+                pass
         t.configure(state="disabled")
 
     # ---- размеры (независимо): интерфейс+переписка / текст методички
@@ -1740,9 +1764,31 @@ class App(tk.Tk):
             self.set_face(0.55, 0.4, 0.5)
         self._finish()
 
+    def _tag_refs(self, start, end):
+        """Сделать ссылки вида «§STR-001» кликабельными (открывают методичку на этом месте)."""
+        try:
+            chunk = self.chat.get(start, end)
+        except Exception:
+            return
+        for m in _REF_RE.finditer(chunk):
+            cid = m.group(1)
+            try:
+                i0 = self.chat.index(f"{start}+{m.start()}c")
+                i1 = self.chat.index(f"{start}+{m.end()}c")
+            except Exception:
+                continue
+            tag = "ref_" + cid
+            self.chat.tag_add(tag, i0, i1)
+            self.chat.tag_configure(tag, foreground=ACCENT, underline=True)
+            self.chat.tag_bind(tag, "<Button-1>", lambda _e, c=cid: self.open_guide(c))
+            self.chat.tag_bind(tag, "<Enter>", lambda _e: self.chat.configure(cursor="hand2"))
+            self.chat.tag_bind(tag, "<Leave>", lambda _e: self.chat.configure(cursor=""))
+
     def _insert(self, text, tag):
         self.chat.configure(state="normal")
+        i0 = self.chat.index("end-1c")
         self.chat.insert("end", text, tag)
+        self._tag_refs(i0, "end-1c")
         self.chat.see("end")
         self._gutter_redraw()
 

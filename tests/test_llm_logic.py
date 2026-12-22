@@ -109,6 +109,20 @@ class TestVoiceNorms(unittest.TestCase):
         self.assertTrue(any("шуток" in p for p in probs))
 
 
+class TestGuideRefs(unittest.TestCase):
+    def test_ref_regex(self):
+        import re
+        R = re.compile(r"§\s*([A-Z]{2,4}-[0-9]{3})")
+        self.assertEqual(R.findall("По §STR-001 и § TEN-004"), ["STR-001", "TEN-004"])
+
+    def test_anchors_exist_in_guide(self):
+        import re
+        from pathlib import Path
+        g = (Path(__file__).resolve().parent.parent / "docs" / "WRITING_GUIDE.md").read_text(encoding="utf-8")
+        for cid in ("STR-001", "TEN-001", "PRS-001", "END-003"):
+            self.assertIn(f"[{cid}]", g)
+
+
 class TestFewShotLimit(unittest.TestCase):
     def test_auto_rule(self):
         from critic.pipeline import few_shot_limit
