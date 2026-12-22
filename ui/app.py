@@ -209,7 +209,7 @@ class App(tk.Tk):
         bar = tk.Frame(inp, bg=CHAT)
         bar.pack(fill="x", pady=(6, 0))
         self._caption = tk.Label(bar, bg=CHAT, fg=ACCENT, justify="right")
-        self._reg(tk.Button(bar, text="Открыть файл…", command=self.open_file, bg="#2a2f40",
+        self._reg(tk.Button(bar, text="Выгрузить рассказ из файла", command=self.open_file, bg="#2a2f40",
                   fg=WHITE, relief="flat", padx=10, pady=4), 10).pack(side="left")
         self._reg(tk.Button(bar, text="Методичка", command=self.open_guide, bg="#2a2f40",
                   fg=WHITE, relief="flat", padx=10, pady=4), 10).pack(side="left")
