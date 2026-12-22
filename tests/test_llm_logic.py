@@ -8,7 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from critic import consensus, verdict  # noqa: E402
+from critic import consensus, judge, pipeline, verdict  # noqa: E402
 from critic.knowledge import load_labels, load_rubric  # noqa: E402
 from critic.provider import Provider, ProviderError  # noqa: E402
 
@@ -48,6 +48,43 @@ class TestVerdict(unittest.TestCase):
         self.assertIn("hook", crit)          # weak → bad
         self.assertNotIn("theme", praise | crit)   # unclear — нейтрально
         self.assertIn("repetition", crit)    # локальный повтор → мелкая критика
+
+
+class TestJudgeParsing(unittest.TestCase):
+    def test_unescaped_quotes_inside_evidence(self):
+        bad = ('{"labels":[{"facet":"narration","axis":"tense","value":"past",'
+               '"confidence":"high","evidence":"опустился", "приходил", "вылетали"}]}')
+        data = judge.parse_json(bad)
+        self.assertEqual(len(data["labels"]), 1)
+        self.assertIn("опустился", data["labels"][0]["evidence"])
+
+    def test_valid_json_untouched(self):
+        ok = ('{"labels":[{"facet":"a","axis":"b","value":"c",'
+              '"evidence":"одна цитата"}]}')
+        self.assertEqual(judge.parse_json(ok)["labels"][0]["evidence"], "одна цитата")
+
+
+class TestPipelineFacets(unittest.TestCase):
+    def test_facets_intersect_with_label_facets(self):
+        # регрессия: пересечение с ключами словаря labels (а не с labels["facets"]) давало 0 осей
+        labels = load_labels()
+        sel = {"prose": ["PRS-001"], "ending": ["END-001"]}
+        self.assertEqual(sorted(set(sel) & set(labels["facets"])), ["ending", "prose"])
+        self.assertEqual(sorted(set(sel) & set(labels)), [])   # старый баг
+
+
+class TestConsensusClose(unittest.TestCase):
+    def test_unclear_axes_ignored(self):
+        a = {("f", "a"): "v", ("f", "b"): "w"}
+        b = {("f", "a"): "v", ("f", "b"): "unclear"}
+        it = iter([a, b])
+        items, meta = consensus.run_adaptive(
+            None, None, None, None, "t", min_runs=2, max_runs=5,
+            judge_fn=lambda: [{"facet": k[0], "axis": k[1], "value": v,
+                               "confidence": "high", "evidence": ""}
+                              for k, v in next(it).items()],
+            similarity=0.9)
+        self.assertEqual(meta["runs"], 2)
 
 
 class TestFewShotLimit(unittest.TestCase):

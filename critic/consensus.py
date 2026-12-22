@@ -36,11 +36,17 @@ def run_adaptive(provider, model, labels, facets, text,
         return {_key(i): i["value"] for i in items}
 
     def close(a, b):
+        """Похожи ли два прогона. Оси, где хотя бы один ответ «unclear» (неопределённо),
+        не считаем расхождением; сравниваем только содержательные ярлыки."""
         if not a or not b:
             return False
         keys = set(a) | set(b)
-        same = sum(1 for k in keys if a.get(k) == b.get(k))
-        return (same / len(keys)) >= similarity
+        solid = [k for k in keys if a.get(k) not in (None, "unclear")
+                 and b.get(k) not in (None, "unclear")]
+        if not solid:
+            return False
+        same = sum(1 for k in solid if a.get(k) == b.get(k))
+        return (same / len(solid)) >= similarity
 
     runs = []
     n0 = max(1, min(int(parallel_first or 1), int(max_runs)))

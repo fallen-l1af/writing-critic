@@ -78,7 +78,7 @@ def review(text, cfg=None, use_llm=True, temperature=0.0, judge_fn=None, tone=No
             if g:
                 ctx["form"]["genre"] = g
                 ctx["selected"] = select(ctx["concepts"], ctx["form"])
-                ctx["facets"] = sorted(set(ctx["selected"]) & set(ctx["labels"]))
+                ctx["facets"] = sorted(set(ctx["selected"]) & set(ctx["labels"]["facets"]))
                 out["form"] = ctx["form"]
                 out["selected"] = ctx["selected"]
         except Exception:

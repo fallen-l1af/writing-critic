@@ -29,6 +29,47 @@ def menu_text(labels, facets):
     return "\n".join(out)
 
 
+def _repair_json(s):
+    """Починить частый дефект ответа судьи: неэкранированные кавычки внутри строк
+    (например, "evidence": "опустился", "приходил", "вылетали")."""
+    out, in_str, esc, n = [], False, False, len(s)
+    for i, ch in enumerate(s):
+        if in_str:
+            if esc:
+                out.append(ch); esc = False
+            elif ch == "\\":
+                out.append(ch); esc = True
+            elif ch == '"':
+                j = i + 1
+                while j < n and s[j] in " \t\r\n":
+                    j += 1
+                nxt = s[j] if j < n else ""
+                legit = nxt in "}:]" or nxt == ""   # перед ":" — это ключ
+                if nxt == ",":                       # это может быть «конец значения» или «внутри строки»
+                    k = j + 1
+                    while k < n and s[k] in " \t\r\n":
+                        k += 1
+                    if k < n and s[k] == '"':        # дальше идёт токен: ключ или следующее значение
+                        e = k + 1
+                        while e < n and s[e] != '"':
+                            e += 2 if s[e] == "\\" else 1
+                        m = e + 1
+                        while m < n and s[m] in " \t\r\n":
+                            m += 1
+                        legit = (m < n and s[m] == ":")   # ключ → значит кавычка была закрывающей
+                if legit:
+                    out.append(ch); in_str = False
+                else:
+                    out.append('\\"')              # кавычка ВНУТРИ строки — экранируем
+            else:
+                out.append(ch)
+        else:
+            if ch == '"':
+                in_str = True
+            out.append(ch)
+    return "".join(out)
+
+
 def parse_json(s):
     s = s.strip()
     if s.startswith("```"):
@@ -40,7 +81,11 @@ def parse_json(s):
         m = re.search(r"\{.*\}|\[.*\]", s, re.S)
         if not m:
             raise ValueError("в ответе судьи нет JSON")
-        data = json.loads(m.group(0))
+        raw = m.group(0)
+        try:
+            data = json.loads(raw)
+        except Exception:
+            data = json.loads(_repair_json(raw))     # чиним «кавычки внутри строк»
     # модель иногда возвращает МАССИВ ярлыков вместо объекта
     if isinstance(data, list):
         data = {"labels": data}
@@ -92,6 +137,8 @@ def judge_once(provider, model, labels, facets, text, temperature=0.0, norm_text
         f, a = it.get("facet"), it.get("axis")
         v = it.get("value")
         ev = (it.get("evidence") or "").strip()
+        if '", "' in ev:                         # «опустился", "приходил» → «опустился, приходил»
+            ev = ev.replace('", "', ", ").strip('"')
         conf = it.get("confidence", "low")
         if not _in_menu(labels, f, a, v):
             v, conf = "unclear", "low"
