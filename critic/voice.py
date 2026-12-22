@@ -49,7 +49,7 @@ def _script_text(script):
 
 
 def compose(provider, model, script, tone=None, soft_target=(4, 8), temperature=0.7,
-            guide="", motifs=None):
+            guide="", motifs=None, timeout=None):
     tone = tone or {}
     t = (f"тон: энтузиазм={tone.get('enthusiasm', 0.6)}, "
          f"обидчивость={tone.get('offense', 0.5)}, язвительность={tone.get('sass', 0.5)}; "
@@ -69,4 +69,4 @@ def compose(provider, model, script, tone=None, soft_target=(4, 8), temperature=
     system = SYSTEM + "\n\n---\nПРАВИЛА ПЕРСОНАЖА:\n" + _persona()
     return provider.chat(model, [{"role": "system", "content": system},
                                  {"role": "user", "content": user}],
-                         temperature=temperature).strip()
+                         temperature=temperature, timeout=timeout).strip()

@@ -24,7 +24,8 @@ class Provider:
         self.timeout = max(10, int(timeout))
         self.retries = max(0, int(retries))
 
-    def chat(self, model, messages, temperature=0.0, json_mode=False, max_tokens=None):
+    def chat(self, model, messages, temperature=0.0, json_mode=False, max_tokens=None,
+             timeout=None):
         if not model:
             raise ProviderError("Не задан id модели в config.toml [models]")
         body = {"model": model, "messages": messages, "temperature": temperature}
@@ -36,10 +37,11 @@ class Provider:
             self.url, data=json.dumps(body).encode("utf-8"),
             headers={"Authorization": "Bearer " + self.key,
                      "Content-Type": "application/json"})
+        tmo = int(timeout) if timeout else self.timeout
         last = None
         for attempt in range(self.retries + 1):
             try:
-                with urllib.request.urlopen(req, timeout=self.timeout) as r:
+                with urllib.request.urlopen(req, timeout=tmo) as r:
                     data = json.load(r)
                 break
             except urllib.error.HTTPError as e:

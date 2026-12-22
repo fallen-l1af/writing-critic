@@ -11,6 +11,18 @@ from .selector import select
 from .advisor import guide_for_findings
 
 
+def _fallback_review(script, err=None):
+    """Если голос не ответил (таймаут/сбой) — отдаём краткую текстовую сводку разбора."""
+    out = []
+    for key, sign in (("praise_significant", "＋"), ("praise_minor", "＋"),
+                      ("critique_significant", "−"), ("critique_minor", "−")):
+        for e in (script.get(key) or [])[:4]:
+            ev = f" («{e['evidence']}»)" if e.get("evidence") else ""
+            out.append(f"{sign} {e.get('facet')}.{e.get('axis')} = {e.get('value')}{ev}")
+    head = "Голос критика не ответил (таймаут) — вот краткая сводка разбора:"
+    return head + ("\n" + "\n".join(out) if out else "")
+
+
 def few_shot_limit(params, facets_n):
     """Сколько иллюстраций класть в промпт судьи.
 
@@ -98,8 +110,12 @@ def review(text, cfg=None, use_llm=True, temperature=0.0, judge_fn=None, tone=No
         vm = pc["models"].get("voice") or jm
     if progress:
         progress("пишу отзыв")
-    text_out = voice.compose(p, vm, script, tone=tone or pc.get("persona"),
-                             soft_target=tuple(pc.get("output", {}).get("soft_target_sentences", [4, 8])),
-                             guide=guide, motifs=motifs)
+    try:
+        text_out = voice.compose(p, vm, script, tone=tone or pc.get("persona"),
+                                 soft_target=tuple(pc.get("output", {}).get("soft_target_sentences", [4, 8])),
+                                 guide=guide, motifs=motifs,
+                                 timeout=params.get("voice_timeout", 90))
+    except Exception as e:                       # голос не ответил — краткая сводка разбора
+        text_out = _fallback_review(script, e)
     out.update({"consensus": items, "vote": meta, "script": script, "review": text_out})
     return out
