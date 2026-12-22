@@ -140,6 +140,8 @@ class App(tk.Tk):
         self._hint_shown = False                 # плашка «Похоже на рассказ» уже показана
         self._analysis_brief = ""                 # конспект последнего разбора (для чата)
         self._chat_log = []                      # недавний диалог для контекста
+        self._collapsed = {}                     # свёрнутые длинные сообщения пользователя
+        self._msg_seq = 0
         self._ui_size = 12                      # размер интерфейса и переписки (независимо)
         self._guide_size = 12                   # размер текста методички (независимо)
         self._ui_widgets = []                   # (widget, base, bold, family, italic)
@@ -863,7 +865,52 @@ class App(tk.Tk):
         self.chat.configure(state="disabled")
         self.chat.see("end")
 
-    def _user(self, t): self._append("user", "Я", t)
+    def _user(self, t):
+        """Сообщение пользователя: длинный текст показываем СВЁРНУТЫМ, с кнопкой снизу-справа."""
+        LIMIT = 500
+        t = (t or "").strip()
+        self.chat.configure(state="normal")
+        self.chat.insert("end", "Я\n", "who")
+        if len(t) <= LIMIT and t.count("\n") < 10:   # короткое и без «полотна» строк
+            self.chat.insert("end", t + "\n\n", "user")
+            self.chat.configure(state="disabled")
+            self.chat.see("end")
+            return
+        tag = f"um{self._msg_seq}"; self._msg_seq += 1
+        short = t[:LIMIT].rstrip() + " …"
+        self.chat.insert("end", short, ("user", tag))
+        self._msg_toggle(tag, t, short)
+        self.chat.configure(state="disabled")
+        self.chat.see("end")
+
+    def _msg_toggle(self, tag, full, short):
+        """Кнопка «Развернуть/Свернуть» снизу-справа от сообщения."""
+        fr = tk.Frame(self.chat, bg=USER)
+        btn = self._reg(tk.Button(fr, text="Развернуть ▾", command=lambda: self._toggle_msg(tag),
+                                  bg="#2a2f40", fg=WHITE, relief="flat", padx=8, pady=1), 10)
+        btn.pack()
+        self.chat.insert("end", "\n", "user")          # строка кнопки — тоже «правая»
+        self.chat.window_create("end", window=fr)
+        self.chat.insert("end", "\n\n")
+        self._collapsed[tag] = {"full": full, "short": short, "btn": btn, "expanded": False}
+
+    def _toggle_msg(self, tag):
+        st = self._collapsed.get(tag)
+        if not st:
+            return
+        self.chat.configure(state="normal")
+        rng = self.chat.tag_ranges(tag)
+        pos = rng[0] if rng else "end"
+        if rng:
+            self.chat.delete(rng[0], rng[1])
+        st["expanded"] = not st["expanded"]
+        self.chat.insert(pos, st["full"] if st["expanded"] else st["short"], ("user", tag))
+        try:
+            st["btn"].configure(text="Свернуть ▴" if st["expanded"] else "Развернуть ▾")
+        except Exception:
+            pass
+        self.chat.configure(state="disabled")
+        self.chat.see("end")
     def _critic(self, t): self._append("critic", "Критик", t)
     def _sys(self, t): self._append("sys", "•", t)
 
@@ -894,6 +941,7 @@ class App(tk.Tk):
         self._chat_log = []
         self._analysis_brief = ""
         self._hint_shown = False
+        self._collapsed = {}
         self._sys("Новый чат. Вставьте текст: «Спросить» — поговорить, "
                   "«Разобрать рассказ» — полный разбор.")
 
@@ -1102,7 +1150,7 @@ class App(tk.Tk):
             self._sys("Пустой текст — вставьте реплику или откройте файл.")
             return
         self.input.delete("1.0", "end")
-        self._user(text if len(text) < 400 else text[:400] + " …")
+        self._user(text)
         self._chat_log.append("Пользователь: " + text[:300])
         self._chat_log = self._chat_log[-100:]
         self._begin()
@@ -1118,7 +1166,7 @@ class App(tk.Tk):
             self._sys("Пустой текст — вставьте рассказ или откройте файл.")
             return
         self.input.delete("1.0", "end")
-        self._user(text if len(text) < 400 else text[:400] + " …")
+        self._user(text)
         self._begin()
         llm = ("только локальный анализ" if self.local_only.get()
                else f"судья={self.m_judge.get()}  голос={self.m_voice.get()}")
