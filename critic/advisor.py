@@ -170,7 +170,7 @@ def chat(provider, model, concepts, query, persona_text="", limit=5, temperature
     system = SYSTEM + ("\n\n---\nПРАВИЛА ПЕРСОНАЖА:\n" + persona_text if persona_text else "")
     if motifs:
         from .motifs import prompt_block
-        b = prompt_block(motifs)
+        b = prompt_block(motifs, min_uses=1, max_uses=2, where="ответ")
         if b:
             system += "\n\n---\n" + b
     pre = ""

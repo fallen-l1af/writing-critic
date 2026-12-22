@@ -58,6 +58,8 @@ FACET_RU = {
     "branching": "Развилки",
 }
 
+GUTTER_W = 168          # ширина поля для картинок (лицо 152 + запас)
+
 MODELS = ["google/gemini-3.1-pro-preview", "openai/gpt-5.5",
           "moonshot/kimi-k3.1-pro", "deepseek/deepseek-v4-pro-0813",
           "google/gemini-3.1-flash-lite", "deepseek/deepseek-v4.1-flash"]
@@ -239,11 +241,18 @@ class App(tk.Tk):
         # полотно чата — со СКРОЛЛОМ (занимает всё оставшееся место над вводом)
         chatwrap = tk.Frame(right, bg=CHAT)
         chatwrap.pack(side="top", fill="both", expand=True)
+        # ОТДЕЛЬНОЕ поле для картинок (лицо) — слева от текста
+        self.face_gutter = tk.Canvas(chatwrap, width=GUTTER_W, bg=CHAT, highlightthickness=0)
+        self.face_gutter.pack(side="left", fill="y")
+        self._gut = []                       # [(индекс в тексте, PIL-картинка)]
+        self._pending_face = None
+        self._pending_index = None
         self.chat = self._reg(tk.Text(chatwrap, bg=CHAT, fg=WHITE, wrap="word", state="normal",
                                       relief="flat", padx=14, pady=8,
                                       spacing1=3, spacing3=6), 12)
-        cscroll = tk.Scrollbar(chatwrap, command=self.chat.yview)
-        self.chat.configure(yscrollcommand=cscroll.set)
+        cscroll = tk.Scrollbar(chatwrap, command=self._chat_yview)
+        self._cscroll = cscroll
+        self.chat.configure(yscrollcommand=self._chat_yscroll)
         # чат — «только для чтения», но с выделением и копированием
         self.chat.bind("<Key>", self._chat_key)
         self.chat.bind("<<Paste>>", lambda e: "break")
@@ -268,7 +277,7 @@ class App(tk.Tk):
         self.chat.tag_configure("critic", background=CRITIC, foreground=WHITE,
                                 lmargin1=8, lmargin2=8, rmargin=140)
         self.chat.tag_configure("criticind", background=CRITIC, foreground=WHITE,
-                                lmargin1=8, lmargin2=176, rmargin=140)   # текст правее лица
+                                lmargin1=8, lmargin2=8, rmargin=140)
         self.chat.tag_configure("sys", background=SYS, foreground=MUTED,
                                 lmargin1=8, lmargin2=8, rmargin=140)
         self.chat.tag_configure("who", foreground=ACCENT, font=("Sans", 10, "bold"))
@@ -518,7 +527,11 @@ class App(tk.Tk):
 
     def _put_face(self, mood, inline=False):
         img = self._thumb_for(mood)
-        if img:
+        if img and inline:
+            # лицо рисуется в отдельном поле слева; привязываем к началу абзаца
+            self._pending_face = img
+            self._pending_index = self.chat.index("end-1c")
+        elif img:
             self.chat.configure(state="normal")
             self.chat.image_create("end", image=img, padx=6, pady=4, align="top")
         self.bind("<Configure>", self._on_root_resize)
@@ -528,6 +541,7 @@ class App(tk.Tk):
             self.left.config(width=max(300, int(self.winfo_width() * 0.32)))
             self._draw_face()
             self._wrap_settings()
+            self._gutter_redraw()
 
     # -------------------------------------------------- настройки (перед запуском)
     def _build_settings(self, parent):
@@ -1027,6 +1041,7 @@ class App(tk.Tk):
         self.chat.see("end")
     def _critic(self, t, indent=False):
         self._append("criticind" if indent else "critic", None, t)
+        self._flush_face()
     def _sys(self, t): self._append("sys", "•", t)
 
     # -------------------------------------------------------------- действия
@@ -1054,6 +1069,10 @@ class App(tk.Tk):
         self._analysis_brief = ""
         self._hint_shown = False
         self._collapsed = {}
+        self._gut = []
+        self._pending_face = self._pending_index = None
+        try: self.face_gutter.delete("all")
+        except Exception: pass
         self._roll_motifs()
         self._sys("Чат очищен. Вставьте текст: «Поболтать» — поговорить, "
                   "«Разобрать рассказ» — полный разбор.")
@@ -1524,6 +1543,59 @@ class App(tk.Tk):
         except Exception:
             pass
 
+    # ---- поле картинок (гаттер) слева от текста
+    def _chat_yview(self, *args):
+        self.chat.yview(*args)
+        self._gutter_redraw()
+
+    def _chat_yscroll(self, lo, hi):
+        try:
+            self._cscroll.set(lo, hi)
+        except Exception:
+            pass
+        self._gutter_redraw()
+
+    def _line_h(self):
+        try:
+            import tkinter.font as tkfont
+            return max(10, tkfont.Font(font=self.chat.cget("font")).metrics("linespace"))
+        except Exception:
+            return 18
+
+    def _gutter_redraw(self):
+        """Нарисовать лица в «поле картинок» напротив начала соответствующих абзацев."""
+        try:
+            self.face_gutter.delete("all")
+            if not self._gut:
+                return
+            top = self.chat.count("1.0", self.chat.index("@0,0"), "ypixels")[0]
+            for idx, img in self._gut:
+                try:
+                    y = self.chat.count("1.0", idx, "ypixels")[0] - top
+                except Exception:
+                    continue
+                self.face_gutter.create_image(0, y, image=img, anchor="nw")
+        except Exception:
+            pass
+
+    def _flush_face(self):
+        """Поставить лицо в поле картинок; если текст короче картинки — добить пустыми строками."""
+        img, idx = self._pending_face, self._pending_index
+        self._pending_face = self._pending_index = None
+        if img is None or idx is None:
+            return
+        try:
+            h = self.chat.count(idx, "end-1c", "ypixels")[0]
+            need = img.height() + 10
+            if h < need:                      # текст короче картинки → следующий абзац ниже
+                pad = int((need - h) / self._line_h()) + 1
+                self.chat.configure(state="normal")
+                self.chat.insert("end", "\n" * pad, "critic")
+        except Exception:
+            pass
+        self._gut.append((idx, img))
+        self._gutter_redraw()
+
     def _pump_ui(self):
         """Выполнять колбэки из воркеров В ГЛАВНОМ потоке (Tkinter не потокобезопасен)."""
         try:
@@ -1661,6 +1733,7 @@ class App(tk.Tk):
                 if self.thematic.get() and script:
                     self._insert("Разбор по темам\n", "who")
                     self._insert(self._thematic_text(script), "sys")
+                self._flush_face()                 # лицо — в своё поле
                 self._face_from_script(script, None)
                 self._finish()
                 return
