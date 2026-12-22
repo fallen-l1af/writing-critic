@@ -88,7 +88,7 @@ _FACET_SECTIONS = {
 }
 
 
-def guide_for_findings(facets, limit=3, max_chars=4000):
+def guide_for_findings(facets, limit=2, max_chars=2500):
     """Текст разделов методички, релевантных перечисленным facet'ам (для голоса).
     Обрезается до max_chars, чтобы не раздувать промпт голосовой модели."""
     wanted = []

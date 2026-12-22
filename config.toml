@@ -22,9 +22,9 @@ base_url = "https://router.requesty.ai/v1"
 # id моделей requesty по ролям (проверены в списке /v1/models).
 # Судья — сильный ризонинг и литературная насмотренность; Голос — персонаж/юмор/формат.
 # Дешёвые альтернативы: судья "google/gemini-3.1-flash-lite" или "deepseek/deepseek-v4-pro-0813";
-# голос "moonshot/kimi-k3.1-pro" или "deepseek/deepseek-v4.1-flash".
+# голос "deepseek/deepseek-v4.1-flash" или "moonshot/kimi-k3.1-pro".
 judge   = "google/gemini-3.1-pro-preview"
-voice   = "openai/gpt-5.5"
+voice   = "google/gemini-3.1-flash-lite"   # лёгкая быстрая модель для отзыва (D-159)
 advisor = "google/gemini-3.1-pro-preview"
 # Лёгкая модель для дальнейшего обсуждения рассказа и советов (анализ рассказа — дорогими judge/voice).
 chat    = "deepseek/deepseek-v4.1-flash"
@@ -38,7 +38,7 @@ few_shot_limit = "auto"  # "auto" → 1.5 иллюстрации на актив
 few_shot_per_facet = 1.5 # сколько примеров на каждый оцениваемый facet (режим "auto")
 few_shot_min = 6         # нижняя граница (режим "auto")
 few_shot_max = 8         # верхняя граница (режим "auto"); меньше — судья быстрее (D-157)
-economy_voice = true     # true → голос критика в разборе лёгкой моделью (models.chat): быстрее
+economy_voice = false    # true → голос в разборе берётся из models.chat; иначе — models.voice
 genre_autodetect = true  # автоопределение жанра лёгкой моделью → включает фильтр по жанру (D-54)
 # Если доля текстов, где достигнут n_runs_max, превысит порог — предупреждение
 # «метод голосования не работает» (см. DECISIONS D-28).

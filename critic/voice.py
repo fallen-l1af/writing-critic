@@ -18,14 +18,19 @@ SYSTEM = (
 )
 
 
-def _persona():
+def _persona(limit=1800):
+    """Персона для промпта: без раздела «Образы…» (они передаются отдельно) и с ограничением длины."""
     for p in (PERSONA_FILE, PERSONA_FALLBACK):
         try:
             t = p.read_text(encoding="utf-8").strip()
-            if t:
-                return t
         except Exception:
-            pass
+            continue
+        if not t:
+            continue
+        cut = t.find("## Образы")
+        if cut > 0:
+            t = t[:cut].rstrip()
+        return t[:limit]
     return ""
 
 
