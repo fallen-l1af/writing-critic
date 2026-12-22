@@ -653,7 +653,9 @@ class App(tk.Tk):
 
     def _on_root_resize(self, e):
         if e.widget is self:
-            self.left.config(width=max(300, int(self.winfo_width() * 0.32)))
+            # левая панель: доля ширины, но в разумных пределах — иначе на широком окне
+            # (окно открывается «во весь экран») настройки раздуваются на пол-экрана (D-184)
+            self.left.config(width=max(300, min(420, int(self.winfo_width() * 0.32))))
             self._draw_face()
             self._wrap_settings()
             self._gutter_redraw()
@@ -1402,8 +1404,11 @@ class App(tk.Tk):
                 pass
         w = tk.Toplevel(self)
         self._guide_win = w
+        try: w.transient(self)          # диалог главного окна — не «отдельное окно» для WM
+        except Exception: pass
         w.title("Методичка: как писать, чтобы работало")
         w.geometry("820x760")
+        w.minsize(520, 420)
         w.configure(bg=PANEL)
         btns = tk.Frame(w, bg=PANEL)                 # нижняя панель: размер текста + закрыть
         btns.pack(side="bottom", fill="x", pady=6)
@@ -1435,6 +1440,11 @@ class App(tk.Tk):
             except Exception:
                 pass
         t.configure(state="disabled")
+        try:
+            w.lift()                    # показать поверх главного окна и забрать фокус
+            w.focus_force()
+        except Exception:
+            pass
 
     # ---- размеры (независимо): интерфейс+переписка / текст методички
     def _style(self, bold, italic):
