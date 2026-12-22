@@ -172,7 +172,7 @@ class App(tk.Tk):
         root.pack(fill="both", expand=True)
 
         # ---------------- левая колонка: лицо + настройки
-        left = tk.Frame(root, bg=PANEL, width=360)
+        left = tk.Frame(root, bg=PANEL, width=400)
         left.pack(side="left", fill="y")
         left.pack_propagate(False)
         self.left = left
@@ -655,7 +655,7 @@ class App(tk.Tk):
         if e.widget is self:
             # левая панель: доля ширины, но в разумных пределах — иначе на широком окне
             # (окно открывается «во весь экран») настройки раздуваются на пол-экрана (D-184)
-            self.left.config(width=max(300, min(380, int(self.winfo_width() * 0.32))))
+            self.left.config(width=max(320, min(440, int(self.winfo_width() * 0.32))))
             self._draw_face()
             self._wrap_settings()
             self._gutter_redraw()
