@@ -147,6 +147,9 @@ class App(tk.Tk):
         self._chat_log = []                      # недавний диалог для контекста
         self._collapsed = {}                     # свёрнутые длинные сообщения пользователя
         self._typing = False                     # в поле ввода есть непробельный текст
+        self._load_job = None                    # анимация «Разбираю рассказ…»
+        self._load_tag = None
+        self._load_dots = 0
         self._motifs = motifs_mod.pick()         # «образы»: 1 главный + 1 вспомогательный
         self._msg_seq = 0
         self._ui_size = 12                      # размер интерфейса и переписки (независимо)
@@ -805,7 +808,8 @@ class App(tk.Tk):
         if self._blink_job:
             try: self.after_cancel(self._blink_job)
             except Exception: pass
-        self._blink_job = self.after(random.randint(10000, 15000), self._blink_start)
+        lo, hi = (5000, 8000) if self._busy else (10000, 15000)   # при разборе — чаще
+        self._blink_job = self.after(random.randint(lo, hi), self._blink_start)
 
     def _blink_start(self):
         self._blink_on = True
@@ -1044,6 +1048,7 @@ class App(tk.Tk):
 
     def _clear_chat(self):
         """Очистить чат: стереть переписку и сбросить контекст (конспект разбора, историю)."""
+        self._stop_loading()
         try:
             self.chat.configure(state="normal")
             self.chat.delete("1.0", "end")
@@ -1070,6 +1075,48 @@ class App(tk.Tk):
         self._update_motifs_label()
         if announce and self._motifs.get("main"):
             self._sys("Образы на сегодня — " + motifs_mod.label(self._motifs) + ".")
+
+    # --- анимация «Разбираю рассказ…» (точки исчезают → 1 → 2 → 3, шаг 1 с)
+    def _sys_loading(self, base="Разбираю рассказ"):
+        self.chat.configure(state="normal")
+        self.chat.insert("end", "• ", "who")
+        self._load_pos = self.chat.index("end-1c")
+        self._load_base = base
+        self._load_tag = f"load{self._msg_seq}"; self._msg_seq += 1
+        self._load_dots = 0
+        self.chat.insert("end", base, ("sys", self._load_tag))
+        self.chat.insert("end", "\n\n", "sys")
+        self.chat.see("end")
+        self._load_step()
+
+    def _load_step(self):
+        try:
+            self.chat.configure(state="normal")
+            rng = self.chat.tag_ranges(self._load_tag)
+            if rng:
+                self.chat.delete(rng[0], rng[1])
+            self.chat.insert(self._load_pos, self._load_base + "." * self._load_dots,
+                             ("sys", self._load_tag))
+            self.chat.see("end")
+        except Exception:
+            pass
+        self._load_dots = (self._load_dots + 1) % 4      # 0 → 1 → 2 → 3 → 0
+        self._load_job = self.after(1000, self._load_step)
+
+    def _stop_loading(self):
+        if getattr(self, "_load_job", None):
+            try: self.after_cancel(self._load_job)
+            except Exception: pass
+            self._load_job = None
+        if getattr(self, "_load_tag", None):
+            try:
+                self.chat.configure(state="normal")
+                rng = self.chat.tag_ranges(self._load_tag)
+                if rng:
+                    self.chat.delete(rng[0], rng[1])
+                    self.chat.insert(rng[0], self._load_base + "…", ("sys", self._load_tag))
+            except Exception:
+                pass
 
     def _persona_path(self):
         return os.path.join(ROOT, "persona.txt")
@@ -1319,6 +1366,7 @@ class App(tk.Tk):
         self.analyze_btn.config(state="disabled")
         self._stop_idle()
         self._set_face_named("задумчива")     # пока идёт обработка — задумчивое лицо
+        self._schedule_blink()                # …и оно мигает (5–8 с)
 
     def on_send(self):                      # диалог (лёгкая модель)
         if self._busy:
@@ -1348,7 +1396,7 @@ class App(tk.Tk):
         self._refresh_typing()
         self._user(text)
         self._begin()
-        self._sys("Разбираю рассказ…")
+        self._sys_loading("Разбираю рассказ")
         threading.Thread(target=self._worker_analysis, args=(text,), daemon=True).start()
 
     def _tone(self):
@@ -1620,11 +1668,13 @@ class App(tk.Tk):
                       self.t_sas.get())
 
     def _err(self, msg):
+        self._stop_loading()
         self._sys(msg)
         self.set_face(0.3, 0.8, 0.5)
         self._finish()
 
     def _finish(self):
+        self._stop_loading()
         self._busy = False
         self.send_btn.config(state="normal")
         self.analyze_btn.config(state="normal")
