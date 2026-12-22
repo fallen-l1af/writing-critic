@@ -64,6 +64,7 @@ FACE_SCALE = 0.9        # ...чуть меньше (≈10%), чтобы точн
 FACE_ASPECT = 152.0 / 168.0     # соотношение сторон лица (ширина / высота), если контент не найден
 # ссылка на методичку: код концепции (§STR-001) или название раздела (§Структура: каркасы)
 _REF_RE = re.compile(r"§\s*([A-Z]{2,4}-[0-9]{3}|[0-9]{0,2}\.?\s*[А-ЯЁ][А-Яа-яЁё0-9 :,\-]{2,60})")
+_ID_RE = re.compile(r"(?<![A-Za-z0-9\-])([A-Z]{2,4}-[0-9]{3})(?![0-9])")   # голый код: [концепции: PRS-007, …]
 _EMO_TAG_RE = re.compile(r"\[\s*([а-яёА-ЯЁ]+)\s*\]")   # метка эмоции в отзыве: [восторг]
 
 MODELS = ["google/gemini-3.1-pro-preview", "openai/gpt-5.5",
@@ -1954,29 +1955,39 @@ class App(tk.Tk):
             self.set_face(0.55, 0.4, 0.5)
         self._finish()
 
+    def _ref_tag(self, start, a, b, cid):
+        """Пометить фрагмент [a,b) кликабельной ссылкой на `cid`."""
+        try:
+            i0 = self.chat.index(f"{start}+{a}c")
+            i1 = self.chat.index(f"{start}+{b}c")
+        except Exception:
+            return
+        tag = "ref_" + re.sub(r"\W+", "_", cid)[:48]
+        self.chat.tag_add(tag, i0, i1)
+        self.chat.tag_configure(tag, foreground=ACCENT, underline=True)
+        self.chat.tag_bind(tag, "<Button-1>", lambda _e, c=cid: self.open_guide(c))
+        self.chat.tag_bind(tag, "<Enter>", lambda _e: self.chat.configure(cursor="hand2"))
+        self.chat.tag_bind(tag, "<Leave>", lambda _e: self.chat.configure(cursor=""))
+
     def _tag_refs(self, start, end):
-        """Сделать ссылки «§ID»/«§Раздел» кликабельными (открывают методичку на нужном месте)."""
+        """Кликабельные ссылки на методичку: «§ID»/«§Раздел» и голые коды (PRS-007, [концепции: …])."""
         try:
             chunk = self.chat.get(start, end)
         except Exception:
             return
+        spans = []
         for m in _REF_RE.finditer(chunk):
             raw = m.group(1) or ""
             trimmed = raw.rstrip(".,;:—- ")
             cid = trimmed.strip()
             if not cid:
                 continue
-            try:
-                i0 = self.chat.index(f"{start}+{m.start()}c")
-                i1 = self.chat.index(f"{start}+{m.start(1) + len(trimmed)}c")
-            except Exception:
-                continue
-            tag = "ref_" + re.sub(r"\W+", "_", cid)[:48]
-            self.chat.tag_add(tag, i0, i1)
-            self.chat.tag_configure(tag, foreground=ACCENT, underline=True)
-            self.chat.tag_bind(tag, "<Button-1>", lambda _e, c=cid: self.open_guide(c))
-            self.chat.tag_bind(tag, "<Enter>", lambda _e: self.chat.configure(cursor="hand2"))
-            self.chat.tag_bind(tag, "<Leave>", lambda _e: self.chat.configure(cursor=""))
+            self._ref_tag(start, m.start(), m.start(1) + len(trimmed), cid)
+            spans.append((m.start(), m.end()))
+        for m in _ID_RE.finditer(chunk):
+            if any(a <= m.start() < b for a, b in spans):
+                continue                              # уже внутри «§ID»
+            self._ref_tag(start, m.start(), m.end(), m.group(1))
 
     def _insert(self, text, tag):
         self.chat.configure(state="normal")
