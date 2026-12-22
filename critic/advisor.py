@@ -158,7 +158,7 @@ def _ask(provider, model, system, user, temperature):
 
 
 def chat(provider, model, concepts, query, persona_text="", limit=5, temperature=0.6,
-         allow_read=True, brief="", history=None):
+         allow_read=True, brief="", history=None, motifs=None):
     """Ответ лёгкой модели. Возвращает dict: reply, emotion, intensity, suggest, ids.
 
     Модель может запросить разделы методички (read_sections) — тогда делается один
@@ -168,6 +168,11 @@ def chat(provider, model, concepts, query, persona_text="", limit=5, temperature
     ctx = "\n".join(f"- {c['id']} {c['name']}: {c['essence']}" for c in hits)
     guide = _guide_context(query)
     system = SYSTEM + ("\n\n---\nПРАВИЛА ПЕРСОНАЖА:\n" + persona_text if persona_text else "")
+    if motifs:
+        from .motifs import prompt_block
+        b = prompt_block(motifs)
+        if b:
+            system += "\n\n---\n" + b
     pre = ""
     if brief:
         pre += ("КОНСПЕКТ РАЗБОРА (тяжёлый критик уже прочитал рассказ; опирайся на это "

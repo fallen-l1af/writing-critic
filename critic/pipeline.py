@@ -42,7 +42,8 @@ def local_context(text, code=None, cfg=None):
             "hash": normalize.content_hash(norm)}
 
 
-def review(text, cfg=None, use_llm=True, temperature=0.0, judge_fn=None, tone=None):
+def review(text, cfg=None, use_llm=True, temperature=0.0, judge_fn=None, tone=None,
+           motifs=None):
     cfg = cfg or config.load_config()
     pc = config.provider_conf(cfg)
     ctx = local_context(text, cfg=cfg)
@@ -91,6 +92,6 @@ def review(text, cfg=None, use_llm=True, temperature=0.0, judge_fn=None, tone=No
         vm = pc["models"].get("voice") or jm
     text_out = voice.compose(p, vm, script, tone=tone or pc.get("persona"),
                              soft_target=tuple(pc.get("output", {}).get("soft_target_sentences", [4, 8])),
-                             guide=guide)
+                             guide=guide, motifs=motifs)
     out.update({"consensus": items, "vote": meta, "script": script, "review": text_out})
     return out

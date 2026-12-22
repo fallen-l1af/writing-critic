@@ -44,17 +44,23 @@ def _script_text(script):
 
 
 def compose(provider, model, script, tone=None, soft_target=(4, 8), temperature=0.7,
-            guide=""):
+            guide="", motifs=None):
     tone = tone or {}
     t = (f"тон: энтузиазм={tone.get('enthusiasm', 0.6)}, "
          f"обидчивость={tone.get('offense', 0.5)}, язвительность={tone.get('sass', 0.5)}; "
          f"мягкая цель длины: {soft_target[0]}–{soft_target[1]} предложений.")
+    m = ""
+    if motifs:
+        from .motifs import prompt_block
+        b = prompt_block(motifs)
+        if b:
+            m = "\n\n" + b
     g = ""
     if guide:
         g = ("\n\nМЕТОДИЧКА (подсказка по приёмам; можешь опираться на неё в советах и кратко "
              "указать §раздел, но НЕ пересказывай её):\n" + guide)
     user = (f"{t}\n\nВЫВОДЫ АНАЛИЗА (озвучь, не пересказывай дословно):\n"
-            f"{_script_text(script)}{g}\n\nНапиши отзыв критика (только текст отзыва).")
+            f"{_script_text(script)}{g}{m}\n\nНапиши отзыв критика (только текст отзыва).")
     system = SYSTEM + "\n\n---\nПРАВИЛА ПЕРСОНАЖА:\n" + _persona()
     return provider.chat(model, [{"role": "system", "content": system},
                                  {"role": "user", "content": user}],

@@ -33,6 +33,7 @@ sys.path.insert(0, HERE)
 import face  # noqa: E402  (ui/face.py)
 import sheets as sheets_mod  # noqa: E402  (ui/sheets.py)
 from critic import config, pipeline  # noqa: E402
+from critic import motifs as motifs_mod  # noqa: E402
 from critic.provider import Provider, ProviderError  # noqa: E402
 
 BG = "#12141c"
@@ -145,6 +146,7 @@ class App(tk.Tk):
         self._chat_log = []                      # недавний диалог для контекста
         self._collapsed = {}                     # свёрнутые длинные сообщения пользователя
         self._typing = False                     # в поле ввода есть непробельный текст
+        self._motifs = motifs_mod.pick(3)        # «образы» для шуток/метафор (на сессию)
         self._msg_seq = 0
         self._ui_size = 12                      # размер интерфейса и переписки (независимо)
         self._guide_size = 12                   # размер текста методички (независимо)
@@ -166,7 +168,10 @@ class App(tk.Tk):
         self.face_canvas.bind("<Configure>", lambda e: self._draw_face())
         self.face_canvas.bind("<Button-1>", self._on_face_click)
         self.mood_lbl = self._reg(tk.Label(left, text="", bg=PANEL, fg=MUTED), 11)
-        self.mood_lbl.pack(pady=(0, 6))
+        self.mood_lbl.pack(pady=(0, 2))
+        self.motif_lbl = tk.Label(left, text="", bg=PANEL, fg=MUTED, font=("Sans", 9),
+                                  wraplength=330, justify="left")
+        self.motif_lbl.pack(pady=(0, 6))
 
         # настройки — в ПРОКРУЧИВАЕМОЙ области
         self.settings = ScrollFrame(left, PANEL)
@@ -272,6 +277,7 @@ class App(tk.Tk):
         self.bind_all("<Control-equal>", lambda e: self._change_ui_font(+1))
         self.bind_all("<Control-minus>", lambda e: self._change_ui_font(-1))
         self.bind_all("<Control-Key-0>", lambda e: self._change_ui_font(12 - self._ui_size))
+        self._update_motifs_label()
         self._start_idle()
         self._open_wide()                      # окно сразу пошире (все кнопки влезают)
 
@@ -541,6 +547,10 @@ class App(tk.Tk):
         sheet_cb.pack(anchor="w")
         sheet_cb.bind("<<ComboboxSelected>>", self._on_sheet_change)
 
+        self._reg(tk.Button(box, text="Сменить образы (шутки/метафоры)",
+                            command=self._roll_motifs, bg="#2a2f40", fg=WHITE,
+                            relief="flat", padx=10, pady=4, anchor="w"),
+                  10).pack(anchor="w", pady=(6, 0))
         self._reg(tk.Button(box, text="Персонаж: внешность и характер",
                             command=self.open_persona_editor, bg="#2a2f40", fg=WHITE,
                             relief="flat", padx=10, pady=4, anchor="w"),
@@ -1007,8 +1017,22 @@ class App(tk.Tk):
         self._analysis_brief = ""
         self._hint_shown = False
         self._collapsed = {}
+        self._roll_motifs()
         self._sys("Новый чат. Вставьте текст: «Поболтать» — поговорить, "
                   "«Разобрать рассказ» — полный разбор.")
+        self._sys("Образы на сегодня: " + ", ".join(self._motifs) + ".")
+
+    def _update_motifs_label(self):
+        try:
+            self.motif_lbl.config(text=("образы: " + ", ".join(self._motifs)) if self._motifs else "")
+        except Exception:
+            pass
+
+    def _roll_motifs(self, announce=False):
+        self._motifs = motifs_mod.pick(3)
+        self._update_motifs_label()
+        if announce and self._motifs:
+            self._sys("Образы на сегодня: " + ", ".join(self._motifs) + ".")
 
     def _persona_path(self):
         return os.path.join(ROOT, "persona.txt")
@@ -1405,7 +1429,7 @@ class App(tk.Tk):
             res = advisor.chat(p, chat_model, self._load_concepts(), text,
                                temperature=max(0.3, self.temperature.get()),
                                brief=self._analysis_brief, history=self._chat_context(),
-                               persona_text=self._persona_text())
+                               persona_text=self._persona_text(), motifs=self._motifs)
             self.after(0, self._done_chat, res)
         except ProviderError as e:
             self.after(0, self._err, f"Ошибка провайдера: {e}")
@@ -1422,7 +1446,8 @@ class App(tk.Tk):
             cfg["params"]["n_runs_min"] = int(self.rmin.get())
             cfg["params"]["n_runs_max"] = int(self.rmax.get())
             res = pipeline.review(text, cfg=cfg, use_llm=not self.local_only.get(),
-                                  temperature=self.temperature.get(), tone=self._tone())
+                                  temperature=self.temperature.get(), tone=self._tone(),
+                                  motifs=self._motifs)
             self.after(0, self._done_analysis, res)
         except ProviderError as e:
             self.after(0, self._err, f"Ошибка провайдера: {e}")
