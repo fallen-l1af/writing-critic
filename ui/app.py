@@ -1342,9 +1342,7 @@ class App(tk.Tk):
         self._refresh_typing()
         self._user(text)
         self._begin()
-        llm = ("только локальный анализ" if self.local_only.get()
-               else f"судья={self.m_judge.get()}  голос={self.m_voice.get()}")
-        self._sys(f"Разбираю рассказ…  ({llm})")
+        self._sys("Разбираю рассказ…")
         threading.Thread(target=self._worker_analysis, args=(text,), daemon=True).start()
 
     def _tone(self):
