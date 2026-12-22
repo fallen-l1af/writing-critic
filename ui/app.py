@@ -224,11 +224,22 @@ class App(tk.Tk):
         # полотно чата — со СКРОЛЛОМ (занимает всё оставшееся место над вводом)
         chatwrap = tk.Frame(right, bg=CHAT)
         chatwrap.pack(side="top", fill="both", expand=True)
-        self.chat = self._reg(tk.Text(chatwrap, bg=CHAT, fg=WHITE, wrap="word", state="disabled",
+        self.chat = self._reg(tk.Text(chatwrap, bg=CHAT, fg=WHITE, wrap="word", state="normal",
                                       relief="flat", padx=14, pady=8,
                                       spacing1=3, spacing3=6), 12)
         cscroll = tk.Scrollbar(chatwrap, command=self.chat.yview)
         self.chat.configure(yscrollcommand=cscroll.set)
+        # чат — «только для чтения», но с выделением и копированием
+        self.chat.bind("<Key>", self._chat_key)
+        self.chat.bind("<<Paste>>", lambda e: "break")
+        self.chat.bind("<<Cut>>", lambda e: "break")
+        self.chat.bind("<<Clear>>", lambda e: "break")
+        self.chat.bind("<Button-2>", lambda e: "break")          # X11: средняя кнопка = вставка
+        self.chat.bind("<Button-3>", self._chat_menu)
+        self.chat.bind("<Control-c>", self._chat_copy)
+        self.chat.bind("<Control-C>", self._chat_copy)
+        self.chat.bind("<Control-a>", self._chat_select_all)
+        self.chat.bind("<Control-A>", self._chat_select_all)
         cscroll.pack(side="right", fill="y")
         self.chat.pack(side="left", fill="both", expand=True)
         self.chat.tag_configure("user", background=USER, foreground=WHITE,
@@ -485,7 +496,6 @@ class App(tk.Tk):
         if img:
             self.chat.configure(state="normal")
             self.chat.image_create("end", image=img, padx=8, pady=4)
-            self.chat.configure(state="disabled")
         self.bind("<Configure>", self._on_root_resize)
 
     def _on_root_resize(self, e):
@@ -862,8 +872,44 @@ class App(tk.Tk):
         if who:
             self.chat.insert("end", who + "\n", "who")
         self.chat.insert("end", text.strip() + "\n\n", tag)
-        self.chat.configure(state="disabled")
         self.chat.see("end")
+
+    # --- чат: только чтение, но с выделением/копированием
+    def _chat_key(self, e):
+        ks = e.keysym
+        if ks in ("Left", "Right", "Up", "Down", "Home", "End", "Prior", "Next",
+                  "Shift_L", "Shift_R", "Control_L", "Control_R"):
+            return None
+        if (e.state & 0x4) and ks.lower() in ("c", "a"):          # Ctrl+C / Ctrl+A
+            return None
+        if ks == "Insert" and (e.state & 0x4):
+            return None
+        return "break"                                            # остальное — правку блокируем
+
+    def _chat_copy(self, _ev=None):
+        try:
+            sel = self.chat.get("sel.first", "sel.last")
+        except Exception:
+            return "break"
+        self.clipboard_clear()
+        self.clipboard_append(sel)
+        return "break"
+
+    def _chat_select_all(self, _ev=None):
+        self.chat.tag_add("sel", "1.0", "end-1c")
+        return "break"
+
+    def _chat_menu(self, e):
+        m = tk.Menu(self, tearoff=0, bg=PANEL, fg=WHITE,
+                    activebackground="#2a2f40", activeforeground=WHITE)
+        m.add_command(label="Копировать", command=self._chat_copy)
+        m.add_command(label="Выделить всё", command=self._chat_select_all)
+        try:
+            m.tk_popup(e.x_root, e.y_root)
+        finally:
+            try: m.grab_release()
+            except Exception: pass
+        return "break"
 
     def _user(self, t):
         """Сообщение пользователя: длинный текст показываем СВЁРНУТЫМ, с кнопкой снизу-справа."""
@@ -873,14 +919,12 @@ class App(tk.Tk):
         self.chat.insert("end", "Я\n", "who")
         if len(t) <= LIMIT and t.count("\n") < 10:   # короткое и без «полотна» строк
             self.chat.insert("end", t + "\n\n", "user")
-            self.chat.configure(state="disabled")
             self.chat.see("end")
             return
         tag = f"um{self._msg_seq}"; self._msg_seq += 1
         short = t[:LIMIT].rstrip() + " …"
         self.chat.insert("end", short, ("user", tag))
         self._msg_toggle(tag, t, short)
-        self.chat.configure(state="disabled")
         self.chat.see("end")
 
     def _msg_toggle(self, tag, full, short):
@@ -909,7 +953,6 @@ class App(tk.Tk):
             st["btn"].configure(text="Свернуть ▴" if st["expanded"] else "Развернуть ▾")
         except Exception:
             pass
-        self.chat.configure(state="disabled")
         self.chat.see("end")
     def _critic(self, t): self._append("critic", "Критик", t)
     def _sys(self, t): self._append("sys", "•", t)
@@ -935,7 +978,6 @@ class App(tk.Tk):
         try:
             self.chat.configure(state="normal")
             self.chat.delete("1.0", "end")
-            self.chat.configure(state="disabled")
         except Exception:
             pass
         self._chat_log = []
@@ -1261,7 +1303,6 @@ class App(tk.Tk):
             self.chat.insert("end", "\n")
             self.chat.window_create("end", window=fr)
             self.chat.insert("end", "\n")
-            self.chat.configure(state="disabled")
             self.chat.see("end")
         except Exception:
             pass
@@ -1360,7 +1401,6 @@ class App(tk.Tk):
     def _insert(self, text, tag):
         self.chat.configure(state="normal")
         self.chat.insert("end", text, tag)
-        self.chat.configure(state="disabled")
         self.chat.see("end")
 
     def _animate_critic(self, text, script, vote):
