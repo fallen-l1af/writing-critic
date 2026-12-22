@@ -146,7 +146,7 @@ class App(tk.Tk):
         self._chat_log = []                      # недавний диалог для контекста
         self._collapsed = {}                     # свёрнутые длинные сообщения пользователя
         self._typing = False                     # в поле ввода есть непробельный текст
-        self._motifs = motifs_mod.pick(3)        # «образы» для шуток/метафор (на сессию)
+        self._motifs = motifs_mod.pick()         # «образы»: 1 главный + 2 вспомогательных
         self._msg_seq = 0
         self._ui_size = 12                      # размер интерфейса и переписки (независимо)
         self._guide_size = 12                   # размер текста методички (независимо)
@@ -1020,19 +1020,20 @@ class App(tk.Tk):
         self._roll_motifs()
         self._sys("Новый чат. Вставьте текст: «Поболтать» — поговорить, "
                   "«Разобрать рассказ» — полный разбор.")
-        self._sys("Образы на сегодня: " + ", ".join(self._motifs) + ".")
+        self._sys("Образы на сегодня — " + motifs_mod.label(self._motifs) + ".")
 
     def _update_motifs_label(self):
         try:
-            self.motif_lbl.config(text=("образы: " + ", ".join(self._motifs)) if self._motifs else "")
+            self.motif_lbl.config(text="образы — " + motifs_mod.label(self._motifs)
+                                  if self._motifs.get("main") else "")
         except Exception:
             pass
 
     def _roll_motifs(self, announce=False):
-        self._motifs = motifs_mod.pick(3)
+        self._motifs = motifs_mod.pick()
         self._update_motifs_label()
-        if announce and self._motifs:
-            self._sys("Образы на сегодня: " + ", ".join(self._motifs) + ".")
+        if announce and self._motifs.get("main"):
+            self._sys("Образы на сегодня — " + motifs_mod.label(self._motifs) + ".")
 
     def _persona_path(self):
         return os.path.join(ROOT, "persona.txt")

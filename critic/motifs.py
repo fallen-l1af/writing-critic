@@ -1,70 +1,82 @@
 # -*- coding: utf-8 -*-
-"""«Образы» персонажа (motifs) — для шуток и метафор с consistency.
+"""«Образы» персонажа (motifs) — темы для шуток и метафор с consistency.
 
-На каждую сессию выбираются 2–3 образа из `knowledge/motifs.txt` и передаются модели
-(голосу и чату): шутки и сравнения опираются на них, повторяются 1–3 раза и не объясняются.
-Так неожиданные метафоры («драматическая чайка») выглядят намеренными и последовательными.
+Список тем живёт **в редактируемом листе характера** `persona.txt` (раздел «## Образы для
+шуток», строки вида «- имя — в чём комизм»). На каждую сессию выбирается **1 главный образ
+и 2 вспомогательных**; шутки и метафоры держатся вокруг них (не больше 3 упоминаний за отзыв).
 """
 
 import random
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-FILE = ROOT / "knowledge" / "motifs.txt"
-
-
-def _read_meta(p):
-    meta = {}
-    for ln in p.read_text(encoding="utf-8").splitlines():
-        s = ln.strip()
-        if not s or s.startswith("#") or ":" not in s:
-            continue
-        k, v = s.split(":", 1)
-        meta[k.strip()] = v.strip()
-    return meta
+PERSONA = ROOT / "persona.txt"
 
 
 def load():
-    """Список образов: [{'id','name','note'}]."""
-    if not FILE.exists():
+    """Список образов из persona.txt: [{'name','note'}] (раздел «## Образы …»)."""
+    try:
+        text = PERSONA.read_text(encoding="utf-8")
+    except Exception:
         return []
-    items, cur = [], None
-    for ln in FILE.read_text(encoding="utf-8").splitlines():
+    items, inside = [], False
+    for ln in text.splitlines():
         s = ln.strip()
-        if s.startswith("- id:"):
-            if cur:
-                items.append(cur)
-            cur = {"id": s.split(":", 1)[1].strip()}
-        elif cur is not None and s.startswith("name:"):
-            cur["name"] = s.split(":", 1)[1].strip().strip('"')
-        elif cur is not None and s.startswith("note:"):
-            cur["note"] = s.split(":", 1)[1].strip().strip('"')
-    if cur:
-        items.append(cur)
-    return [i for i in items if i.get("name")]
+        if s.startswith("##"):
+            inside = "образ" in s.lower()
+            continue
+        if not inside or not s.startswith("-"):
+            continue
+        body = s[1:].strip()
+        if "—" in body:
+            name, note = body.split("—", 1)
+        elif " - " in body:
+            name, note = body.split(" - ", 1)
+        else:
+            name, note = body, ""
+        name = name.strip()
+        if name:
+            items.append({"name": name, "note": note.strip()})
+    return items
 
 
-def pick(n=3, seed=None):
-    """Выбрать n образов (для сессии). Возвращает список имён."""
+def pick(n_other=2, seed=None):
+    """Выбрать образы на сессию: {'main': имя, 'others': [имена]}."""
     items = load()
     if not items:
-        return []
+        return {"main": "", "others": []}
     rnd = random.Random(seed) if seed is not None else random
-    n = max(1, min(n, len(items)))
-    return [i["name"] for i in rnd.sample(items, n)]
+    n = min(1 + max(0, n_other), len(items))
+    chosen = rnd.sample(items, n)
+    return {"main": chosen[0]["name"], "others": [c["name"] for c in chosen[1:]]}
 
 
 def notes(names):
-    """Подсказки (комизм) для выбранных образов: «имя — note»."""
     by = {i["name"]: i.get("note", "") for i in load()}
     return [f"{n} — {by.get(n, '')}".strip(" —") for n in (names or [])]
 
 
-def prompt_block(names, limit=6):
-    """Блок для промпта модели (или пустая строка)."""
-    if not names:
+def label(sel):
+    """Короткая подпись для UI: «главный: X; ещё: Y, Z»."""
+    if not sel or not sel.get("main"):
         return ""
-    lines = "; ".join(notes(names)[:limit])
-    return ("ТВОИ СЕГОДНЯШНИЕ ОБРАЗЫ для шуток и метафор: " + lines +
-            ". Опирайся на них (1–3 раза), к месту и в характере; не объясняй их и не перечисляй "
-            "списком — это твои привычные сравнения на сегодня.")
+    out = "главный: " + sel["main"]
+    if sel.get("others"):
+        out += "; ещё: " + ", ".join(sel["others"])
+    return out
+
+
+def prompt_block(sel, max_uses=3):
+    """Блок промпта: главный образ (чаще) + вспомогательные (реже), с лимитом употреблений."""
+    if not sel or not sel.get("main"):
+        return ""
+    main = sel["main"]
+    others = [o for o in (sel.get("others") or []) if o]
+    main_note = notes([main])[0]
+    txt = ("ТВОИ СЕГОДНЯШНИЕ ОБРАЗЫ для шуток и метафор: главный — " + main_note)
+    if others:
+        txt += "; вспомогательные — " + "; ".join(notes(others))
+    txt += (". Главный образ — твой якорь: используй его чаще (1–2 раза), вспомогательные — по разу. "
+            f"Всего не больше {max_uses} упоминаний на отзыв; к месту и в характере, не объясняй их и "
+            "не перечисляй списком.")
+    return txt
