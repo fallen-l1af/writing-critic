@@ -185,9 +185,14 @@ class App(tk.Tk):
         right = tk.Frame(root, bg=CHAT)
         right.pack(side="left", fill="both", expand=True)
 
-        head = self._reg(tk.Label(right, text="Чат с критиком", bg=CHAT, fg=WHITE,
+        headbar = tk.Frame(right, bg=CHAT)
+        headbar.pack(side="top", fill="x", padx=14, pady=(10, 0))
+        head = self._reg(tk.Label(headbar, text="Чат с критиком", bg=CHAT, fg=WHITE,
                                   anchor="w"), 13, True)
-        head.pack(side="top", fill="x", padx=14, pady=(10, 0))
+        head.pack(side="left")
+        self._reg(tk.Button(headbar, text="Очистить чат", command=self._clear_chat,
+                            bg="#2a2f40", fg=WHITE, relief="flat", padx=10, pady=2),
+                  10).pack(side="right")
 
         # ввод фиксируем ВНИЗУ (пакуем до чата), чтобы он всегда был виден
         inp = tk.Frame(right, bg=CHAT)
@@ -205,10 +210,6 @@ class App(tk.Tk):
         bar.pack(fill="x", pady=(6, 0))
         self._caption = tk.Label(bar, bg=CHAT, fg=ACCENT, justify="right")
         self._reg(tk.Button(bar, text="Открыть файл…", command=self.open_file, bg="#2a2f40",
-                  fg=WHITE, relief="flat", padx=10, pady=4), 10).pack(side="left")
-        self._reg(tk.Button(bar, text="Очистить", command=self.clear_input, bg="#2a2f40",
-                  fg=WHITE, relief="flat", padx=10, pady=4), 10).pack(side="left", padx=6)
-        self._reg(tk.Button(bar, text="Новый чат", command=self._clear_chat, bg="#2a2f40",
                   fg=WHITE, relief="flat", padx=10, pady=4), 10).pack(side="left")
         self._reg(tk.Button(bar, text="Методичка", command=self.open_guide, bg="#2a2f40",
                   fg=WHITE, relief="flat", padx=10, pady=4), 10).pack(side="left")
@@ -1035,13 +1036,8 @@ class App(tk.Tk):
         except Exception as e:
             self._sys(f"Не удалось прочитать файл: {e}")
 
-    def clear_input(self):
-        self.input.delete("1.0", "end")
-        self._hint_shown = False
-        self._refresh_typing()
-
     def _clear_chat(self):
-        """Новый чат: очистить переписку и сбросить контекст (конспект разбора, историю)."""
+        """Очистить чат: стереть переписку и сбросить контекст (конспект разбора, историю)."""
         try:
             self.chat.configure(state="normal")
             self.chat.delete("1.0", "end")
@@ -1052,7 +1048,7 @@ class App(tk.Tk):
         self._hint_shown = False
         self._collapsed = {}
         self._roll_motifs()
-        self._sys("Новый чат. Вставьте текст: «Поболтать» — поговорить, "
+        self._sys("Чат очищен. Вставьте текст: «Поболтать» — поговорить, "
                   "«Разобрать рассказ» — полный разбор.")
         self._sys("Образы на сегодня — " + motifs_mod.label(self._motifs) + ".")
 
