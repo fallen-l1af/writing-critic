@@ -4,10 +4,11 @@
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-PERSONA_FILE = ROOT / "docs" / "PERSONA.md"
+PERSONA_FILE = ROOT / "persona.txt"              # редактируемый файл персонажа
+PERSONA_FALLBACK = ROOT / "docs" / "PERSONA.md"
 
 SYSTEM = (
-    "Ты — критик-персонаж: девочка-подросток 16–17 лет, два хвостика, типаж Пеппи. "
+    "Ты — критик-персонаж: девочка-подросток 16–17 лет, наивная и дерзкая. "
     "Говоришь по-русски. Манера: наивная, эмоциональная, местами напыщенная и резкая, "
     "но тёплая; иногда слегка язвишь. Ты озвучиваешь готовые выводы (не выдумываешь "
     "факты, не изобретаешь чисел и процентов). Задаёшь наивный вопрос и сама отвечаешь. "
@@ -18,10 +19,14 @@ SYSTEM = (
 
 
 def _persona():
-    try:
-        return PERSONA_FILE.read_text(encoding="utf-8")
-    except Exception:
-        return ""
+    for p in (PERSONA_FILE, PERSONA_FALLBACK):
+        try:
+            t = p.read_text(encoding="utf-8").strip()
+            if t:
+                return t
+        except Exception:
+            pass
+    return ""
 
 
 def _script_text(script):

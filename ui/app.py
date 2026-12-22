@@ -246,6 +246,9 @@ class App(tk.Tk):
         self.chat.bind("<Control-C>", self._chat_copy)
         self.chat.bind("<Control-a>", self._chat_select_all)
         self.chat.bind("<Control-A>", self._chat_select_all)
+        # выделение: заметный фон (иначе на цветных «плашках» сообщений его не видно)
+        self.chat.tag_configure("sel", background="#3f6f9f", foreground="#ffffff")
+        self.chat.tag_raise("sel")
         cscroll.pack(side="right", fill="y")
         self.chat.pack(side="left", fill="both", expand=True)
         self.chat.tag_configure("user", background=USER, foreground=WHITE,
@@ -538,6 +541,10 @@ class App(tk.Tk):
         sheet_cb.pack(anchor="w")
         sheet_cb.bind("<<ComboboxSelected>>", self._on_sheet_change)
 
+        self._reg(tk.Button(box, text="Персонаж: внешность и характер",
+                            command=self.open_persona_editor, bg="#2a2f40", fg=WHITE,
+                            relief="flat", padx=10, pady=4, anchor="w"),
+                  10).pack(anchor="w", pady=(6, 0))
         self._reg(tk.Button(box, text="Заменить URL и API-токен",
                             command=self.open_provider_dialog, bg="#2a2f40", fg=WHITE,
                             relief="flat", padx=10, pady=4, anchor="w"),
@@ -1003,6 +1010,58 @@ class App(tk.Tk):
         self._sys("Новый чат. Вставьте текст: «Поболтать» — поговорить, "
                   "«Разобрать рассказ» — полный разбор.")
 
+    def _persona_path(self):
+        return os.path.join(ROOT, "persona.txt")
+
+    def _persona_text(self, limit=4000):
+        """Текст персонажа для промптов (persona.txt; фолбэк — docs/PERSONA.md)."""
+        for p in (self._persona_path(), os.path.join(ROOT, "docs", "PERSONA.md")):
+            try:
+                t = open(p, encoding="utf-8").read().strip()
+                if t:
+                    return t[:limit]
+            except Exception:
+                pass
+        return ""
+
+    def open_persona_editor(self):
+        """Редактор внешности и характера персонажа (persona.txt)."""
+        path = self._persona_path()
+        w = tk.Toplevel(self)
+        try: w.transient(self)
+        except Exception: pass
+        w.title("Персонаж: внешность и характер")
+        w.configure(bg=PANEL)
+        w.geometry("760x620")
+        tk.Label(w, text=f"Файл: {os.path.relpath(path, ROOT)}  (читают и голос, и чат)",
+                 bg=PANEL, fg=MUTED, anchor="w").pack(fill="x", padx=14, pady=(10, 4))
+        fr = tk.Frame(w, bg=PANEL); fr.pack(fill="both", expand=True, padx=14)
+        sb = tk.Scrollbar(fr); sb.pack(side="right", fill="y")
+        t = tk.Text(fr, wrap="word", bg="#2a2f40", fg=WHITE, insertbackground=WHITE,
+                    relief="flat", padx=10, pady=8, font=("Sans", self._ui_size),
+                    yscrollcommand=sb.set)
+        t.pack(fill="both", expand=True)
+        sb.config(command=t.yview)
+        try:
+            t.insert("1.0", open(path, encoding="utf-8").read())
+        except Exception as e:
+            self._sys(f"Не удалось прочитать файл персонажа: {e}")
+
+        def save():
+            try:
+                open(path, "w", encoding="utf-8").write(t.get("1.0", "end-1c").rstrip() + "\n")
+            except Exception as e:
+                self._sys(f"Не удалось сохранить персонажа: {e}")
+                return
+            self._sys("Персонаж сохранён (persona.txt).")
+            w.destroy()
+
+        row = tk.Frame(w, bg=PANEL); row.pack(fill="x", padx=14, pady=12)
+        tk.Button(row, text="Сохранить", command=save, bg="#20503a", fg=WHITE,
+                  relief="flat", padx=14, pady=4).pack(side="left")
+        tk.Button(row, text="Закрыть", command=w.destroy, bg="#2a2f40", fg=WHITE,
+                  relief="flat", padx=10, pady=4).pack(side="right")
+
     def open_provider_dialog(self):
         """Меню «Заменить URL и API-токен»: правка base_url и ключа прямо из интерфейса."""
         w = tk.Toplevel(self)
@@ -1345,7 +1404,8 @@ class App(tk.Tk):
             chat_model = self.pc["models"].get("chat") or self.m_voice.get()
             res = advisor.chat(p, chat_model, self._load_concepts(), text,
                                temperature=max(0.3, self.temperature.get()),
-                               brief=self._analysis_brief, history=self._chat_context())
+                               brief=self._analysis_brief, history=self._chat_context(),
+                               persona_text=self._persona_text())
             self.after(0, self._done_chat, res)
         except ProviderError as e:
             self.after(0, self._err, f"Ошибка провайдера: {e}")
