@@ -718,7 +718,10 @@ class App(tk.Tk):
         tk.Label(box, text="Модели (requesty id)", bg=PANEL, fg=WHITE,
                  font=("Sans", 10, "bold")).pack(anchor="w", pady=(8, 0))
         self.m_judge = self._combo(box, "Судья", self.pc["models"].get("judge") or MODELS[0])
-        self.m_voice = self._combo(box, "Голос", self.pc["models"].get("voice") or MODELS[1])
+        # одна модель и для голоса (отзыв), и для диалога («Поболтать») — D-186
+        self.m_voice = self._combo(box, "Голос/диалог",
+                                   self.pc["models"].get("voice") or self.pc["models"].get("chat")
+                                   or MODELS[1])
 
         self.local_only = tk.BooleanVar(value=False)
         tk.Checkbutton(box, text="Только локально", variable=self.local_only,
@@ -850,7 +853,7 @@ class App(tk.Tk):
 
     def _combo(self, parent, label, value):
         f = tk.Frame(parent, bg=PANEL); f.pack(fill="x", pady=2)
-        tk.Label(f, text=label, bg=PANEL, fg=MUTED, width=7, anchor="w").pack(side="left")
+        tk.Label(f, text=label, bg=PANEL, fg=MUTED, width=12, anchor="w").pack(side="left")
         var = tk.StringVar(value=value)
         ttk.Combobox(f, textvariable=var, values=MODELS, width=30).pack(side="left")
         return var
@@ -1575,8 +1578,8 @@ class App(tk.Tk):
         self._chat_log = self._chat_log[-100:]
         self._begin()
         _prm = self.pc.get("params", {})
-        chat_model = self.pc["models"].get("chat") or self.m_voice.get()
-        self._sys(f"Диалог…  (лёгкая модель: {chat_model})")
+        chat_model = self.m_voice.get() or self.pc["models"].get("chat")
+        self._sys(f"Диалог…  (модель: {chat_model})")
         ctx = {"base_url": self.pc["base_url"], "api_key": config.load_api_key(self.cfg),
                "timeout": _prm.get("llm_timeout", 90), "retries": _prm.get("llm_retries", 1),
                "chat_model": chat_model, "temperature": max(0.3, self.temperature.get()),
