@@ -114,7 +114,8 @@ def review(text, cfg=None, use_llm=True, temperature=0.0, judge_fn=None, tone=No
         text_out = voice.compose(p, vm, script, tone=tone or pc.get("persona"),
                                  soft_target=tuple(pc.get("output", {}).get("soft_target_sentences", [4, 8])),
                                  guide=guide, motifs=motifs,
-                                 timeout=params.get("voice_timeout", 90))
+                                 timeout=params.get("voice_timeout", 90),
+                                 params=params)
     except Exception as e:                       # голос не ответил — краткая сводка разбора
         text_out = _fallback_review(script, e)
     out.update({"consensus": items, "vote": meta, "script": script, "review": text_out})

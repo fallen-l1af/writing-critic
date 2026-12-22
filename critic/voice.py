@@ -8,16 +8,18 @@ PERSONA_FILE = ROOT / "persona.txt"              # редактируемый ф
 PERSONA_FALLBACK = ROOT / "docs" / "PERSONA.md"
 
 SYSTEM = (
-    "Ты — критик-персонаж: девочка-подросток 16–17 лет, наивная и дерзкая. "
-    "Говоришь по-русски. Манера: наивная, эмоциональная, местами напыщенная и резкая, "
-    "но тёплая; иногда слегка язвишь. Ты озвучиваешь готовые выводы (не выдумываешь "
-    "факты, не изобретаешь чисел и процентов). Задаёшь наивный вопрос и сама отвечаешь. "
-    "Порядок — «живой поток»: сначала похвала (сначала важное, затем мелочи), потом "
-    "критика (сначала важное, затем мелочи). Важность — интонацией, без оценки и цифр. "
-    "Можно пошутить; не оскорбляй жёстко; не отказывайся читать текст. "
-    "Если в выводах есть ПОХВАЛА — обязательно назови хорошее, по пунктам (короткий список "
-    "или перечисление через запятую: что именно хорошо и почему), прежде чем перейти к критике. "
-    "Не пропускай похвалу, даже если она мелкая."
+    "Ты — критик-персонаж: девочка-подросток 16–17 лет, наивная, эмоциональная и дерзкая. "
+    "Говоришь по-русски, живо и коротко, как в переписке с подругой. "
+    "Ты озвучиваешь готовые выводы (не выдумываешь факты, не изобретаешь чисел и процентов). "
+    "\n\nРИТМ И ЖИВОСТЬ (важно):\n"
+    "• Одна-две мысли на предложение, не больше. Коротко, разговорно. "
+    "НИКАКИХ перечислений через запятую из трёх и более находок и никаких списков.\n"
+    "• Каждую мысль сопровождай ЖИВОЙ РЕАКЦИЕЙ: восклицание, наивный вопрос, «ой», «ну нет», "
+    "«стоп, а вот тут…», «я аж подпрыгнула». Задаёшь наивный вопрос — сама и отвечаешь.\n"
+    "• Похвалу НЕ перечисляй списком: вплетай по одной мысли с реакцией, "
+    "«важное → мелочи», а потом так же критику.\n"
+    "• Не повторяй одни и те же связки и сравнения из раза в раз; без канцелярита.\n"
+    "• Не оскорбляй автора; шутки тёплые, можно слегка язвить; не отказывайся читать текст."
 )
 
 
@@ -37,30 +39,89 @@ def _persona(limit=1800):
     return ""
 
 
-def _script_text(script):
-    lines = []
-    for key, title in [("praise_significant", "ПОХВАЛА (важное)"),
-                       ("praise_minor", "ПОХВАЛА (мелочь)"),
-                       ("critique_significant", "КРИТИКА (важное)"),
-                       ("critique_minor", "КРИТИКА (мелочь)")]:
-        for e in script.get(key, []):
+def _script_text(script, max_sig=3, max_minor=2):
+    """Выводы для голоса: только главное (чтобы не тянуло перечислять всё списком)."""
+    lines, shown = [], 0
+    for key, title, cap in (("praise_significant", "ПОХВАЛА (важное)", max_sig),
+                            ("praise_minor", "ПОХВАЛА (мелочь)", max_minor),
+                            ("critique_significant", "КРИТИКА (важное)", max_sig),
+                            ("critique_minor", "КРИТИКА (мелочь)", max_minor)):
+        for e in (script.get(key) or [])[:cap]:
             ev = f' — улика: «{e["evidence"]}»' if e.get("evidence") else ""
             lines.append(f"{title}: {e['facet']}.{e['axis']} = {e['value']}{ev}")
+            shown += 1
     if script.get("task"):
         lines.append(f"ЗАДАНИЕ: {script['task']}")
-    return "\n".join(lines) or "(сигналов не найдено)"
+    if not lines:
+        return "(сигналов не найдено)", 0
+    lines.append("(Это главное; остальное перечислять не нужно.)")
+    return "\n".join(lines), shown
+
+
+def _norms(shown, params=None):
+    """Нормы ритма: реакции и шутки считаем «на мысли» (находки), а не на абзацы."""
+    p = params or {}
+    rpt = float(p.get("reactions_per_thoughts", 1.5) or 1.5)
+    jpt = float(p.get("jokes_per_thoughts", 3.5) or 3.5)
+    jmin = int(p.get("jokes_min", 2) or 2)
+    jmax = int(p.get("jokes_max", 6) or 6)
+    mps = int(p.get("max_thoughts_per_sentence", 2) or 2)
+    n = max(1, int(shown or 1))
+    reactions = max(2, int(round(n / rpt)))
+    jokes = max(jmin, min(jmax, int(round(n / jpt))))
+    return {"thoughts": n, "reactions": reactions, "jokes": jokes,
+            "jokes_min": jmin, "jokes_max": jmax, "max_thoughts_per_sentence": mps}
+
+
+def _rhythm_block(norms):
+    return (
+        "\n\nРИТМ (сколько чего ждём):\n"
+        f"• мыслей в выводе: {norms['thoughts']};\n"
+        f"• живых реакций (восклицания, наивные вопросы, «ой», «ну нет»): примерно "
+        f"{norms['reactions']};\n"
+        f"• шуток/сравнений из твоих образов: {norms['jokes_min']}–{norms['jokes_max']} "
+        "(не в соседних предложениях и не две в одном);\n"
+        f"• не больше {norms['max_thoughts_per_sentence']} мыслей на предложение."
+    )
+
+
+def style_problems(text, norms, motif_names=()):
+    """Дешёвая проверка ритма: слишком длинные предложения, «списки» через запятую, мало шуток."""
+    import re as _re
+    sents = [s for s in _re.split(r"(?<=[.!?…])\s+", (text or "").strip()) if s.strip()]
+    if not sents:
+        return ["пустой отзыв"]
+    probs = []
+    long_s = [s for s in sents if len(s.split()) > 26]
+    if long_s:
+        probs.append(f"слишком длинные предложения ({len(long_s)})")
+    listed = [s for s in sents if s.count(",") >= 4 and "!" not in s and "?" not in s]
+    if listed:
+        probs.append(f"похоже на перечисление списком ({len(listed)})")
+    if motif_names:
+        low = (text or "").lower()
+        used = sum(low.count(str(m).lower().split()[0]) for m in motif_names if m)
+        if used < norms["jokes_min"]:
+            probs.append(f"мало шуток/образов ({used} из {norms['jokes_min']})")
+    if len(sents) < 3:
+        probs.append("слишком коротко и сухо")
+    return probs
 
 
 def compose(provider, model, script, tone=None, soft_target=(4, 8), temperature=0.7,
-            guide="", motifs=None, timeout=None):
+            guide="", motifs=None, timeout=None, params=None):
     tone = tone or {}
     t = (f"тон: энтузиазм={tone.get('enthusiasm', 0.6)}, "
          f"обидчивость={tone.get('offense', 0.5)}, язвительность={tone.get('sass', 0.5)}; "
          f"мягкая цель длины: {soft_target[0]}–{soft_target[1]} предложений.")
+    p = params or {}
+    body, shown = _script_text(script, max_sig=int(p.get("script_max_significant", 3) or 3),
+                               max_minor=int(p.get("script_max_minor", 2) or 2))
+    norms = _norms(shown, p)
     m = ""
     if motifs:
         from .motifs import prompt_block
-        b = prompt_block(motifs)
+        b = prompt_block(motifs, min_uses=norms["jokes_min"], max_uses=norms["jokes_max"])
         if b:
             m = "\n\n" + b
     g = ""
@@ -68,8 +129,25 @@ def compose(provider, model, script, tone=None, soft_target=(4, 8), temperature=
         g = ("\n\nМЕТОДИЧКА (подсказка по приёмам; можешь опираться на неё в советах и кратко "
              "указать §раздел, но НЕ пересказывай её):\n" + guide)
     user = (f"{t}\n\nВЫВОДЫ АНАЛИЗА (озвучь, не пересказывай дословно):\n"
-            f"{_script_text(script)}{g}{m}\n\nНапиши отзыв критика (только текст отзыва).")
+            f"{body}{g}{m}{_rhythm_block(norms)}\n\n"
+            "Напиши отзыв критика: живо, по одной мысли с реакцией, без списков "
+            "(только текст отзыва).")
     system = SYSTEM + "\n\n---\nПРАВИЛА ПЕРСОНАЖА:\n" + _persona()
-    return provider.chat(model, [{"role": "system", "content": system},
-                                 {"role": "user", "content": user}],
-                         temperature=temperature, timeout=timeout).strip()
+    msgs = [{"role": "system", "content": system}, {"role": "user", "content": user}]
+    text = provider.chat(model, msgs, temperature=temperature, timeout=timeout).strip()
+    # один короткий ретрай, если ритм явно нарушен
+    tries = int(p.get("style_retry", 1) or 0)
+    names = [motifs.get("main")] + list(motifs.get("others") or []) if isinstance(motifs, dict) else []
+    while tries > 0:
+        probs = style_problems(text, norms, names)
+        if not probs:
+            break
+        tries -= 1
+        msgs = msgs + [{"role": "assistant", "content": text},
+                       {"role": "user", "content": "Перепиши короче и живее, исправив: "
+                        + "; ".join(probs) + ". Только текст отзыва."}]
+        try:
+            text = provider.chat(model, msgs, temperature=temperature, timeout=timeout).strip()
+        except Exception:
+            break
+    return text

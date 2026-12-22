@@ -8,7 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from critic import consensus, judge, pipeline, verdict  # noqa: E402
+from critic import consensus, judge, pipeline, verdict, voice  # noqa: E402
 from critic.knowledge import load_labels, load_rubric  # noqa: E402
 from critic.provider import Provider, ProviderError  # noqa: E402
 
@@ -85,6 +85,28 @@ class TestConsensusClose(unittest.TestCase):
                               for k, v in next(it).items()],
             similarity=0.9)
         self.assertEqual(meta["runs"], 2)
+
+
+class TestVoiceNorms(unittest.TestCase):
+    def test_norms_scale_with_thoughts(self):
+        n = voice._norms(9)
+        self.assertEqual(n["thoughts"], 9)
+        self.assertEqual(n["jokes"], 3)          # 9 / 3.5
+        self.assertEqual(n["reactions"], 6)      # 9 / 1.5
+        self.assertGreaterEqual(n["jokes"], n["jokes_min"])
+        self.assertLessEqual(n["jokes"], n["jokes_max"])
+
+    def test_script_text_caps_and_counts(self):
+        sc = {"praise_significant": [{"facet": "a", "axis": "b", "value": "c", "evidence": ""}] * 9}
+        body, shown = voice._script_text(sc, max_sig=3, max_minor=2)
+        self.assertEqual(shown, 3)
+        self.assertIn("остальное перечислять не нужно", body)
+
+    def test_style_problems_detects_list_and_few_jokes(self):
+        text = "Коротко! Ещё раз. А тут, знаешь, я, кажется, очень, прямо, совсем устала и всё."
+        probs = voice.style_problems(text, voice._norms(9), ["хомяки"])
+        self.assertTrue(any("перечислен" in p for p in probs))
+        self.assertTrue(any("шуток" in p for p in probs))
 
 
 class TestFewShotLimit(unittest.TestCase):
