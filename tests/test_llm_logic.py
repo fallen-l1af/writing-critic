@@ -422,7 +422,7 @@ class TestWaitingBubble(unittest.TestCase):
         self.assertEqual(len(qs), len(set(qs)))
         self.assertLessEqual(set(qs), {q["text"] for q in quotes.pool()})
         self.assertIsNone(got[2]["quote"])                       # каждое третье — о работе
-        self.assertIn(qs[0].rstrip("."), p.asked[0][1]["content"].replace("„", "«"))
+        self.assertIn(quotes.quoted(got[0]["quote"]), p.asked[0][1]["content"])
         self.assertIn("Ого, номер 0!", p.asked[1][1]["content"])     # просим не повторяться
 
     def test_talk_without_voice(self):
