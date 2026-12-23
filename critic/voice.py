@@ -139,6 +139,12 @@ def _rhythm_block(norms):
     )
 
 
+def _stem(w):
+    """Грубая основа слова для поиска упоминания образа: «крокодилы»→«крокодил», «чайки»→«чайк»."""
+    w = re.sub(r"[^а-яёa-z]", "", str(w or "").lower()).replace("ё", "е")
+    return w.rstrip("ыиаеоюя")
+
+
 def style_problems(text, norms, motif_names=()):
     """Дешёвая проверка ритма: слишком длинные предложения, «списки» через запятую, мало шуток."""
     import re as _re
@@ -156,8 +162,8 @@ def style_problems(text, norms, motif_names=()):
     if len(sents) >= 3 and len(tags) >= len(sents):
         probs.append("метка эмоции почти на каждое предложение — нужно 2–5 предложений на блок")
     if motif_names:
-        low = (text or "").lower()
-        used = sum(low.count(str(m).lower().split()[0]) for m in motif_names if m)
+        low = (text or "").lower().replace("ё", "е")
+        used = sum(low.count(_stem(m)) for m in motif_names if m)
         if used < norms["jokes_min"]:
             probs.append(f"мало шуток/образов ({used} из {norms['jokes_min']})")
     if len(sents) < 3:
