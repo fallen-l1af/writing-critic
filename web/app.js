@@ -18,12 +18,23 @@ const waiting = new Map();
 let seq = 0;
 
 worker.onmessage = ({ data }) => {
+  if (data.total) return showLoaded(data.loaded, data.total);
   const w = waiting.get(data.id);
   if (data.progress) return w.on.progress?.(data.progress);
   if (data.got) return w.on.got?.(data.got);
   waiting.delete(data.id);
   if (data.error) w.fail(new Error(data.error)); else w.ok(data.result);
 };
+
+const mb = (bytes) => (bytes / 1e6).toFixed(1).replace(".", ",");
+
+function showLoaded(now, total) {
+  const done = now >= total, bar = $("progress", loading) || el("progress");
+  bar.max = total;
+  bar.value = now;
+  loading.replaceChildren(done ? "Поли просыпается: всё загружено, запускаю критика…"
+    : `Поли просыпается: загружено ${mb(now)} из ${mb(total)} МБ. В следующий раз будет быстрее.`, bar);
+}
 
 function ask(op, name, args = {}, on = {}) {
   return new Promise((ok, fail) => {
@@ -458,7 +469,8 @@ face(mood);
 idle();
 blink();
 sys(GREETING);
-const loading = sys("Поли просыпается: первая загрузка — около 12 МБ, дальше быстрее…");
+const loading = sys("Поли просыпается…");
+loading.ariaLive = "off";                      // иначе программа чтения с экрана произносит каждое число
 
 try {
   about = await ask("call", "about");

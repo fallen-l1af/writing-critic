@@ -4,7 +4,26 @@
 let bridge;
 const ready = boot();
 
+// Сколько скачано из BYTES (их считает web/build.py): только тяжёлые файлы, мелочь на полоску не влияет.
+const BYTES = __BYTES__, HEAVY = /(\.wasm|stdlib\.zip|code\.zip\?.*)$/;
+
+function counting(download) {
+  let got = 0;
+  return async (...args) => {
+    const r = await download(...args);
+    if (!r.ok || !r.body || !HEAVY.test(r.url)) return r;
+    const count = new TransformStream({ transform(part, out) {
+      got += part.length;
+      postMessage({ loaded: got, total: BYTES });
+      out.enqueue(part);
+    } });
+    return new Response(r.body.pipeThrough(count), { status: r.status, headers: r.headers });
+  };
+}
+
 async function boot() {
+  const download = self.fetch;
+  self.fetch = counting(download.bind(self));
   const { loadPyodide } = await import("./__PYODIDE__/pyodide.mjs");
   const [py, code] = await Promise.all([
     loadPyodide({ indexURL: new URL("./__PYODIDE__/", import.meta.url).href }),
@@ -13,6 +32,7 @@ async function boot() {
       return r.arrayBuffer();
     }),
   ]);
+  self.fetch = download;
   py.FS.mkdirTree("/app");
   py.unpackArchive(code, "zip", { extractDir: "/app" });
   py.runPython("import sys; sys.path.insert(0, '/app')");

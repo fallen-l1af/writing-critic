@@ -140,9 +140,10 @@ def build(out):
     page = {n: (WEB / n).read_text(encoding="utf-8") for n in PAGE}
     faces = "".join(p.read_text(encoding="utf-8") for p in sorted((out / "faces").iterdir()))
     ver = hashlib.sha256(code + "".join(page.values()).encode() + faces.encode()).hexdigest()[:10]
+    heavy = len(code) + sum((py / n).stat().st_size for n in ("pyodide.asm.wasm", "python_stdlib.zip"))
     for name, text in page.items():
         text = (text.replace("__VERSION__", ver).replace("__PYODIDE__", py.name)
-                .replace("__FACES__", json.dumps(moods, ensure_ascii=False)))
+                .replace("__FACES__", json.dumps(moods, ensure_ascii=False)).replace("__BYTES__", str(heavy)))
         (out / name).write_text(text, encoding="utf-8")
     size = sum(f.stat().st_size for f in out.rglob("*") if f.is_file())
     print(f"{out}: {size / 1e6:.1f} МБ, версия {ver}")

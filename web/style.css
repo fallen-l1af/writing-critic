@@ -45,6 +45,11 @@ main > header, #guide > header { display: flex; justify-content: space-between; 
 .user { background: var(--user); margin-left: 28px; }
 .sys { background: var(--sys); color: var(--muted); font-size: 1rem; }
 .sys button { margin-left: 10px; }
+.sys progress { display: block; width: min(360px, 100%); height: 8px; margin-top: 8px; border: 0;
+  border-radius: 4px; overflow: hidden; appearance: none; background: var(--button); }
+.sys progress::-webkit-progress-bar { background: var(--button); }
+.sys progress::-webkit-progress-value { background: var(--accent); }
+.sys progress::-moz-progress-bar { background: var(--accent); }
 .critic { background: var(--critic); }
 .block { display: flex; gap: 14px; }
 .block + .block { margin-top: 14px; }
