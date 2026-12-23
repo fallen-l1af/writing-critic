@@ -92,11 +92,12 @@ def review(text, cfg=None, use_llm=True, temperature=0.0, judge_fn=None, tone=No
     gg_pre = structures.active_genres(ctx["labels"], genres)
     hint = (f"РАСПОЗНАННЫЕ ЖАНРЫ (genre.detect): {', '.join(genres)}. "
             "Ось genre — мультизначная: перечисли все подходящие жанры.") if genres else ""
+    nr_min = max(1, int(params.get("n_runs_min", 2) or 2))
     items, meta = consensus.run_adaptive(
         p_judge, jm, ctx["labels"], ctx["facets"], ctx["norm"],
-        min_runs=params.get("n_runs_min", 2), max_runs=params.get("n_runs_max", 3),
+        min_runs=nr_min, max_runs=params.get("n_runs_max", 3),
         temperature=temperature, judge_fn=judge_fn, norm_text=ctx["norm"], few_shot=fs,
-        parallel_first=params.get("judge_parallel_first", 2),
+        parallel_first=nr_min,               # старт — сразу минимум прогонов, параллельно (D-196)
         similarity=params.get("vote_similarity", 0.9), progress=progress,
         active_groups=structs + gg_pre, hint=hint)
     sig = {(i["facet"], i["axis"]): i["value"] for i in items}

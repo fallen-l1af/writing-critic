@@ -2014,3 +2014,13 @@
 - **Последствия.** `critic/provider.py`, `critic/config.py`, `config.toml`, `secrets.toml.example`,
   `critic/pipeline.py`, `ui/app.py` (`open_models_dialog`, `_chalk_note`, кнопка в панели); README,
   ARCHITECTURE, CONVENTIONS.
+
+### D-196. Стартовые прогоны судьи идут параллельно и равны `n_runs_min`
+
+- **Выбор.** Первый заход судьи — сразу `n_runs_min` прогонов **параллельно** (`parallel_first =
+  n_runs_min`); дальше по одному до `n_runs_max`. Параметр `judge_parallel_first` из `config.toml`
+  убран.
+- **Почему.** Раньше стартовало всегда 2 прогона независимо от минимума; если пользователь ставил
+  минимум 3–4, первые прогоны шли частично последовательно. Теперь стартует ровно столько, сколько
+  просил пользователь, и сразу параллельно.
+- **Последствия.** `critic/pipeline.py`, `config.toml`, `docs/ARCHITECTURE.md`.

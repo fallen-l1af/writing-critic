@@ -107,7 +107,7 @@ flowchart LR
   главный поток через **очередь** (`App._uiq`/`_pump_ui`), а не через `after` из воркера
   (Tkinter не потокобезопасен) — иначе окно зависает (D-163).
 - Провайдер: таймаут запроса `[params].llm_timeout` (90 с) и `llm_retries` (1 повтор для
-  429/5xx); голосование судьи — первые `judge_parallel_first` (2) прогонов параллельно, дальше по
+  429/5xx); голосование судьи — первые `n_runs_min` прогонов параллельно, дальше по
   одному, ранняя остановка при совпадении с **накопленным большинством** осей ≥ `vote_similarity` (0.85); индикатор шага в чате.
 - `config.toml` (в репозитории): `providers.slot1/slot2` (`label/kind/base_url`), `roles` (judge/voice), `models.judge/voice/chat`,
   `params`, `n_runs`-overrides, `soft_target_sentences`.
