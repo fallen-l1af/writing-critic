@@ -48,6 +48,7 @@ const caption = (slot) => `${slot.at(-1)} · ${label(slot)}${slot === FREE ? " (
 const used = () => [...new Set(Object.values(mine.roles).map((r) => r.slot))];
 
 export const places = () => [...new Set(used().map(label))].join(" и ");
+export const isFree = () => used().includes(FREE);
 export const nameOf = (address) => {
   const slot = used().find((s) => url(s) && address.startsWith(url(s).replace(/\/+$/, "")));
   return slot ? label(slot) : new URL(address).host;

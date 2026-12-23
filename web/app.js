@@ -465,6 +465,7 @@ try {
   settings.start(about, { ask, sys, changed() {
     if ($(".no-key", chat)) lacking("judge", "voice");
     $("#where").textContent = `Рассказ уходит только сюда: ${settings.places()}.`;
+    $("#free-limit").hidden = !settings.isFree();
   } });
   const old = lastTime();
   if (!old?.page) await fresh();
