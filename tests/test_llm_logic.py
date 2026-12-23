@@ -113,10 +113,10 @@ class TestChunks(unittest.TestCase):
         by = {c["key"]: c for c in ch}
         self.assertIn("facet:Персонажи", by)            # arc + character-appeal слиты
         self.assertIn("structure:kishotenketsu", by)
-        self.assertIn("minor:Стиль и язык", by)          # мелочь → сводный блок
-        self.assertIn("minor:Техника и повторы", by)
+        self.assertIn("minor:Мелочи по языку", by)      # мелочь → сводный блок
+        self.assertIn("minor:Мелочи по технике", by)
         self.assertTrue(by["facet:Персонажи"]["significant"])
-        self.assertTrue(by["minor:Стиль и язык"]["digest"])
+        self.assertTrue(by["minor:Мелочи по языку"]["digest"])
         self.assertGreaterEqual(by["facet:Персонажи"]["budget"], 3)
         lo, hi = chunks.total_budget(ch)
         self.assertGreater(hi, lo)

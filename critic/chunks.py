@@ -30,10 +30,10 @@ MERGE_MAX = 8          # если в объединении больше нах�
 
 # ведёрки для мелочи без значимой «родни»
 DIGEST = [
-    ("Стиль и язык", {"prose", "immersion", "tone", "imagery"}),
-    ("Техника и повторы", {"repetition", "continuity", "economy", "form", "audience"}),
+    ("Мелочи по языку", {"prose", "immersion", "tone", "imagery"}),
+    ("Мелочи по технике", {"repetition", "continuity", "economy", "form", "audience"}),
 ]
-DIGEST_FALLBACK = "Прочее"
+DIGEST_FALLBACK = "Мелочи"
 
 _SIGN_KEYS = (("praise_significant", "+"), ("praise_minor", "+"),
               ("critique_significant", "-"), ("critique_minor", "-"))
@@ -185,8 +185,9 @@ def brief(script, chunks, concept_names=None, max_minor=None):
     for c in chunks:
         n = len(c["praise"]) + len(c["critique"])
         if c.get("digest"):
-            lines.append(f"[мелко] МЕЛОЧИ: {c['name']} (находок: {n}; ≈{c['budget']} предл., коротко, "
-                         "каждая находка — что это и что делать)")
+            lines.append(f"[мелко] МЕЛОЧИ: {c['name']} (находок: {n}; ≈{c['budget']} предл.) — "
+                         "ОТДЕЛЬНЫЙ короткий блок с отдельной меткой эмоции; на каждую находку "
+                         "микропояснение (что это и что делать)")
         else:
             head = "значимо"
             if c["kind"] == "structure":
