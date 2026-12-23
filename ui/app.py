@@ -1928,6 +1928,10 @@ class App(tk.Tk):
                 for c in info.winfo_children():
                     c.destroy()
                 lab(info, f"{svc['about']} {svc['steps']}", pady=(4, 0))
+                link = tk.Label(info, text=f"Создать ключ {svc['label']}", bg=PANEL, fg=LINK, cursor="hand2",
+                                font=("Sans", 9, "underline"))
+                link.pack(anchor="w")
+                link.bind("<Button-1>", lambda _e: webbrowser.open(svc["key_url"]))
                 lab(info, svc["privacy"], pady=(4, 0))
                 lab(info, f"Советуем: судья — {svc['judge'][0]}, голос — {svc['voice'][0]}.", pady=(4, 0))
                 if "{account}" in svc["base_url"]:
