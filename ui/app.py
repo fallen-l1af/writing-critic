@@ -1410,8 +1410,7 @@ class App(tk.Tk):
             return None
 
     def open_models_dialog(self):
-        """Страница «Модели и провайдеры»: два провайдера (slot1 обязателен, slot2 опционален),
-        привязка ролей (судья, голос/диалог) и выбор моделей (D-195)."""
+        """Страница «Модели и провайдеры»: роли (сверху) + два провайдера; slot2 сворачивается (D-195)."""
         w = tk.Toplevel(self)
         try: w.transient(self)
         except Exception: pass
@@ -1444,34 +1443,7 @@ class App(tk.Tk):
                          state="readonly").pack(side="left")
             return r
 
-        f1 = tk.Frame(w, bg=PANEL); f1.pack(fill="x", padx=14, pady=(12, 0))
-        lab(f1, "Провайдер 1 (обязательный)", bold=True)
-        v1l = tk.StringVar(value=s1.get("label") or "requesty")
-        v1u = tk.StringVar(value=s1.get("base_url") or "")
-        v1k = tk.StringVar(value=config.load_key(self.cfg, s1.get("key_name") or "slot1") or "")
-        v1t = tk.StringVar(value=s1.get("kind") or "openai")
-        lab(f1, "Название (label)"); ent(f1, v1l)
-        kr = kind_row(f1, v1t)
-        ph = self._chalk_note(["Для Claude поставь kind=anthropic"], arrow="left")
-        if ph:
-            hl = tk.Label(kr, image=ph, bg=PANEL); hl.image = ph; hl.pack(side="left", padx=10)
-        lab(f1, "base_url — адрес модели"); ent(f1, v1u)
-        lab(f1, "api_key — пропуск (хранится в secrets.toml)"); ent(f1, v1k, show="*")
-
-        f2 = tk.Frame(w, bg=PANEL); f2.pack(fill="x", padx=14, pady=(12, 0))
-        on2 = tk.BooleanVar(value=bool(s2))
-        tk.Checkbutton(f2, text="Провайдер 2 (необязательный) — запасной аэродром",
-                       variable=on2, bg=PANEL, fg=WHITE, selectcolor=PANEL,
-                       activebackground=PANEL, activeforeground=WHITE).pack(anchor="w")
-        v2l = tk.StringVar(value=s2.get("label") or "")
-        v2u = tk.StringVar(value=s2.get("base_url") or "")
-        v2k = tk.StringVar(value=(config.load_key(self.cfg, "slot2") if s2 else ""))
-        v2t = tk.StringVar(value=s2.get("kind") or "openai")
-        lab(f2, "Название (label)"); ent(f2, v2l)
-        kind_row(f2, v2t)
-        lab(f2, "base_url"); ent(f2, v2u)
-        lab(f2, "api_key"); ent(f2, v2k, show="*")
-
+        # --- роли (вынесены наверх)
         fr = tk.Frame(w, bg=PANEL); fr.pack(fill="x", padx=14, pady=(14, 0))
         lab(fr, "Роли: кто на каком провайдере и модели", bold=True)
         rj = tk.StringVar(value=rl.get("judge") or "slot1")
@@ -1490,6 +1462,45 @@ class App(tk.Tk):
         role_row(fr, "Судья", rj, mj)
         role_row(fr, "Голос/диалог", rv, mv)
         lab(fr, "(модель можно вписать вручную — id зависит от провайдера)")
+
+        # --- провайдер 1
+        f1 = tk.Frame(w, bg=PANEL); f1.pack(fill="x", padx=14, pady=(14, 0))
+        lab(f1, "Провайдер 1 (обязательный)", bold=True)
+        v1l = tk.StringVar(value=s1.get("label") or "requesty")
+        v1u = tk.StringVar(value=s1.get("base_url") or "")
+        v1k = tk.StringVar(value=config.load_key(self.cfg, s1.get("key_name") or "slot1") or "")
+        v1t = tk.StringVar(value=s1.get("kind") or "openai")
+        lab(f1, "Название (label)"); ent(f1, v1l)
+        kr = kind_row(f1, v1t)
+        ph = self._chalk_note(["Для Claude поставь kind=anthropic"], arrow="left")
+        if ph:
+            hl = tk.Label(kr, image=ph, bg=PANEL); hl.image = ph; hl.pack(side="left", padx=10)
+        lab(f1, "base_url — адрес модели"); ent(f1, v1u)
+        lab(f1, "api_key — пропуск (хранится в secrets.toml)"); ent(f1, v1k, show="*")
+
+        # --- провайдер 2 (поля разворачиваются по галочке)
+        f2 = tk.Frame(w, bg=PANEL); f2.pack(fill="x", padx=14, pady=(14, 0))
+        on2 = tk.BooleanVar(value=bool(s2))
+        v2l = tk.StringVar(value=s2.get("label") or "")
+        v2u = tk.StringVar(value=s2.get("base_url") or "")
+        v2k = tk.StringVar(value=(config.load_key(self.cfg, "slot2") if s2 else ""))
+        v2t = tk.StringVar(value=s2.get("kind") or "openai")
+        body2 = tk.Frame(f2, bg=PANEL)
+
+        def toggle2():
+            if on2.get():
+                body2.pack(fill="x", pady=(4, 0))
+            else:
+                body2.pack_forget()
+
+        tk.Checkbutton(f2, text="Провайдер 2 (необязательный) — запасной аэродром",
+                       variable=on2, command=toggle2, bg=PANEL, fg=WHITE, selectcolor=PANEL,
+                       activebackground=PANEL, activeforeground=WHITE).pack(anchor="w")
+        lab(body2, "Название (label)"); ent(body2, v2l)
+        kind_row(body2, v2t)
+        lab(body2, "base_url"); ent(body2, v2u)
+        lab(body2, "api_key"); ent(body2, v2k, show="*")
+        toggle2()
 
         def save():
             providers = {"slot1": {"label": v1l.get().strip() or "slot1",
