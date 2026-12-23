@@ -31,8 +31,8 @@ class Job:
 
     current = None
 
-    def __init__(self, fn):
-        self.fn, self.got, self.last = fn, {}, []
+    def __init__(self, fn, cfg=None):
+        self.fn, self.cfg, self.got, self.last = fn, cfg, {}, []
 
     def post(self, url, headers, body, timeout, retries):
         key = hashlib.sha256((url + json.dumps(body, sort_keys=True)).encode("utf-8")).hexdigest()
@@ -43,21 +43,22 @@ class Job:
                             "timeout": timeout, "retries": retries}])
         ans = self.got[cid]
         if "error" in ans:
+            self.failed = {"text": ans["error"], "url": url}
             raise provider.ProviderError(ans["error"])
         return ans["data"]
 
     def step(self, answers=None):
-        """{"ask": [запросы], "progress": …} | {"done": …} | {"error": …}"""
+        """{"ask": [запросы], "progress": …} | {"done": …} | {"error": …, "failed": {text, url}|null}"""
         if answers:
             self.got.update(answers)
             self.last = list(answers)
-        self.seen, self.note, Job.current = {}, "", self
+        self.seen, self.note, self.failed, Job.current = {}, "", None, self
         try:
             return {"done": self.fn(self)}
         except Pending as p:
             return {"ask": p.calls, "progress": self.note}
         except provider.ProviderError as e:
-            return {"error": f"Ошибка провайдера: {e}"}
+            return {"error": f"Ошибка провайдера: {e}", "failed": self.failed}
         except Exception as e:
             return {"error": f"Сбой: {e}"}
         finally:
@@ -95,7 +96,7 @@ class Page:
 
     def __init__(self):
         self.jobs, self.n = {}, 0
-        self.talk = None
+        self.talk, self.mine = None, {}
         self.clear()
 
     def clear(self):
@@ -105,24 +106,52 @@ class Page:
 
     def about(self):
         """Что странице нужно знать при запуске."""
-        svc = {k: {f: s.get(f, "") for f in ("label", "key_url", "about", "steps", "privacy")}
-               for k, s in config.free_services().items()}
-        return {"services": svc, "moods": EMOTIONS, "name": persona.meta()["name"],
+        name, svc = next(iter(config.free_services().items()))
+        cfg = config.load_config()
+        own = config.providers(cfg).get("slot1") or {}
+        pref = knowledge.preferred_folders()
+        return {"free": {"service": name, "models": list(dict.fromkeys(svc["judge"] + svc["voice"])),
+                         **{f: svc[f] for f in ("label", "base_url", "key_url", "about", "steps", "privacy")}},
+                "own": {"label": own.get("label", ""), "url": own.get("base_url", "")},
+                "models": {"openai": config.MODELS, "anthropic": config.CLAUDE_MODELS,
+                           "voice_first": config.VOICE_FIRST},
+                "runs": [cfg["params"]["n_runs_min"], cfg["params"]["n_runs_max"]],
+                "authors": [{"name": a["name"], "folder": a["folder"], "on": a["folder"] in pref}
+                            for a in knowledge.load_literature()["authors"] if "/pd/" in a.get("folder", "")],
                 "motifs": self.motifs, "guide": advisor.GUIDE.read_text(encoding="utf-8"),
                 "bubble": {k.lower(): getattr(waiting, k)
                            for k in ("FIRST", "EVERY", "FADE_FROM", "LIFE", "LEAD")}}
 
-    def setup(self, service="", key="", name="", gender=""):
-        """Файлы живут в памяти вкладки: ключ и имя хранит только браузер пользователя."""
-        config.save_key(config.load_config(), f"free_{service}", key)
-        config.save_user(None, name, gender or "n", pet_names_on=False)
-        if self.talk and key:                    # облачко повторённого разбора — уже с новым ключом
-            self.talk.provider = config.provider_for(config.load_config(), "voice")
+    def setup(self, **mine):
+        """Настройки страницы: {name, gender, providers, roles, runs, authors}; хранит их только браузер.
+
+        providers: {слот: {on, label, kind, base_url, key}}, roles: {роль: {slot, model}}."""
+        self.mine = mine
         return {}
 
-    def _start(self, fn):
+    def _cfg(self):
+        """Конфиг задачи. Файлы живут в памяти вкладки; пишем их здесь, а не в setup: правка настроек
+        посреди разбора сменила бы запросы судьи, и повтор спросил бы (и оплатил) их заново."""
+        m, cfg = self.mine, config.load_config()
+        cfg["user"] = {"name": m.get("name", ""), "gender": m.get("gender") or "n", "pet_names_on": False}
+        if m.get("authors") is not None:
+            knowledge.save_preferred(m["authors"])
+        if m.get("runs"):
+            cfg["params"].update(n_runs_min=m["runs"][0], n_runs_max=m["runs"][1])
+        if m.get("providers"):
+            cfg["providers"] = {}
+            for slot, p in m["providers"].items():
+                name = f"free_{p['service']}" if slot == config.FREE else slot
+                cfg["providers"][slot] = {**p, "key": name}
+                config.save_key(cfg, name, p.get("key", ""))
+            cfg["roles"] = {r: d["slot"] for r, d in m["roles"].items()}
+            cfg["models"].update({r: d["model"] for r, d in m["roles"].items()})
+            cfg["models"]["chat"] = cfg["models"]["voice"]       # жанр — у провайдера голоса, там своих id
+        return cfg
+
+    def _start(self, fn, cfg=None):
         self.n += 1
-        self.jobs[self.n] = Job(fn)
+        self.jobs[self.n] = Job(fn, cfg)
         return {"job": self.n}
 
     def step(self, job, answers=None):
@@ -132,12 +161,27 @@ class Page:
         return res
 
     def retry(self, job):
-        self.jobs[job].forget_last()
+        """Ещё раз, уже с нынешними настройками: переспросим сорвавшееся и то, для чего сменили модель."""
+        job = self.jobs[job]
+        job.forget_last()
+        job.cfg = self._cfg()
+        if self.talk:
+            self.talk.provider = config.provider_for(job.cfg, "voice")
+            self.talk.model = job.cfg["models"]["voice"]
         return {}
+
+    def check(self, kind, url, key, model):
+        """Отвечает ли модель (D-226): {ok: true|false|null, why}."""
+        def run(job):
+            ok, why = provider.check(provider.make_provider(kind, url, key), model)
+            if any("нет связи" in a.get("error", "") for a in job.got.values()):
+                why = "нет связи: проверьте адрес; бывает, что сервис не пускает запросы из браузера"
+            return {"ok": ok, "why": why}
+        return self._start(run)
 
     # ------------------------------------------------------------ задачи
     def review(self, text):
-        cfg = config.load_config()
+        cfg = self._cfg()
         mot = self.motifs
         self.talk = self._talk(text, cfg)
 
@@ -145,31 +189,32 @@ class Page:
             def progress(msg):
                 job.note = str(msg)
 
-            res = pipeline.review(text, cfg=cfg, motifs=mot, progress=progress,
-                                  temperature=cfg["params"].get("temperature", 0.0))
+            res = pipeline.review(text, cfg=job.cfg, motifs=mot, progress=progress,
+                                  temperature=job.cfg["params"].get("temperature", 0.0))
             meta = session.meta_line(res)
             self.brief = session.brief(res, meta)
             self._say("Разбор рассказа: " + meta)
             return {"meta": meta, "text": res["review"].strip(), "vote": res["vote"],
                     "pieces": [{"mood": m, "start": st, "parts": _parts(s, links + guide.refs(s))}
                                for m, s, st, links in session.pieces(res["review"])],
-                    "partial": res["review"] == pipeline._fallback_review(res["script"])}
-        return self._start(run)
+                    "partial": res["review"] == pipeline._fallback_review(res["script"]),
+                    "failed": job.failed}
+        return self._start(run, cfg)
 
     def chat(self, text):
-        cfg = config.load_config()
+        cfg = self._cfg()
         self._say("Пользователь: " + text[:300])
         ctx = {"brief": self.brief, "history": session.recent(self.log), "motifs": self.motifs,
                "persona_text": persona.for_prompt(user=config.load_user(cfg), limit=4000)}
 
-        def run(_job):
-            res = advisor.chat(config.provider_for(cfg, "voice"), cfg["models"]["voice"],
+        def run(job):
+            res = advisor.chat(config.provider_for(job.cfg, "voice"), job.cfg["models"]["voice"],
                                knowledge.load_concepts(), text, temperature=0.3, **ctx)
             reply = res["reply"] + (f"\n\n[концепции: {', '.join(res['ids'])}]" if res["ids"] else "")
             self._say("Критик: " + reply[:300])
             return {"text": reply, "mood": res["emotion"], "suggest": res["suggest"],
                     "parts": _parts(reply, guide.links(reply) + guide.refs(reply))}
-        return self._start(run)
+        return self._start(run, cfg)
 
     def _talk(self, text, cfg):
         try:

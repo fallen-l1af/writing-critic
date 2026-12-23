@@ -8,6 +8,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 C = ROOT / "concepts"
+PREFERRED = C / "preferred_authors.txt"      # выбор пользователя
 
 
 def load_concepts(path=None):
@@ -70,15 +71,19 @@ def load_literature(path=None):
 def preferred_folders(path=None):
     """Папки приоритетных авторов: из concepts/preferred_authors.txt (если есть),
     иначе — из literature.txt (авторы с preferred: true)."""
-    prefs = C / "preferred_authors.txt"
-    if prefs.exists():
-        return {ln.strip() for ln in prefs.read_text(encoding="utf-8").splitlines()
+    if PREFERRED.exists():
+        return {ln.strip() for ln in PREFERRED.read_text(encoding="utf-8").splitlines()
                 if ln.strip() and not ln.startswith("#")}
     out = set()
     for a in (load_literature(path) or {}).get("authors", []):
         if a.get("preferred"):
             out.add(a.get("folder", ""))
     return {x for x in out if x}
+
+
+def save_preferred(folders):
+    PREFERRED.write_text("# Приоритетные авторы (заполняется из GUI). Одна папка в строке.\n"
+                         + "".join(f + "\n" for f in folders), encoding="utf-8")
 
 
 def author_folder(fixture):

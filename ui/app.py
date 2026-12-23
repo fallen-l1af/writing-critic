@@ -38,6 +38,8 @@ import text_size  # noqa: E402  (ui/text_size.py)
 from bubble import Bubble  # noqa: E402  (ui/bubble.py)
 from critic import config, guide, petnames, pipeline, session  # noqa: E402
 from critic import motifs as motifs_mod  # noqa: E402
+from critic import knowledge  # noqa: E402
+from critic.config import MODELS, VOICE_FIRST  # noqa: E402
 from critic.provider import ProviderError, check, make_provider  # noqa: E402
 
 BG = "#12141c"
@@ -61,11 +63,6 @@ COPY_DONE = "#2f7d4f"
 FACE_ASPECT = 152.0 / 168.0     # соотношение сторон лица (ширина / высота), если контент не найден
 _EMO_TAG_RE = re.compile(r"\[\s*([а-яёА-ЯЁ]+)\s*\]")   # метка эмоции в отзыве: [восторг]
 
-MODELS = ["google/gemini-3.1-pro-preview", "openai/gpt-5.5",
-          "moonshot/kimi-k3.1-pro", "deepseek/deepseek-v4-pro-0813",
-          "google/gemini-3.1-flash-lite", "deepseek/deepseek-v4.1-flash"]
-CLAUDE_MODELS = ["claude-opus-5-6", "claude-sonnet-5-6", "claude-haiku-5-5"]
-VOICE_FIRST = ("deepseek/deepseek-v4.1-flash", "claude-sonnet-5-6")     # что предлагать голосу
 WAIT = (None, "проверяю…")       # модель спросили, ответа ещё нет
 
 
@@ -872,16 +869,11 @@ class App(tk.Tk):
         self._authors_btn.config(text=f"Приоритетные авторы ({n}) ▾")
 
     def _save_prefs(self):
-        p = os.path.join(ROOT, "concepts", "preferred_authors.txt")
+        folders = [f for f, v in self._author_vars.items() if v.get()]
         try:
-            with open(p, "w", encoding="utf-8") as fh:
-                fh.write("# Приоритетные авторы (заполняется из GUI). Одна папка в строке.\n")
-                for f, v in self._author_vars.items():
-                    if v.get():
-                        fh.write(f + "\n")
+            knowledge.save_preferred(folders)
             self._update_authors_label()
-            self._sys("Приоритет авторов сохранён: " +
-                      (", ".join(f for f, v in self._author_vars.items() if v.get()) or "—"))
+            self._sys("Приоритет авторов сохранён: " + (", ".join(folders) or "—"))
         except Exception as e:
             self._sys(f"Не удалось сохранить приоритеты: {e}")
 
@@ -1810,9 +1802,7 @@ class App(tk.Tk):
             """Список моделей, пока его не меняли."""
             if slot == config.FREE:
                 return list(dict.fromkeys(free["judge"] + free["voice"]))
-            if var[slot + ".kind"].get() == "anthropic":
-                return CLAUDE_MODELS
-            return MODELS if "requesty" in var[slot + ".url"].get() else []
+            return config.usual_models(var[slot + ".kind"].get(), var[slot + ".url"].get())
 
         def models_of(slot):
             return lists.get(slot) or usual(slot)

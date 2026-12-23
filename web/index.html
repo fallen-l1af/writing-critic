@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://router.requesty.ai; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <title>Writing Critic</title>
 <link rel="icon" href="faces/0.svg?v=__VERSION__">
 <link rel="stylesheet" href="style.css?v=__VERSION__">
@@ -15,7 +15,18 @@
   <div class="who">
     <p id="mood"></p>
     <p id="motifs"></p>
-    <button id="open-setup" type="button">Ключ и обращение</button>
+    <button id="more" type="button" aria-expanded="false" aria-controls="settings">Настройки ▾</button>
+  </div>
+  <div id="settings">
+    <button id="open-models" type="button">Модели и провайдеры</button>
+    <button id="open-user" type="button">Как к вам обращаться</button>
+    <div class="row">Размер текста
+      <span><button type="button" data-size="ui" data-step="-1" aria-label="Мельче">A−</button>
+      <button type="button" data-size="ui" data-step="1" aria-label="Крупнее">A+</button></span></div>
+    <div class="row" title="Больше прогонов — устойчивее вердикт, но дольше и дороже">Прогонов судьи
+      <span><select id="runs-min" aria-label="Не меньше"></select> …
+      <select id="runs-max" aria-label="Не больше"></select></span></div>
+    <details id="authors"><summary></summary><div></div></details>
   </div>
 </aside>
 
@@ -32,8 +43,10 @@
     <div class="bar">
       <button id="open-file" type="button">Открыть файл .txt</button>
       <button id="open-guide" type="button">Методичка</button>
+      <span class="chalk copy-hint"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M7 9 61 5 63 60 5 62 8 4M38 39 94 36 92 93 36 95 39 34"/></svg><span><i>- кнопка </i>копировать</span></span>
       <input id="file" type="file" accept=".txt,.md,text/plain" hidden>
       <span class="gap"></span>
+      <span class="chalk story-hint"><span>прикрепил или напечатал рассказ? <br>жми сюда</span><svg viewBox="0 0 48 30" aria-hidden="true"><path d="M2 12Q24 27 46 16M46 16 37 15M46 16 39 23"/></svg></span>
       <button id="analyze" type="button" disabled>Разобрать рассказ</button>
       <button id="send" type="button" disabled>Поболтать</button>
     </div>
@@ -46,15 +59,18 @@
   <p class="quote"></p><p class="source"></p><p class="remark"></p>
 </div>
 
-<dialog id="setup">
+<dialog id="models">
+  <h2>Кто на каком провайдере и модели</h2>
+  <div class="roles"></div>
+  <p class="note">Какие модели здесь предлагать, настраивается у каждого провайдера ниже: «Модели».</p>
+  <div class="slots"></div>
+  <p class="note">Ключи хранятся только в этом браузере, поэтому на чужом компьютере сотрите их, когда закончите. Рассказ
+    и ключ уходят прямо к выбранному провайдеру: своего сервера у страницы нет.</p>
+  <footer><p class="say" role="status"></p><button class="main" type="button">Закрыть</button></footer>
+</dialog>
+
+<dialog id="user">
   <form method="dialog">
-    <h2>Бесплатный ключ</h2>
-    <p>Критик думает с помощью модели на сервисе <b data-label></b>. Нужен свой ключ, он бесплатный.</p>
-    <p data-about></p>
-    <p><span data-steps></span> <a data-link target="_blank" rel="noopener noreferrer">Получить ключ</a></p>
-    <label>Ключ <input id="key" type="password" autocomplete="off" spellcheck="false"></label>
-    <p class="note"><span data-privacy></span> Больше никуда: своего сервера у страницы нет. Ключ хранится только в этом
-      браузере, поэтому на чужом компьютере сотрите его из поля, когда закончите.</p>
     <h2>Как к вам обращаться</h2>
     <label>Имя <input id="name" type="text" autocomplete="off" maxlength="40" placeholder="можно не указывать"></label>
     <label>Пол <select id="gender">
@@ -65,9 +81,15 @@
 </dialog>
 
 <dialog id="guide">
-  <header><h2>Методичка: как писать, чтобы работало</h2><button type="button">Закрыть</button></header>
+  <header><h2>Методичка: как писать, чтобы работало</h2><span>
+    <button type="button" data-size="guide" data-step="-1" aria-label="Мельче">A−</button>
+    <button type="button" data-size="guide" data-step="1" aria-label="Крупнее">A+</button>
+    <button id="wide-guide" type="button">На всю страницу</button>
+    <button id="close-guide" type="button">Закрыть</button></span></header>
   <article></article>
 </dialog>
+
+<template id="copy-icon"><svg viewBox="0 0 18 16" aria-hidden="true"><path class="back" d="M2 2h8v8H2z"/><path class="front" d="M7 6h8v8H7z"/><path class="tick" d="M4 8l4 4 6-8"/></svg></template>
 
 <script type="module" src="app.js?v=__VERSION__"></script>
 </body>

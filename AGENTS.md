@@ -41,7 +41,7 @@
   `judge`, `consensus`, `verdict`, `voice`, `advisor`, `genre`, `pipeline`, `motifs`, `chunks`,
   `persona`, `petnames`, `quotes`, `waiting`, `guide`, `session`, `cli`, `__main__`.
 - `ui/`: `app.py` (окно tkinter), `face.py`/`face2.py` (лица), `sheets*.py` + `sheets/`, `bubble.py` (облачко ожидания), `backdrop.py` (чат под облачком), `text_size.py` (размеры текста между запусками, D-219), `make_stickers.py`.
-- `web/`: страница для браузера (D-225): `app.js`, `worker.js`, `bridge.py`, `build.py`; выкладывает `.github/workflows/pages.yml`.
+- `web/`: страница для браузера (D-225): `app.js`, `settings.js` (D-228), `dom.js`, `worker.js`, `bridge.py`, `build.py`; выкладывает `.github/workflows/pages.yml`.
 - `concepts/`: `concepts.txt` (≈173), `labels.txt` (оси/каркасы/жанры, меню ярлыков), `rubric.txt`
   (веса, формула, порог), `examples.txt` (few-shot), `quotes.txt` (литературные цитаты для голоса, D-208), `waiting.txt` (запасные реплики облачка, D-212), `guide_terms.txt` (термины → статьи методички, D-214), `fixtures/` (PD-эталоны).
 - `docs/`: `VISION`, `ARCHITECTURE`, `CONVENTIONS`, `GLOSSARY`, `WRITING_GUIDE`, `DECISIONS`, `JOURNAL`,
@@ -103,6 +103,9 @@ per-genre критерии — **D-192**; куски/полный бриф/бю�
   `pipeline.review` и `advisor.chat` нельзя добавлять случайность, время, запись в файлы и свои потоки: запросы — через
   `provider`, одновременные — через `provider.parallel`. Новый файл данных, который читает `critic/`, добавить в список
   `web/build.py`. На страницу попадает только этот список; секретам и локальным цитатам там не место.
+- Новая настройка в окне, которую поймёт посетитель, нужна и на странице: `web/settings.js` → `Page._cfg` в
+  `web/bridge.py` (D-228). Конфиг задачи посреди разбора не менять.
+- Claude напрямую: нынешние модели отвечают 400 на `temperature` и всегда размышляют, поэтому лимит ответа большой (D-228).
 - Не выдумывать факты: суть отзыва приходит из скрипта разбора (улики), не из модели.
 
 ## Инструменты

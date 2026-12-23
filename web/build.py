@@ -24,7 +24,7 @@ sys.path[:0] = [str(ROOT), str(ROOT / "ui")]
 
 import face2  # noqa: E402  (ui/face2.py)
 
-PAGE = ["index.html", "style.css", "app.js", "worker.js"]
+PAGE = ["index.html", "style.css", "dom.js", "app.js", "settings.js", "worker.js"]
 KNOWLEDGE = ["concepts", "examples", "guide_terms", "labels", "literature", "preferred_authors",
              "quotes", "rubric", "waiting"]
 CODE = (["config.toml", "free_models.toml", "persona.txt", "docs/WRITING_GUIDE.md",

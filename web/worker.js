@@ -38,27 +38,39 @@ async function run(job, id, again) {
   for (;;) {
     const res = call("step", { job, answers });
     if (!res.ask) return { job, ...res };
-    if (res.progress) postMessage({ id, progress: res.progress });
-    answers = Object.fromEntries(await Promise.all(res.ask.map(async (q) => [q.id, await ask(q)])));
+    const state = res.ask.map(() => "жду ответа");
+    const show = () => postMessage({ id, progress: [res.progress, state.join(" / ")].filter(Boolean).join(" · ") });
+    show();
+    answers = Object.fromEntries(await Promise.all(res.ask.map(async (q, i) =>
+      [q.id, await ask(q, (s) => { state[i] = s; show(); })])));
   }
 }
 
 const pause = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
-async function ask({ url, headers, body, timeout, retries }) {
+// tell: что сейчас с этим запросом — видно в строке ожидания.
+async function ask({ url, headers, body, timeout, retries }, tell) {
   for (let attempt = 0; ; attempt++) {
-    const res = await post(url, headers, body, timeout);
-    if (!res.again || attempt >= retries) return res.error ? { error: res.error } : { data: res.data };
+    const res = await post(url, headers, body, Math.min(timeout, QUIET), tell);
+    if (!res.again || attempt >= retries) {
+      tell(res.error ? "нет ответа" : "готово");
+      return res.error ? { error: res.error } : { data: res.data };
+    }
+    tell(res.quiet ? "сервис замолчал, спрашиваю ещё раз" : "сбой у сервиса, спрашиваю ещё раз");
     await pause(1500 * (attempt + 1));
   }
 }
 
 // Ответ просим потоком: он идёт минутами, а браузеры обрывают запрос, по которому долго нет ни байта.
-async function post(url, headers, body, timeout) {
+// Поэтому timeout здесь — предел молчания, а не всего ответа. Пустые «я ещё тут» от сервиса молчание не прерывают.
+const QUIET = 300;
+
+async function post(url, headers, body, timeout, tell) {
   const abort = new AbortController();
   let timer;
   const alive = () => { clearTimeout(timer); timer = setTimeout(() => abort.abort(), timeout * 1000); };
   alive();
+  if (headers["x-api-key"]) headers = { ...headers, "anthropic-dangerous-direct-browser-access": "true" };  // так Anthropic пускает страницы
   try {
     const r = await fetch(url, {
       method: "POST", headers, body: JSON.stringify({ ...body, stream: true }), signal: abort.signal,
@@ -69,21 +81,22 @@ async function post(url, headers, body, timeout) {
       return { error: `HTTP ${r.status}: ${(await r.text()).slice(0, 400)}`, again };
     }
     if (!(r.headers.get("content-type") || "").includes("event-stream")) return { data: await r.json() };
-    return await collect(r.body, alive);
+    return await collect(r.body, alive, tell);
   } catch (e) {
-    return { error: abort.signal.aborted ? `модель не отвечает ${timeout} с` : `нет связи с ${new URL(url).host} (${e.message})`, again: true };
+    const quiet = abort.signal.aborted;
+    return { error: quiet ? `модель не отвечает ${timeout} с` : `нет связи с ${new URL(url).host} (${e.message})`, again: true, quiet };
   } finally {
     clearTimeout(timer);
   }
 }
 
 // Собрать поток в тот же ответ, что приходит без потока: его и ждёт critic/provider.py.
-async function collect(stream, alive) {
+// У OpenAI-совместимых сервисов кусок текста лежит в choices, у Anthropic — в событиях с полем type.
+async function collect(stream, alive, tell) {
   const reader = stream.pipeThrough(new TextDecoderStream()).getReader();
-  let rest = "", content = "", finish = null, ended = false;
+  let rest = "", content = "", finish = null, ended = false, claude = false;
   for (;;) {
     const { done, value } = await reader.read();
-    alive();
     const lines = (rest + (value || "")).split(/\r?\n/);
     rest = done ? "" : lines.pop();
     for (const line of lines) {
@@ -92,13 +105,23 @@ async function collect(stream, alive) {
       if (text === "[DONE]") { ended = true; continue; }
       let d;
       try { d = JSON.parse(text); } catch { continue; }
+      alive();
       if (d.error) return { error: `Сбой запроса: ${d.error.message || JSON.stringify(d.error).slice(0, 400)}`, again: true };
+      if (d.type) {
+        claude = true;
+        content += d.delta?.type === "text_delta" ? d.delta.text : "";
+        finish = d.delta?.stop_reason || finish;
+        ended ||= d.type === "message_stop";
+        continue;
+      }
       const choice = d.choices?.[0];
       content += choice?.delta?.content || "";
       finish = choice?.finish_reason || finish;
     }
+    if (content) tell(`пришло ${content.length} зн.`);
     if (done) break;
   }
   if (!ended && !finish) return { error: "Сбой запроса: связь оборвалась посреди ответа", again: true };
+  if (claude) return { data: { content: [{ type: "text", text: content }], stop_reason: finish } };
   return { data: { choices: [{ message: { role: "assistant", content }, finish_reason: finish }] } };
 }

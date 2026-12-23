@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """Тесты веб-версии (D-225): повтор задач в web/bridge.py и состав публикуемых файлов. Без сети и браузера."""
 
+import copy
 import json
 import subprocess
 import sys
@@ -12,7 +13,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / "web")]
 
-from critic import config, guide, provider, session  # noqa: E402
+from critic import config, guide, knowledge, provider, session  # noqa: E402
 
 _own = provider._post, provider.parallel
 import bridge  # noqa: E402  (web/bridge.py; подменяет сеть и потоки в critic.provider)
@@ -49,7 +50,8 @@ class TestBridge(unittest.TestCase):
         cfg["providers"] = {config.FREE: {"service": next(iter(config.free_services()))}}
         cfg["roles"] = {"judge": config.FREE, "voice": config.FREE}
         config.save_key(cfg, "free_requesty", "key")
-        for p in (mock.patch.object(config, "load_config", lambda: cfg),
+        for p in (mock.patch.object(config, "load_config", lambda: copy.deepcopy(cfg)),
+                  mock.patch.object(knowledge, "PREFERRED", Path(tmp.name) / "authors.txt"),
                   mock.patch.object(provider, "_post", bridge._post),
                   mock.patch.object(provider, "parallel", bridge._parallel)):
             p.start()
@@ -123,6 +125,68 @@ class TestBridge(unittest.TestCase):
         self.page.review(STORY)
         texts = [self.play(self.page.bubble()["job"])[0]["done"]["quote"] for _ in range(2)]
         self.assertEqual(len({t for t in texts if t}), 2)  # цитаты не повторяются
+
+    def own(self, judge="judge-1", voice="claude-x", key="k1"):
+        """Настройки, как их присылает страница: судья и голос у разных провайдеров."""
+        return {"name": "Аня", "gender": "f", "runs": [3, 3], "authors": ["concepts/fixtures/sources/pd/chekhov"],
+                "providers": {"slot1": {"label": "a", "kind": "openai", "base_url": "https://a.test/v1", "key": key},
+                              "slot2": {"label": "b", "kind": "anthropic", "base_url": "https://b.test/v1", "key": "k2"}},
+                "roles": {"judge": {"slot": "slot1", "model": judge}, "voice": {"slot": "slot2", "model": voice}}}
+
+    @staticmethod
+    def both(seen):
+        """Заглушка двух провайдеров: запоминает (хост, модель) и отвечает в формате каждого."""
+        def reply(call):
+            host = call["url"].split("/")[2]
+            seen.append((host, call["body"]["model"], call["headers"]))
+            if host == "a.test":
+                return answer(call)
+            body = {"messages": [{"content": call["body"].get("system") or ""}, *call["body"]["messages"]]}
+            out = answer({"body": body})["data"]["choices"][0]["message"]["content"]
+            return {"data": {"content": [{"type": "text", "text": out}], "stop_reason": "end_turn"}}
+        return reply
+
+    def test_page_settings_reach_critic(self):
+        seen = []
+        self.page.setup(**self.own())
+        res, rounds = self.play(self.page.review(STORY)["job"], self.both(seen))
+        self.assertFalse(res["done"]["partial"], res)
+        self.assertEqual(res["done"]["vote"]["runs"], 3)
+        self.assertEqual({(h, m) for h, m, _ in seen}, {("a.test", "judge-1"), ("b.test", "claude-x")})
+        self.assertTrue(all("k1" in str(hd) if h == "a.test" else "k2" in str(hd) for h, _, hd in seen))
+        self.assertEqual(knowledge.preferred_folders(), {"concepts/fixtures/sources/pd/chekhov"})
+
+    def test_settings_changed_midway_wait_for_retry(self):
+        seen, mute = [], lambda call: {"error": "HTTP 401: нет"}
+        reply = self.both(seen)
+        self.page.setup(**self.own())
+        job = self.page.review(STORY)["job"]
+        first = self.page.step(job)
+        self.page.setup(**self.own(voice="claude-y"))       # пока идёт разбор, запросы не меняются
+        res = self.page.step(job, {c["id"]: reply(c) for c in first["ask"]})
+        while "ask" in res:
+            res = self.page.step(job, {c["id"]: (reply if "a.test" in c["url"] else mute)(c) for c in res["ask"]})
+        self.assertTrue(res["done"]["partial"])
+        self.assertEqual(res["done"]["failed"]["url"].split("/")[2], "b.test")
+        self.assertNotIn("claude-y", {m for _, m, _ in seen})
+        del seen[:]
+        self.page.retry(job)
+        res, _ = self.play(job, reply)
+        self.assertFalse(res["done"]["partial"], res)
+        self.assertEqual({(h, m) for h, m, _ in seen}, {("b.test", "claude-y")})    # судью не переспрашиваем
+
+    def test_check(self):
+        def run(reply):
+            return self.play(self.page.check("openai", "https://a.test/v1", "k", "m")["job"], lambda call: reply)[0]["done"]
+        self.assertEqual(run({"data": {"choices": [{"message": {"content": "Да"}}]}}), {"ok": True, "why": ""})
+        self.assertIs(run({"error": "HTTP 404: нет"})["ok"], False)
+        self.assertIn("из браузера", run({"error": "нет связи с a.test"})["why"])
+
+    def test_about_is_json(self):
+        about = json.loads(json.dumps(self.page.about()))
+        self.assertTrue(about["models"]["openai"] and about["models"]["anthropic"] and about["free"]["models"])
+        self.assertTrue(any(a["on"] for a in about["authors"]))
+        self.assertTrue(all("/pd/" in a["folder"] for a in about["authors"]))
 
     def test_parts_keep_text(self):
         s = "🎉 Смотри §STR-001: тут пирамида Фрейтага."

@@ -126,9 +126,9 @@ class AnthropicProvider:
         msgs = [{"role": "assistant" if m.get("role") == "assistant" else "user",
                  "content": str(m.get("content") or "")}
                 for m in messages if m.get("role") != "system"]
-        # у Anthropic max_tokens обязателен; JSON просим в промпте (response_format нет)
-        body = {"model": model, "max_tokens": int(max_tokens or 8192),
-                "messages": msgs, "temperature": temperature}
+        # max_tokens обязателен и включает раздумья; JSON просим в промпте; temperature нынешние
+        # модели Claude не принимают (HTTP 400), поэтому её не отправляем (D-228)
+        body = {"model": model, "max_tokens": int(max_tokens or 16000), "messages": msgs}
         if system:
             body["system"] = system
         headers = {"x-api-key": self.key, "anthropic-version": "2023-06-01",
@@ -136,13 +136,16 @@ class AnthropicProvider:
         tmo = int(timeout) if timeout else self.timeout
         data = _post(self.url, headers, body, tmo, self.retries)
         try:
-            blocks = data.get("content") or []
-            txt = "".join(b.get("text", "") for b in blocks if isinstance(b, dict))
-            if not txt:
-                raise KeyError("no text blocks")
-            return txt
+            txt = "".join(b.get("text", "") for b in data["content"] if isinstance(b, dict))
+            stop = data.get("stop_reason")
         except Exception:
             raise ProviderError(f"Неожиданный ответ: {str(data)[:300]}")
+        if stop == "refusal":
+            raise ProviderError(f"Модель {model} отказалась отвечать на этот текст. Попробуйте другую модель.")
+        if not txt.strip():
+            why = " (не хватило длины ответа)" if stop == "max_tokens" else ""
+            raise EmptyAnswer(f"Модель {model} вернула пустой ответ{why}. Попробуйте ещё раз или выберите другую.")
+        return txt
 
 
 Provider = OpenAIProvider        # обратная совместимость

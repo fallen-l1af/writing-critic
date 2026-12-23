@@ -1,14 +1,16 @@
-// Страница: чат, лицо, облачко, ключ. Разбор и тексты промптов — в critic/ (через worker.js и bridge.py).
+// Страница: чат, лицо, облачко. Разбор и тексты промптов — в critic/ (через worker.js и bridge.py).
 
-const $ = (sel, root = document) => root.querySelector(sel);
+import { $, button, el } from "./dom.js?v=__VERSION__";
+import * as settings from "./settings.js?v=__VERSION__";
+
 const FACES = __FACES__;
 const POSITIVE = ["восторг", "умилена", "внимательна"], NEGATIVE = ["скептична", "придирчива", "обижена", "задумчива"];
 const STORY_WORDS = 140, FOLD_AT = 320, IDLE_HOLD = 10000;
 const GREETING = "Если написал что-то крутое, жми «Разобрать рассказ». Если хочешь просто поговорить или обсудить "
   + "разобранное, не стесняйся — кнопка «Поболтать» для этого и создана.";
 
-const chat = $("#chat"), text = $("#text"), setup = $("#setup"), guide = $("#guide"), bubble = $("#bubble"), tail = $("#tail");
-let about, service, busy = false, hinted = false;
+const chat = $("#chat"), text = $("#text"), guide = $("#guide"), bubble = $("#bubble"), tail = $("#tail");
+let about, busy = false, hinted = false;
 
 // ------------------------------------------------------------ разбор (worker.js)
 const worker = new Worker("worker.js?v=__VERSION__", { type: "module" });
@@ -29,63 +31,27 @@ function ask(op, name, args = {}, progress) {
   });
 }
 
-// ------------------------------------------------------------ ключ и имя: только в этом браузере
-const store = {
-  get() { try { return JSON.parse(localStorage.getItem("writing-critic")) || {}; } catch { return {}; } },
-  set(v) { try { localStorage.setItem("writing-critic", JSON.stringify(v)); } catch { /* хранилище закрыто: помним до перезагрузки */ } },
-};
-let mine = store.get();
-
-function openSetup() {
-  $("#key").value = mine.key || "";
-  $("#name").value = mine.name || "";
-  $("#gender").value = mine.gender || "n";
-  setup.showModal();
-}
-
-setup.addEventListener("close", async () => {
-  mine = { key: $("#key").value.trim(), name: $("#name").value.trim(), gender: $("#gender").value };
-  store.set(mine);
-  $("#key").value = "";
-  if (mine.key) $(".no-key", chat)?.remove();
-  if (about) await ask("call", "setup", { service, ...mine });
-});
-
-function noKey() {
-  if (mine.key) return false;
+// Чего не хватает, чтобы роли ответили; сообщение в чате живёт, пока это не исправят.
+function lacking(...roles) {
   $(".no-key", chat)?.remove();
-  const box = sys("Чтобы критик ответил, нужен бесплатный ключ. ");
-  box.classList.add("no-key");
-  box.append(button("Где взять ключ", openSetup));
+  const what = settings.lack(...roles);
+  if (!what) return false;
+  sys(`Чтобы критик ответил, ${what}. `, button("Модели и провайдеры", settings.openModels)).classList.add("no-key");
   return true;
 }
 
 // ------------------------------------------------------------ чат
-function el(tag, cls, ...kids) {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  e.append(...kids);
-  return e;
-}
-
-function button(label, onclick, cls) {
-  const b = el("button", cls, label);
-  b.type = "button";
-  b.onclick = onclick;
-  return b;
-}
-
 function add(node, toStart = false) {
   chat.append(node);
   if (toStart) node.scrollIntoView({ block: "start" }); else chat.scrollTop = chat.scrollHeight;
   return node;
 }
 
-const sys = (s) => add(el("div", "msg sys", s));
+const sys = (...parts) => add(el("div", "msg sys", ...parts));
 
 function user(s) {
   const box = el("div", "msg user"), body = el("span", "", s);
-  box.append(body);
+  box.append(body, copyMark(s));
   if (s.length > FOLD_AT) {
     const short = s.slice(0, FOLD_AT).trimEnd() + " …";
     let open = false;
@@ -95,9 +61,24 @@ function user(s) {
       fold.textContent = open ? "Свернуть ▴" : "Развернуть ▾";
     }, "fold");
     body.textContent = short;
-    box.append(fold);
+    body.after(fold);
   }
   add(box);
+}
+
+// Значок «копировать»: два квадрата, после нажатия — зелёная галочка (как в окне).
+function copyMark(raw) {
+  let timer;
+  const b = button("", async () => {
+    try { await navigator.clipboard.writeText(raw); } catch { return; }
+    b.classList.add("done");
+    clearTimeout(timer);
+    timer = setTimeout(() => b.classList.remove("done"), 1500);
+  }, "copy");
+  b.title = "Копировать";
+  b.setAttribute("aria-label", "Копировать сообщение");
+  b.append($("#copy-icon").content.cloneNode(true));
+  return b;
 }
 
 // blocks: [{mood, parts: [[текст, статья методички или ""]]}]
@@ -110,13 +91,7 @@ function critic(blocks, raw) {
     box.append(el("div", "block", img, el("div", "", ...parts.map(([s, ref]) =>
       ref ? button(s, () => openGuide(ref), "ref") : s))));
   }
-  const copy = button("Копировать", async () => {
-    try { await navigator.clipboard.writeText(raw); } catch { return; }
-    copy.textContent = "✓ Скопировано";
-    copy.classList.add("done");
-    setTimeout(() => { copy.textContent = "Копировать"; copy.classList.remove("done"); }, 1500);
-  }, "copy");
-  box.append(copy);
+  box.append(copyMark(raw));
   add(box, true);
 }
 
@@ -130,7 +105,7 @@ function loader(base) {
   };
   const timer = setInterval(draw, 1000);
   draw();
-  return { step(s) { step = s; draw(); }, stop() { clearInterval(timer); } };
+  return { step(s) { step = s; }, stop() { clearInterval(timer); } };
 }
 
 // ------------------------------------------------------------ лицо
@@ -244,12 +219,21 @@ function begin(on) {
   blink();
 }
 
+// Отказ сервиса — по-человечески: failed = {text, url} последнего сорвавшегося запроса.
+function explain(failed) {
+  const code = failed?.text.match(/^HTTP (\d+)/)?.[1], who = failed && settings.nameOf(failed.url);
+  return { 401: `${who} не принял ключ. Проверьте, целиком ли он скопирован.`,
+    402: `На счёте «${who}» не хватает средств.`,
+    403: `${who} не принял ключ. Проверьте, целиком ли он скопирован и доступна ли по нему эта модель.` }[code];
+}
+
 async function work(op, name, args, base, show) {
   const line = loader(base);
   begin(true);
   if (base.startsWith("Разбираю")) cloudStart();
   let res;
   try {
+    await ask("call", "setup", settings.wire());
     res = await ask(op, name, args, line.step);
   } catch (e) {
     res = { error: `Сбой: ${e.message}` };
@@ -261,19 +245,19 @@ async function work(op, name, args, base, show) {
   let box;
   if (res.done) show(res.done);
   if (res.error) face("обижена");
-  const badKey = /HTTP 40[13]/.test(res.error || "");
-  if (badKey) res.error = `${about.services[service].label} не принял ключ. Проверьте, целиком ли он скопирован.`;
+  const failed = res.failed || res.done?.failed, why = explain(failed);
   if (res.error || res.done?.partial) {
-    box = sys(res.error || "Разбор готов, не хватило только отзыва: модель не ответила.");
-    if (badKey) box.append(button("Проверить ключ", openSetup));
-    if (res.job) box.append(button("Попробовать ещё раз", again));
+    const parts = [res.error ? why || res.error : `Разбор готов, не хватило только отзыва. ${why || failed?.text || "Модель не ответила."}`];
+    if (why || /^HTTP 4(?!29)|нет связи/.test(failed?.text)) parts.push(button("Модели и провайдеры", settings.openModels));
+    if (res.job) parts.push(button("Попробовать ещё раз", again));
+    box = sys(...parts);
   }
 }
 
-function take(empty) {
+function take(empty, ...roles) {
   const s = text.value.trim();
   if (!s) { sys(empty); return ""; }
-  if (noKey()) { openSetup(); return ""; }                 // написанное остаётся в поле
+  if (lacking(...roles)) { settings.openModels(); return ""; }                 // написанное остаётся в поле
   text.value = "";
   user(s);
   return s;
@@ -281,7 +265,7 @@ function take(empty) {
 
 function analyze() {
   if (busy) return;
-  const s = take("Пустой текст — вставьте рассказ или откройте файл.");
+  const s = take("Пустой текст — вставьте рассказ или откройте файл.", "judge", "voice");
   if (s) work("run", "review", { text: s }, "Разбираю рассказ", showReview);
 }
 
@@ -300,7 +284,7 @@ function showReview(r) {
 $("#analyze").onclick = analyze;
 $("#send").onclick = () => {
   if (busy) return;
-  const s = take("Пустой текст — вставьте реплику или откройте файл.");
+  const s = take("Пустой текст — вставьте реплику или откройте файл.", "voice");
   if (s) work("run", "chat", { text: s }, "Диалог", (r) => {
     critic([{ mood: r.mood, parts: r.parts }], r.text);
     face(r.mood);
@@ -311,7 +295,7 @@ $("#send").onclick = () => {
 function storyHint() {
   if (hinted) return;
   hinted = true;
-  sys("Похоже на рассказ. Запустить разбор?").append(button("Разобрать", analyze));
+  sys("Похоже на рассказ. Запустить разбор?", button("Разобрать", analyze));
 }
 text.oninput = () => { if (text.value.split(/\s+/).length > STORY_WORDS) storyHint(); };
 
@@ -341,7 +325,6 @@ $("#file").onchange = async ({ target }) => {
   sys(`Загружен файл: ${file.name}`);
 };
 
-$("#open-setup").onclick = openSetup;
 addEventListener("beforeunload", (e) => { if (busy) e.preventDefault(); });
 
 // ------------------------------------------------------------ методичка
@@ -380,7 +363,13 @@ function openGuide(name) {
         }
 }
 $("#open-guide").onclick = () => openGuide();
-$("header button", guide).onclick = () => guide.close();
+$("#wide-guide").onclick = ({ currentTarget: b }) => {
+  const art = $("article", guide), top = art.getBoundingClientRect().top;
+  const seen = [...art.children].find((e) => e.getBoundingClientRect().bottom > top);        // не терять место
+  b.textContent = guide.classList.toggle("wide") ? "Сжать" : "На всю страницу";
+  seen?.scrollIntoView({ block: "start" });
+};
+$("#close-guide").onclick = () => guide.close();
 
 // ------------------------------------------------------------ запуск
 face(mood);
@@ -391,17 +380,15 @@ const loading = sys("Поли просыпается: первая загруз�
 
 try {
   about = await ask("call", "about");
-  service = Object.keys(about.services)[0];
-  const s = about.services[service];
-  for (const k of ["label", "about", "steps", "privacy"]) $(`[data-${k}]`).textContent = s[k];
-  $("[data-link]").href = s.key_url;
-  $("#where").textContent = `Рассказ уходит только в ${s.label}, где работает модель.`;
+  settings.start(about, { ask, sys, changed() {
+    if ($(".no-key", chat)) lacking("judge", "voice");
+    $("#where").textContent = `Рассказ уходит только сюда: ${settings.places()}.`;
+  } });
   motifs(about.motifs);
   renderGuide(about.guide);
-  await ask("call", "setup", { service, ...mine });
   loading.remove();
   $("#analyze").disabled = $("#send").disabled = false;
-  noKey();
+  lacking("judge", "voice");
 } catch (e) {
   loading.textContent = `Не удалось запустить критика: ${e.message}. Обновите страницу или откройте её в свежей версии браузера.`;
 }

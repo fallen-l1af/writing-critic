@@ -139,7 +139,7 @@ voice = "slot1"         # голос и диалог
   первая модель — рекомендованная). Ключ — `[keys] free_<имя>`. Сервис один, Requesty (D-226): он пускает запросы и со
   страницы веб-версии.
 - `models = […]` у любого слота — свой список моделей вместо обычного (D-226). Обычные списки: `MODELS` и
-  `CLAUDE_MODELS` в `ui/app.py`, у слота 0 — `free_models.toml`.
+  `CLAUDE_MODELS` в `critic/config.py`, у слота 0 — `free_models.toml`.
 - Ключи — только в `secrets.toml` (не в git): `[keys] slot1 = "…"` (старый одиночный `api_key` = слот 1).
 - `config.provider_for(cfg, role)` собирает клиент роли; адаптер выбирается по `kind`.
 - Правка через окно «Модели и провайдеры» (`config.save_providers`/`save_models`/`save_key`); оно сохраняет само (D-222).

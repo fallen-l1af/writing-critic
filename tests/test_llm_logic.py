@@ -47,7 +47,13 @@ class TestProviders(unittest.TestCase):
         self.assertEqual(cap["body"]["system"], "sys")
         self.assertEqual(cap["body"]["messages"], [{"role": "user", "content": "hi"}])
         self.assertNotIn("response_format", cap["body"])
+        self.assertNotIn("temperature", cap["body"])       # нынешние модели Claude отвечают на неё 400
         self.assertIn("max_tokens", cap["body"])
+        for data, err in (({"content": [], "stop_reason": "max_tokens"}, prov.EmptyAnswer),
+                          ({"content": [{"type": "text", "text": "не"}], "stop_reason": "refusal"}, prov.ProviderError),
+                          ({"type": "error"}, prov.ProviderError)):
+            with mock.patch.object(prov, "_post", return_value=data), self.assertRaises(err):
+                p.chat("claude-x", [{"role": "user", "content": "hi"}])
 
     def test_openai_400_fallback_without_json_mode(self):
         import critic.provider as prov

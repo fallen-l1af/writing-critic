@@ -12,6 +12,12 @@ ROOT = Path(__file__).resolve().parent.parent
 USER_FILE = ROOT / "user.toml"          # имя автора и обращения — личное, в .gitignore
 FREE_FILE = ROOT / "free_models.toml"   # «Провайдер 0»: сервисы с бесплатными моделями (D-221)
 FREE = "slot0"
+# обычные списки моделей: пока у провайдера нет своего (D-226)
+MODELS = ["google/gemini-3.1-pro-preview", "openai/gpt-5.5",
+          "moonshot/kimi-k3.1-pro", "deepseek/deepseek-v4-pro-0813",
+          "google/gemini-3.1-flash-lite", "deepseek/deepseek-v4.1-flash"]
+CLAUDE_MODELS = ["claude-opus-5-6", "claude-sonnet-5-6", "claude-haiku-5-5"]
+VOICE_FIRST = ("deepseek/deepseek-v4.1-flash", "claude-sonnet-5-6")     # что предлагать голосу
 
 
 def load_config(path=None, user_path=None):
@@ -36,6 +42,13 @@ def _read_toml(path):
 def free_services():
     """Сервисы «Провайдера 0» из free_models.toml; берётся первый."""
     return _read_toml(FREE_FILE).get("services") or {}
+
+
+def usual_models(kind, base_url):
+    """Что предложить на своём провайдере: id моделей у каждого сервиса свои, поэтому чужим — пусто."""
+    if kind == "anthropic":
+        return CLAUDE_MODELS
+    return MODELS if "requesty" in (base_url or "") else []
 
 
 def _with_free(cfg):

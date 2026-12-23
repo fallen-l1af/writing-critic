@@ -1,0 +1,352 @@
+// Настройки: модели и провайдеры, обращение, прогоны судьи, авторы, размер текста. Правки сохраняются сами,
+// хранятся только в этом браузере; в critic/ они уходят перед каждой задачей (wire → Page.setup в bridge.py).
+
+import { $, button, el } from "./dom.js?v=__VERSION__";
+
+const FREE = "slot0", ROLES = { judge: "Судья", voice: "Голос/диалог" };
+const CLAUDE = { label: "claude", url: "https://api.anthropic.com/v1" };
+const SIZE = { ui: [70, 200], guide: [70, 230] };            // %, как пределы A−/A+ в окне
+const dialog = $("#models"), marks = new Map(), slots = {};
+let about, host, mine = read(), before;
+
+function read() {
+  try { return JSON.parse(localStorage.getItem("writing-critic")) || {}; } catch { return {}; }
+}
+
+function save() {
+  try { localStorage.setItem("writing-critic", JSON.stringify(mine)); } catch { /* хранилище закрыто: помним до перезагрузки */ }
+  host?.changed();
+}
+
+// ------------------------------------------------------------ размер текста
+function resize() {
+  document.documentElement.style.fontSize = `${mine.size?.ui || 100}%`;
+  $("#guide").style.setProperty("--size", (mine.size?.guide || 100) / 100);
+}
+
+for (const b of document.querySelectorAll("[data-size]"))
+  b.onclick = () => {
+    const name = b.dataset.size, [lo, hi] = SIZE[name], now = mine.size?.[name] || 100;
+    mine.size = { ...mine.size, [name]: Math.min(hi, Math.max(lo, now + 10 * b.dataset.step)) };
+    resize();
+    save();
+  };
+resize();
+
+// ------------------------------------------------------------ что уходит в critic/
+export function wire() {
+  const { name, gender, runs, authors, roles, providers } = mine, out = {};
+  for (const [slot, p] of Object.entries(providers))
+    if (p.on) out[slot] = slot === FREE ? { service: about.free.service, key: p.key }
+      : { label: caption(slot), kind: p.kind, base_url: p.url.trim(), key: p.key };
+  return { name, gender, runs, authors, roles, providers: out };
+}
+
+const url = (slot) => (slot === FREE ? about.free.base_url : mine.providers[slot].url.trim());
+const label = (slot) => (slot === FREE ? about.free.label : mine.providers[slot].label.trim() || `провайдер ${slot.at(-1)}`);
+const caption = (slot) => `${slot.at(-1)} · ${label(slot)}${slot === FREE ? " (бесплатно)" : ""}`;
+const used = () => [...new Set(Object.values(mine.roles).map((r) => r.slot))];
+
+export const places = () => [...new Set(used().map(label))].join(" и ");
+export const nameOf = (address) => {
+  const slot = used().find((s) => url(s) && address.startsWith(url(s).replace(/\/+$/, "")));
+  return slot ? label(slot) : new URL(address).host;
+};
+
+const badUrl = (s) => !/^(https:\/\/[^/\s]+|http:\/\/(localhost|127\.0\.0\.1)(?=[:/]|$))\S*$/.test(s);
+
+export function lack(...roles) {
+  for (const role of roles) {
+    const { slot, model } = mine.roles[role], who = `у провайдера «${label(slot)}»`;
+    if (!mine.providers[slot].key) return slot === FREE ? `нужен бесплатный ключ ${label(slot)}` : `впишите ключ ${who}`;
+    if (!url(slot)) return `впишите base_url ${who}`;
+    if (badUrl(url(slot))) return `исправьте base_url ${who}: он начинается с https://`;
+    if (!model) return `добавьте модель ${who}`;
+  }
+  return "";
+}
+
+// ------------------------------------------------------------ модели и роли
+const active = () => Object.keys(mine.providers).filter((s) => mine.providers[s].on);
+
+function usual(slot) {
+  const p = mine.providers[slot];
+  return slot === FREE ? about.free.models : p.kind === "anthropic" ? about.models.anthropic
+    : p.url.includes("requesty") ? about.models.openai : [];
+}
+
+const modelsOf = (slot) => mine.providers[slot].models || usual(slot);
+
+function suggested(role, slot) {
+  const known = modelsOf(slot);
+  return (role === "voice" && known.find((m) => about.models.voice_first.includes(m))) || known[0] || "";
+}
+
+function setRole(role, slot) {
+  const old = mine.roles[role];
+  mine.chosen[`${role} ${old.slot}`] = old.model;
+  const model = mine.chosen[`${role} ${slot}`];
+  mine.roles[role] = { slot, model: modelsOf(slot).includes(model) ? model : suggested(role, slot) };
+}
+
+// Модель роли убрали или её провайдер сменил тип — подобрать другую из нынешнего списка.
+function settle(slot) {
+  const moved = [];
+  for (const role in ROLES) {
+    const r = mine.roles[role];
+    if (r.slot !== slot || modelsOf(slot).includes(r.model)) continue;
+    r.model = suggested(role, slot);
+    if (r.model) moved.push(`${ROLES[role]} теперь на модели ${r.model}.`);
+  }
+  return moved.join(" ");
+}
+
+const say = (text = "") => { $(".say", dialog).textContent = text; };
+
+function options(select, items, value) {
+  select.replaceChildren(...items.map(([v, text]) => new Option(text, v, false, v === value)));
+}
+
+function draw() {
+  $(".roles", dialog).replaceChildren(...Object.entries(ROLES).map(([role, name]) => {
+    const { slot, model } = mine.roles[role], where = el("select"), what = el("select");
+    options(where, active().map((s) => [s, caption(s)]), slot);
+    options(what, modelsOf(slot).length ? modelsOf(slot).map((m) => [m, m]) : [["", "добавьте модель ниже"]], model);
+    where.setAttribute("aria-label", `${name}: провайдер`);
+    what.setAttribute("aria-label", `${name}: модель`);
+    where.onchange = () => { setRole(role, where.value); done(); };
+    what.onchange = () => { mine.roles[role].model = what.value; done(); };
+    return el("div", "role", el("span", "", name), where, what);
+  }));
+  for (const s of Object.values(slots)) s.draw();
+}
+
+function done(text) {
+  save();
+  draw();
+  say(text);
+}
+
+function toggle(slot, on) {
+  mine.providers[slot].on = on;
+  if (!active().length) {
+    mine.providers[slot].on = true;
+    return done("Хотя бы один провайдер должен быть включён.");
+  }
+  const moved = Object.keys(ROLES).filter((r) => !mine.providers[mine.roles[r].slot].on);
+  for (const role of moved) setRole(role, active()[0]);
+  done(moved.length ? `Теперь на провайдере «${label(active()[0])}»: ${moved.map((r) => ROLES[r].toLowerCase()).join(" и ")}.` : "");
+}
+
+// Вписали ключ, а у провайдера роли ключа нет: скорее всего, работать хотят на этом.
+function adopt(slot) {
+  if (!mine.providers[slot].key || !url(slot)) return "";
+  const moved = Object.keys(ROLES).filter((r) => mine.roles[r].slot !== slot && !mine.providers[mine.roles[r].slot].key);
+  for (const role of moved) setRole(role, slot);
+  return moved.length ? `Теперь на провайдере «${label(slot)}»: ${moved.map((r) => ROLES[r].toLowerCase()).join(" и ")}.` : "";
+}
+
+// ------------------------------------------------------------ список моделей с проверкой (D-226)
+const markKey = (slot, model) => JSON.stringify([slot === FREE ? "openai" : mine.providers[slot].kind, url(slot), mine.providers[slot].key, model]);
+
+async function probe(slot, again) {
+  if (!mine.providers[slot].key || !url(slot) || badUrl(url(slot))) return;
+  await Promise.all(modelsOf(slot).map(async (model) => {
+    const key = markKey(slot, model), [kind, address, secret] = JSON.parse(key);
+    if (marks.get(key)?.wait || (marks.has(key) && !again)) return;
+    marks.set(key, { ok: null, why: "проверяю…", wait: true });
+    const res = await host.ask("run", "check", { kind, url: address, key: secret, model }).catch((e) => ({ error: e.message }));
+    marks.set(key, res.done || { ok: null, why: res.error });
+    slots[slot].draw();
+  }));
+}
+
+function modelMenu(slot) {
+  let open = false;
+  const rows = el("div"), tail = el("div"), input = el("input"), hint = el("p", "note");
+  input.setAttribute("aria-label", "id модели");
+  input.placeholder = "id модели, как его пишет провайдер";
+  input.spellcheck = false;
+  const add = () => {
+    const m = input.value.trim();
+    input.value = "";
+    if (!m || modelsOf(slot).includes(m)) return;
+    mine.providers[slot].models = [...modelsOf(slot), m];
+    done(settle(slot));
+  };
+  const remove = (m) => {
+    const rest = modelsOf(slot).filter((x) => x !== m);
+    if (!rest.length) return say("В списке должна остаться хотя бы одна модель.");
+    mine.providers[slot].models = rest;
+    done(settle(slot));
+  };
+  input.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); add(); } };
+  const btn = button("", () => { open = !open; show(); }), body = el("div", "models",
+    rows, el("div", "row", input, button("Добавить модель", add)), tail, hint);
+
+  function show() {
+    const known = modelsOf(slot), ready = mine.providers[slot].key && url(slot);
+    btn.textContent = `Модели: ${known.length} ${open ? "▴" : "▾"}`;
+    btn.setAttribute("aria-expanded", open);
+    body.hidden = !open;
+    if (!open) return;
+    probe(slot);
+    rows.replaceChildren(...known.map((m) => {
+      const { ok = null, why = "" } = marks.get(markKey(slot, m)) || {}, dot = el("span", "mark", { true: "✓", false: "✕" }[ok] || "");
+      dot.classList.add({ true: "ok", false: "bad" }[ok] || "none");
+      dot.setAttribute("role", "img");
+      dot.setAttribute("aria-label", { true: "отвечает", false: "недоступна" }[ok] || "не проверена");
+      return el("div", "model", dot, el("span", "id", m), el("span", "why", why), button("Убрать", () => remove(m)));
+    }));
+    tail.replaceChildren();
+    if (known.length) tail.append(button("Проверить заново", () => { probe(slot, true); show(); }));
+    if (mine.providers[slot].models && usual(slot).length && String(known) !== String(usual(slot)))
+      tail.append(button("Вернуть обычный список", () => { mine.providers[slot].models = null; done(settle(slot)); }));
+    hint.textContent = (ready ? "Проверка — один короткий вопрос каждой модели."
+      : "Чтобы проверить модели, впишите base_url и ключ.")
+      + (slot === FREE ? ` Бесплатны не все модели ${about.free.label}: за остальные он спишет деньги.` : "");
+  }
+  return { nodes: [btn, body], show };
+}
+
+// ------------------------------------------------------------ провайдеры
+function field(slot, name, text, type = "text", placeholder = "") {
+  const input = el("input"), p = mine.providers[slot];
+  Object.assign(input, { type, placeholder, value: p[name], spellcheck: false, autocomplete: "off" });
+  input.oninput = () => {
+    p[name] = name === "key" ? input.value.trim() : input.value;
+    save();
+  };
+  input.onchange = () => {                           // дописали: теперь можно и проверять, и переключать
+    const text = name === "url" ? settle(slot) : "";
+    done([text, adopt(slot), name === "url" && p.url && badUrl(p.url.trim()) ? "base_url должен начинаться с https://" : ""].filter(Boolean).join(" "));
+  };
+  return { input, node: el("label", "", text, input) };
+}
+
+function block(slot) {
+  const p = mine.providers[slot], check = el("input"), title = el("b"), menu = modelMenu(slot);
+  check.type = "checkbox";
+  check.onchange = () => toggle(slot, check.checked);
+  const body = el("div", "slot"), key = field(slot, "key", "Ключ (api_key)", "password");
+  if (slot === FREE) {
+    const link = el("a", "", "Получить ключ");
+    Object.assign(link, { href: about.free.key_url, target: "_blank", rel: "noopener noreferrer" });
+    body.append(el("p", "note", about.free.about), el("p", "note", about.free.steps + " ", link),
+      el("p", "note", about.free.privacy), key.node);
+  } else {
+    const kind = el("select"), name = field(slot, "label", "Название"),
+      address = field(slot, "url", "base_url — адрес сервиса", "url", "https://api.openai.com/v1");
+    options(kind, [["openai", "openai (почти все сервисы)"], ["anthropic", "anthropic (Claude напрямую)"]], p.kind);
+    kind.onchange = () => {
+      p.kind = kind.value;
+      p.models = null;                               // у другого типа другие модели
+      if (p.kind === "anthropic" && !p.key && (!p.url || p.url === about.own.url))
+        for (const [k, f] of [["label", name], ["url", address]]) p[k] = f.input.value = CLAUDE[k];
+      done(settle(slot));
+    };
+    body.append(name.node, el("label", "", "Тип", kind), address.node, key.node);
+  }
+  body.append(...menu.nodes);
+  slots[slot] = {
+    key: key.input,
+    draw() {
+      check.checked = p.on;
+      title.textContent = slot === FREE ? `Использовать провайдера 0 — бесплатная модель на ${label(slot)}`
+        : `Использовать провайдера ${slot.at(-1)}${p.label.trim() ? ` — ${p.label.trim()}` : ""}`;
+      body.hidden = !p.on;
+      menu.show();
+    },
+  };
+  return el("section", "", el("label", "use", check, title), body);
+}
+
+export function openModels() {
+  draw();
+  say();
+  before = JSON.stringify(mine.roles);
+  dialog.showModal();
+  if (lack("judge", "voice")) slots[mine.roles.judge.slot].key.focus();
+}
+
+$(".main", dialog).onclick = () => dialog.close();
+dialog.addEventListener("close", () => {
+  const { judge, voice } = mine.roles;
+  if (before !== JSON.stringify(mine.roles))
+    host.sys(`Судья — ${caption(judge.slot)}, ${judge.model}; голос/диалог — ${caption(voice.slot)}, ${voice.model}.`);
+});
+
+// ------------------------------------------------------------ обращение, прогоны, авторы
+const user = $("#user");
+
+$("#open-user").onclick = () => {
+  $("#name").value = mine.name;
+  $("#gender").value = mine.gender;
+  user.showModal();
+};
+user.addEventListener("close", () => {
+  mine.name = $("#name").value.trim();
+  mine.gender = $("#gender").value;
+  save();
+});
+
+function drawRuns() {
+  const range = (n) => Array.from({ length: n }, (_, i) => [i + 1, i + 1]);
+  options($("#runs-min"), range(5), mine.runs[0]);
+  options($("#runs-max"), range(8), mine.runs[1]);
+}
+
+for (const [i, id] of ["#runs-min", "#runs-max"].entries())
+  $(id).onchange = ({ target }) => {
+    mine.runs[i] = +target.value;
+    if (mine.runs[0] > mine.runs[1]) mine.runs[1 - i] = Math.min(+target.value, i ? 5 : 8);
+    drawRuns();
+    save();
+  };
+
+function drawAuthors() {
+  const title = () => { $("#authors summary").textContent = `Приоритетные авторы (${mine.authors.length})`; };
+  $("#authors div").replaceChildren(...about.authors.map(({ name, folder }) => {
+    const box = el("input");
+    box.type = "checkbox";
+    box.checked = mine.authors.includes(folder);
+    box.onchange = () => {
+      mine.authors = about.authors.map((a) => a.folder).filter((f) => (f === folder ? box.checked : mine.authors.includes(f)));
+      title();
+      save();
+    };
+    return el("label", "", box, name);
+  }));
+  title();
+}
+
+$("#more").onclick = ({ currentTarget: b }) => {
+  const open = $("#settings").classList.toggle("open");
+  b.textContent = `Настройки ${open ? "▴" : "▾"}`;
+  b.setAttribute("aria-expanded", open);
+};
+$("#open-models").onclick = openModels;
+
+// ------------------------------------------------------------ запуск
+export function start(info, hooks) {
+  about = info;
+  host = hooks;
+  const old = mine, own = { on: false, label: "", kind: "openai", url: "", key: "", models: null };
+  const free = { slot: FREE, model: about.free.models[0] }, known = about.authors.map((a) => a.folder);
+  mine = {
+    name: "", gender: "n", chosen: {}, runs: about.runs, ...old,
+    authors: old.authors?.filter((f) => known.includes(f)) || about.authors.filter((a) => a.on).map((a) => a.folder),
+    providers: {
+      slot0: { on: true, key: old.key || "", models: null, ...old.providers?.slot0 },
+      slot1: { ...own, ...about.own, ...old.providers?.slot1 },
+      slot2: { ...own, ...old.providers?.slot2 },
+    },
+    roles: { judge: { ...free }, voice: { ...free }, ...old.roles },
+  };
+  delete mine.key;                                   // первая версия страницы хранила один ключ
+  for (const slot in mine.providers) settle(slot);
+  $(".slots", dialog).replaceChildren(...Object.keys(mine.providers).map(block));
+  drawRuns();
+  drawAuthors();
+  save();
+}
