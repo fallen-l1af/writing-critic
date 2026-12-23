@@ -34,8 +34,10 @@ SYSTEM = (
 )
 
 
-def _persona(limit=1800):
-    """Персона для промпта: без раздела «Образы…» (они передаются отдельно) и с ограничением длины."""
+def _persona(limit=1800, user=None):
+    """Персона для промпта: имя/роль + лист (без «Образы…») + строка про автора (D-204/D-205)."""
+    from . import persona as persona_mod
+    txt = ""
     for p in (PERSONA_FILE, PERSONA_FALLBACK):
         try:
             t = p.read_text(encoding="utf-8").strip()
@@ -46,8 +48,12 @@ def _persona(limit=1800):
         cut = t.find("## Образы")
         if cut > 0:
             t = t[:cut].rstrip()
-        return t[:limit]
-    return ""
+        txt = t[:limit]
+        break
+    m = persona_mod.meta(txt)
+    head = (f"Тебя зовут {m['name'] or 'Поли'}; твоя роль — {m['role'] or 'драматург'}.\n"
+            if (m["name"] or m["role"]) else "")
+    return (head + txt + "\n\n" + persona_mod.user_line(user)).strip()
 
 
 def _script_text(script, max_sig=3, max_minor=2):
@@ -177,7 +183,7 @@ def style_problems(text, norms, motif_names=()):
 
 def compose(provider, model, script, tone=None, soft_target=(10, 30), temperature=0.7,
             guide="", motifs=None, timeout=None, params=None, chunks=None, concept_names=None,
-            intents=None):
+            intents=None, user=None):
     tone = tone or {}
     p = params or {}
     chunks = chunks if chunks is not None else chunks_mod.build(script)
@@ -203,7 +209,7 @@ def compose(provider, model, script, tone=None, soft_target=(10, 30), temperatur
              "укажи код концепции в формате §STR-001 — в окне он кликабельный; саму методичку "
              "НЕ пересказывай):\n" + guide)
     n_topics = len([c for c in chunks if c.get("significant")])
-    user = (f"{t}\n\n{body}{g}{m}{_rhythm_block(norms, n_topics, max_minor)}\n\n"
+    prompt = (f"{t}\n\n{body}{g}{m}{_rhythm_block(norms, n_topics, max_minor)}\n\n"
             "Напиши отзыв критика. РАССУЖДАЙ, а не выдавай справку: каждый блок начинай с гипотезы "
             "о замысле («похоже, ты хотел…», «выглядит так, будто…», «если ты целился в…», "
             "«мне кажется, ты ведёшь к…», «история будто просится в…», «такое чувство, задумано "
@@ -220,8 +226,8 @@ def compose(provider, model, script, tone=None, soft_target=(10, 30), temperatur
             "своей меткой эмоции — не вплетай его в соседнюю тему. Коротко, и на КАЖДУЮ находку "
             "микропояснение (что это и что делать), а не голый ярлык. Метка эмоции — в начале блока. "
             "Только текст отзыва.")
-    system = SYSTEM + "\n\n---\nПРАВИЛА ПЕРСОНАЖА:\n" + _persona()
-    msgs = [{"role": "system", "content": system}, {"role": "user", "content": user}]
+    system = SYSTEM + "\n\n---\nПРАВИЛА ПЕРСОНАЖА:\n" + _persona(user=user)
+    msgs = [{"role": "system", "content": system}, {"role": "user", "content": prompt}]
     text = provider.chat(model, msgs, temperature=temperature, timeout=timeout).strip()
     tries = int(p.get("style_retry", 1) or 0)
     names = [motifs.get("main")] + list(motifs.get("others") or []) if isinstance(motifs, dict) else []

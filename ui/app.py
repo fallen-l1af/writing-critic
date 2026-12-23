@@ -693,6 +693,10 @@ class App(tk.Tk):
                             command=self.open_persona_editor, bg="#2a2f40", fg=WHITE,
                             relief="flat", padx=10, pady=4, anchor="w"),
                   10).pack(anchor="w", pady=(6, 0))
+        self._reg(tk.Button(box, text="Как к вам обращаться",
+                            command=self.open_user_dialog, bg="#2a2f40", fg=WHITE,
+                            relief="flat", padx=10, pady=4, anchor="w"),
+                  10).pack(anchor="w", pady=(6, 0))
         self._reg(tk.Button(box, text="Модели и провайдеры",
                             command=self.open_models_dialog, bg="#2a2f40", fg=WHITE,
                             relief="flat", padx=10, pady=4, anchor="w"),
@@ -1320,15 +1324,45 @@ class App(tk.Tk):
         return os.path.join(ROOT, "persona.txt")
 
     def _persona_text(self, limit=4000):
-        """Текст персонажа для промптов (persona.txt; фолбэк — docs/PERSONA.md)."""
-        for p in (self._persona_path(), os.path.join(ROOT, "docs", "PERSONA.md")):
+        """Блок персонажа для промптов: имя/роль + лист + строка про автора (D-204/D-205)."""
+        from critic import persona as persona_mod
+        return persona_mod.for_prompt(user=config.load_user(self.cfg), limit=limit)
+
+    def open_user_dialog(self):
+        """Как обращаться к автору: пол и имя (config.toml [user])."""
+        w = tk.Toplevel(self)
+        try: w.transient(self)
+        except Exception: pass
+        w.title("Как к вам обращаться")
+        w.configure(bg=PANEL)
+        w.geometry("420x260")
+        u = config.load_user(self.cfg)
+        tk.Label(w, text="Имя (необязательно)", bg=PANEL, fg=WHITE, anchor="w").pack(fill="x", padx=14, pady=(14, 2))
+        name_var = tk.StringVar(value=u.get("name") or "")
+        tk.Entry(w, textvariable=name_var, bg="#2a2f40", fg=WHITE, insertbackground=WHITE,
+                 relief="flat").pack(fill="x", padx=14, ipady=5)
+        tk.Label(w, text="Пол", bg=PANEL, fg=WHITE, anchor="w").pack(fill="x", padx=14, pady=(12, 2))
+        gvar = tk.StringVar(value=u.get("gender") or "n")
+        for val, lbl in (("m", "мужской"), ("f", "женский"), ("n", "не указывать")):
+            tk.Radiobutton(w, text=lbl, value=val, variable=gvar, bg=PANEL, fg=WHITE,
+                           selectcolor=PANEL, activebackground=PANEL,
+                           activeforeground=WHITE).pack(anchor="w", padx=14)
+
+        def save():
             try:
-                t = open(p, encoding="utf-8").read().strip()
-                if t:
-                    return t[:limit]
-            except Exception:
-                pass
-        return ""
+                config.save_user(self.cfg, name_var.get().strip(), gvar.get())
+            except Exception as e:
+                self._sys(f"Не удалось сохранить: {e}")
+                return
+            self.cfg = config.load_config()
+            self._sys("Обращение к автору сохранено.")
+            w.destroy()
+
+        row = tk.Frame(w, bg=PANEL); row.pack(fill="x", padx=14, pady=14)
+        tk.Button(row, text="Сохранить", command=save, bg="#20503a", fg=WHITE,
+                  relief="flat", padx=14, pady=4).pack(side="left")
+        tk.Button(row, text="Закрыть", command=w.destroy, bg="#2a2f40", fg=WHITE,
+                  relief="flat", padx=10, pady=4).pack(side="right")
 
     def open_persona_editor(self):
         """Редактор внешности и характера персонажа (persona.txt)."""

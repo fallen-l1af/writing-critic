@@ -94,6 +94,28 @@ def provider_for(cfg, role="judge"):
                               retries=prm.get("llm_retries", 1))
 
 
+def load_user(cfg):
+    """Настройки обращения к автору: {name, gender} (gender: m|f|n)."""
+    u = (cfg or {}).get("user") or {}
+    return {"name": str(u.get("name") or "").strip(),
+            "gender": str(u.get("gender") or "").strip().lower()}
+
+
+def save_user(cfg, name="", gender="", path=None):
+    """Записать [user] name/gender в config.toml (аккуратным regex)."""
+    p = Path(path) if path else ROOT / "config.toml"
+    txt = p.read_text(encoding="utf-8")
+    if not re.search(r"(?m)^\[user\]\s*$", txt):
+        txt = txt.rstrip("\n") + f'\n\n[user]\nname = "{_esc(name)}"\ngender = "{_esc(gender)}"\n'
+    else:
+        for key, val in (("name", name), ("gender", gender)):
+            new, n = re.subn(rf'(?m)^(\s*{key}\s*=\s*")[^"]*(")',
+                             lambda m, v=val: m.group(1) + _esc(v) + m.group(2), txt, count=1)
+            txt = new if n else txt
+    p.write_text(txt, encoding="utf-8")
+    return p
+
+
 def provider_conf(cfg):
     p = cfg.get("provider", {})
     return {

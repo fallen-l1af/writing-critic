@@ -230,6 +230,28 @@ class TestIntentsAndNotes(unittest.TestCase):
         self.assertIn("[ведущее]", b)
 
 
+class TestPersonaUser(unittest.TestCase):
+    def test_meta_and_user_line(self):
+        from critic import persona
+        m = persona.meta("- имя: Поли\n- роль: драматург\n")
+        self.assertEqual(m["name"], "Поли")
+        self.assertEqual(m["role"], "драматург")
+        self.assertIn("мужском роде", persona.user_line({"name": "Дима", "gender": "m"}))
+        self.assertIn("без указания рода", persona.user_line({}))
+
+    def test_minor_forms_compressed(self):
+        from critic import chunks
+        sc = {"praise_significant": [], "critique_significant": [],
+              "praise_minor": [{"facet": "architecture", "axis": "freytag_pyramid", "value": "clear",
+                                "evidence": "", "severity": 0.3, "level": "minor",
+                                "structure": "freytag", "group": None, "concepts": []}],
+              "critique_minor": [], "fit": {"freytag": "partial"}, "structures": ["freytag"],
+              "genres": []}
+        keys = [c["key"] for c in chunks.build(sc)]
+        self.assertIn("minor:формы", keys)                 # сжато в один блок
+        self.assertNotIn("structure:freytag", keys)
+
+
 class TestMultiAxes(unittest.TestCase):
     def test_canon_multi_order_independent(self):
         vals = ["a", "b", "c"]

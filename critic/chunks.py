@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Смысловые куски, предположения о замысле и нейтральные заметки (D-197…D-203).
+"""Смысловые куски, предположения о замысле и нейтральные заметки (D-197…D-205).
 
 Кусок — тема рассуждения голоса: конкретный **каркас**, **жанровая группа** или **facet-тема**.
 Голос получает ПОЛНЫЙ бриф по всем кускам (знание), а в отзыве — бюджет речи: значимые темы
@@ -239,7 +239,18 @@ def build(script, labels=None, local=None, concept_names=None, notes=None):
         d["sev"] = max([float(e.get("severity") or 0) for e in d["praise"] + d["critique"]] or [0.0])
         d["budget"] = _minor_budget(n)
 
-    theme_chunks = [c for c in chunks if c["significant"] or c["kind"] in ("structure", "genre")]
+    theme_chunks = [c for c in chunks if c["significant"]]
+    # незначимые каркасы/жанры — сжать в один короткий блок (D-205), не дробить
+    small = [c for c in chunks if (not c["significant"]) and c["kind"] in ("structure", "genre")]
+    if small:
+        m = _new_chunk("minor:формы", "facet", "Прочие формы и жанры")
+        m["facets"] = {"architecture"}
+        for c in small:
+            m["praise"] += c["praise"]
+            m["critique"] += c["critique"]
+        m["sev"] = max([c["sev"] for c in small] or [0.0])
+        m["budget"] = _minor_budget(len(m["praise"]) + len(m["critique"]))
+        theme_chunks.append(m)
     allc = theme_chunks + list(digest.values())
 
     for c in allc:                                         # порядок находок внутри темы

@@ -153,7 +153,7 @@ def review(text, cfg=None, use_llm=True, temperature=0.0, judge_fn=None, tone=No
                                  guide=guide, motifs=motifs,
                                  timeout=params.get("voice_timeout", 90),
                                  params=params, chunks=cchunks, concept_names=cnames,
-                                 intents=ints)
+                                 intents=ints, user=config.load_user(cfg))
     except Exception as e:                       # голос не ответил — краткая сводка разбора
         text_out = _fallback_review(script, e)
     out.update({"consensus": items, "vote": meta, "script": script, "review": text_out})
