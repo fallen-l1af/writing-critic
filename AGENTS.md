@@ -16,7 +16,7 @@
 ## Рабочие правила (обязательные)
 - **После изменений — коммит и пуш в `main`** (D-120): `git add -A && git commit -q -m "…" && git push -q origin main`.
 - **История append-only**: `docs/DECISIONS.md` (записи `D-XX`) и `docs/JOURNAL.md` (номер в скобках)
-  **не переписывать**; новое — добавлять: в `DECISIONS.md` в конец, в `JOURNAL.md` наверх.
+  **не переписывать**; новое — добавлять: в `DECISIONS.md` в конец (и строку в «Оглавление»), в `JOURNAL.md` наверх.
 - **«Живые» доки обновлять**: `README.md`, `docs/README.md`, `docs/ARCHITECTURE.md`, `docs/CONVENTIONS.md`.
   README обязательно — при изменении состояния/структуры/команд.
 - **Настроек пользователю — минимум**, только самые необходимые (прямое требование автора).
@@ -37,7 +37,7 @@
   `py_compile`, линтер и тесты.
 
 ## Карта кода
-- `critic/`: `config`, `lang`, `normalize`, `knowledge`, `analyzer`, `forms`, `selector`, `provider`,
+- `critic/`: `config`, `lang`, `normalize`, `knowledge`, `analyzer`, `forms`, `selector`, `structures`, `provider`,
   `judge`, `consensus`, `verdict`, `voice`, `advisor`, `genre`, `pipeline`, `motifs`, `chunks`,
   `persona`, `petnames`, `quotes`, `waiting`, `cli`, `__main__`.
 - `ui/`: `app.py` (окно tkinter), `face.py`/`face2.py` (лица), `sheets*.py` + `sheets/`, `bubble.py` (облачко ожидания), `make_stickers.py`.

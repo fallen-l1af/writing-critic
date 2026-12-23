@@ -55,7 +55,7 @@
 ```sh
 # окружение
 python -m venv .venv && . .venv/bin/activate
-pip install pillow
+pip install -r requirements.txt
 
 # локальный анализ (без LLM)
 python -m critic <файл>
