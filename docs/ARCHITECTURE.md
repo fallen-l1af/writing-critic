@@ -120,10 +120,12 @@ flowchart LR
 - Провайдер: таймаут запроса `[params].llm_timeout` (90 с) и `llm_retries` (1 повтор для
   429/5xx); голосование судьи — первые `n_runs_min` прогонов параллельно, дальше по
   одному, ранняя остановка при совпадении с **накопленным большинством** осей ≥ `vote_similarity` (0.85); индикатор шага в чате.
-- `config.toml` (в репозитории): `providers.slot1/slot2` (`label/kind/base_url`), `roles` (judge/voice), `models.judge/voice/chat`,
+- `config.toml` (в репозитории): `providers.slot0/slot1/slot2` (`label/kind/base_url/on`; у слота 0 — `service`), `roles` (judge/voice), `models.judge/voice/chat`,
   `params`, `n_runs`-overrides, `soft_target_sentences`.
 - Секреты — `./secrets.toml` (в `.gitignore`): ключи по слотам `[keys] slot1/slot2`. Порядок поиска:
   `[secrets].path` → `WC_SECRETS` → `REQUESTY_API_KEY` (слот 1); устаревший одиночный `api_key` = слот 1.
+- «Провайдер 0» (D-221): сервисы с бесплатными моделями — `free_models.toml`, ключи новичка — `[keys] free_<сервис>`.
+  Без ключей слотов 1 и 2 обе роли берут его сами (`config._with_free`).
 - Адаптеры LLM (`critic/provider.py`, D-195): `openai` (/chat/completions) и `anthropic` (/messages);
   выбор — по полю `kind` слота; `config.provider_for(cfg, role)` собирает клиент роли.
 

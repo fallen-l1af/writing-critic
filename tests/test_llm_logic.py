@@ -84,6 +84,66 @@ class TestProviders(unittest.TestCase):
         finally:
             config.load_key = ok
 
+    def _saved(self, providers, roles, **keys):
+        """Записать провайдеров и ключи во временные файлы и прочитать конфиг, как при запуске."""
+        import tempfile
+        from critic import config
+        with tempfile.TemporaryDirectory() as d:
+            p, sec = Path(d) / "config.toml", Path(d) / "secrets.toml"
+            p.write_text(f'[models]\njudge = "pay/j"\nvoice = "pay/v"\nchat = "pay/c"\n'
+                         f'[secrets]\npath = "{sec}"\n', encoding="utf-8")
+            if providers:
+                config.save_providers(providers, roles, path=p)
+            for k, v in keys.items():
+                config.save_key({}, k, v, path=sec)
+            with mock.patch.dict("os.environ", {"REQUESTY_API_KEY": "", "WC_SECRETS": ""}):
+                cfg = config.load_config(p, user_path=Path(d) / "x")
+                out = []
+                for role in ("judge", "voice"):
+                    try:
+                        c = config.provider_for(cfg, role)
+                        out.append((c.url, c.key))
+                    except ProviderError as e:
+                        out.append(str(e))
+            return cfg, out
+
+    PAID = {"slot1": {"label": "свой", "kind": "openai", "base_url": "https://a/v1", "key_name": "slot1",
+                      "judge_model": "pay/j", "voice_model": "pay/v"}}
+    BOTH = {"judge": "slot1", "voice": "slot1"}
+
+    def test_free_models_only_without_own_key(self):
+        from critic import config
+        free = next(iter(config.free_services().values()))
+        cfg, got = self._saved(self.PAID, self.BOTH)                 # D-221: ключа нет → бесплатные
+        self.assertEqual(config.roles(cfg), {"judge": "slot0", "voice": "slot0"})
+        self.assertEqual((cfg["models"]["judge"], cfg["models"]["chat"]), (free["judge"][0], free["voice"][0]))
+        self.assertEqual(config.providers(cfg)["slot1"]["judge_model"], "pay/j")
+        self.assertIn("Провайдер 0", got[0])
+        cfg, got = self._saved(self.PAID, self.BOTH, slot1="k")      # свой ключ → всё как было
+        self.assertNotIn("slot0", config.providers(cfg))
+        self.assertEqual((cfg["models"]["judge"], cfg["models"]["chat"]), ("pay/j", "pay/c"))
+        self.assertEqual(got, [("https://a/v1/chat/completions", "k")] * 2)
+
+    def test_free_service_account_goes_from_secrets_to_url(self):
+        slots = {"slot0": {"service": "cloudflare"}, **self.PAID}
+        roles = {"judge": "slot0", "voice": "slot1"}
+        cfg, got = self._saved(slots, roles, slot1="k", free_cloudflare="t")
+        self.assertIn("Cloudflare", got[0])                          # без Account ID — понятная подсказка
+        self.assertEqual(cfg["models"]["chat"], "pay/c")
+        cfg, got = self._saved(slots, roles, slot1="k", free_cloudflare="t", free_cloudflare_account="acc")
+        self.assertEqual(got[0][1], "t")
+        self.assertIn("/accounts/acc/", got[0][0])
+
+    def test_provider_off_keeps_data_and_frees_role(self):
+        from critic import config
+        two = {"label": "claude", "kind": "anthropic", "base_url": "https://b/v1", "key_name": "slot2",
+               "on": False, "judge_model": "claude-x"}
+        cfg, got = self._saved({**self.PAID, "slot2": two}, {"judge": "slot2", "voice": "slot1"},
+                               slot1="k", slot2="k2")
+        self.assertEqual(config.roles(cfg), self.BOTH)
+        self.assertEqual(config.providers(cfg)["slot2"], two)
+        self.assertEqual([k for _u, k in got], ["k", "k"])
+
     def test_providers_legacy_fallback(self):
         from critic import config
         cfg = {"provider": {"name": "requesty", "base_url": "https://r/v1"}}

@@ -22,6 +22,7 @@ import sys
 import queue
 import threading
 import time
+import webbrowser
 import tkinter as tk
 from tkinter import ttk, filedialog
 import tkinter.font as tkfont
@@ -76,6 +77,8 @@ _EMO_TAG_RE = re.compile(r"\[\s*([а-яёА-ЯЁ]+)\s*\]")   # метка эмо
 MODELS = ["google/gemini-3.1-pro-preview", "openai/gpt-5.5",
           "moonshot/kimi-k3.1-pro", "deepseek/deepseek-v4-pro-0813",
           "google/gemini-3.1-flash-lite", "deepseek/deepseek-v4.1-flash"]
+CLAUDE_MODELS = ["claude-opus-5-6", "claude-sonnet-5-6", "claude-haiku-5-5"]
+VOICE_FIRST = ("deepseek/deepseek-v4.1-flash", "claude-sonnet-5-6")     # что предлагать голосу
 
 
 class TkAdapter:
@@ -319,6 +322,10 @@ class App(tk.Tk):
         self._sys("Если написал что-то крутое, жми «Разобрать рассказ». Если хочешь просто "
                   "поговорить или обсудить разобранное, не стесняйся — кнопка «Поболтать» "
                   "для этого и создана.")
+        try:
+            config.provider_for(self.cfg, "judge")
+        except ProviderError as e:              # новичок без ключа: сразу сказать, где взять (D-221)
+            self._sys(str(e))
         self._idle_on = False
         self._idle_job = None
         self._idle_i = 0
@@ -1737,128 +1744,274 @@ class App(tk.Tk):
             return None
 
     def open_models_dialog(self):
-        """Страница «Модели и провайдеры»: роли (сверху) + два провайдера; slot2 сворачивается (D-195)."""
+        """«Модели и провайдеры»: роли, под ними провайдеры 0–2 с галочкой «использовать» (D-195, D-221)."""
         w = tk.Toplevel(self)
-        try: w.transient(self)
-        except Exception: pass
+        w.withdraw()
         w.title("Модели и провайдеры")
         w.configure(bg=PANEL)
-        w.geometry("800x800")
-        w.minsize(680, 640)
+        sf = ScrollFrame(w, PANEL)
+        sf.pack(side="top", fill="both", expand=True, padx=(14, 0))
+        box = tk.Frame(sf.inner, bg=PANEL); box.pack(fill="x", padx=(0, 14), pady=(10, 4))
+        wrap = tkfont.Font(font=("Sans", 9)).measure("0") * 84
 
+        services = config.free_services()
         pv = config.providers(self.cfg)
-        rl = config.roles(self.cfg)
-        s1 = pv.get("slot1", {})
-        s2 = pv.get("slot2", {})
+        roles = config.roles(self.cfg)
+        slots = ([config.FREE] if services else []) + ["slot1", "slot2"]
+        var, on, bodies, key_was = {}, {}, {}, {}
+        chosen = {}                              # (роль, слот, сервис) → модель, выбранная в этом окне
+        model = {"judge": tk.StringVar(value=self.m_judge.get()),
+                 "voice": tk.StringVar(value=self.m_voice.get())}
+        role_cb, model_cb = {}, {}
+        for s, p in pv.items():
+            for role in ("judge", "voice"):
+                if p.get(role + "_model"):
+                    chosen[role, s, p.get("service", "")] = p[role + "_model"]
 
-        def lab(parent, text, bold=False):
-            tk.Label(parent, text=text, bg=PANEL, fg=WHITE if bold else MUTED,
-                     font=("Sans", 10, "bold") if bold else ("Sans", 9),
-                     anchor="w").pack(fill="x", pady=(6, 0))
+        def lab(parent, text, bold=False, **kw):
+            la = tk.Label(parent, text=text, bg=PANEL, fg=WHITE if bold else MUTED, anchor="w",
+                          justify="left", wraplength=wrap,
+                          font=("Sans", 10, "bold") if bold else ("Sans", 9))
+            la.pack(fill="x", **(kw or {"pady": (6, 0)}))
+            return la
 
-        def ent(parent, var, show=None):
-            e = tk.Entry(parent, textvariable=var, bg="#2a2f40", fg=WHITE,
-                         insertbackground=WHITE, relief="flat", show=show)
-            e.pack(fill="x", pady=2)
-            return e
+        def ent(parent, name, title, show=None):
+            lab(parent, title)
+            tk.Entry(parent, textvariable=var[name], bg="#2a2f40", fg=WHITE, insertbackground=WHITE,
+                     relief="flat", show=show).pack(fill="x", pady=2)
 
-        def kind_row(parent, var):
-            r = tk.Frame(parent, bg=PANEL); r.pack(fill="x", pady=2)
-            tk.Label(r, text="Тип (kind)", bg=PANEL, fg=MUTED, font=("Sans", 9),
-                     width=12, anchor="w").pack(side="left")
-            ttk.Combobox(r, textvariable=var, values=["openai", "anthropic"], width=14,
-                         state="readonly").pack(side="left")
-            return r
+        def combo(parent, values=(), width=20, state="readonly", **kw):
+            cb = ttk.Combobox(parent, values=list(values), width=width, state=state, **kw)
+            for seq in WHEEL:                    # колесо листает окно, а не меняет выбранное
+                cb.bind(seq, lambda e: (sf.wheel(e), "break")[1])
+            return cb
 
-        # --- роли (вынесены наверх)
-        fr = tk.Frame(w, bg=PANEL); fr.pack(fill="x", padx=14, pady=(14, 0))
-        lab(fr, "Роли: кто на каком провайдере и модели", bold=True)
-        rj = tk.StringVar(value=rl.get("judge") or "slot1")
-        rv = tk.StringVar(value=rl.get("voice") or "slot1")
-        mj = tk.StringVar(value=self.m_judge.get())
-        mv = tk.StringVar(value=self.m_voice.get())
+        # --- что сейчас выбрано
+        def service():
+            return next((n for n, s in services.items() if s["label"] == var["service"].get()),
+                        next(iter(services), ""))
 
-        def role_row(parent, name, rvar, mvar):
-            row = tk.Frame(parent, bg=PANEL); row.pack(fill="x", pady=3)
-            tk.Label(row, text=name, bg=PANEL, fg=WHITE, width=14, anchor="w").pack(side="left")
-            ttk.Combobox(row, textvariable=rvar, values=["slot1", "slot2"], width=8,
-                         state="readonly").pack(side="left", padx=4)
-            ttk.Combobox(row, textvariable=mvar, values=MODELS, width=34,
-                         state="normal").pack(side="left", fill="x", expand=True, padx=4)
+        def caption(slot):
+            if slot == config.FREE:
+                return f"0 · {var['service'].get()} (бесплатно)"
+            return f"{slot[-1]} · {var[slot + '.label'].get().strip() or 'без названия'}"
 
-        role_row(fr, "Судья", rj, mj)
-        role_row(fr, "Голос/диалог", rv, mv)
-        lab(fr, "(модель можно вписать вручную — id зависит от провайдера)")
+        def active():
+            return [s for s in slots if on[s].get()]
 
-        # --- провайдер 1
-        f1 = tk.Frame(w, bg=PANEL); f1.pack(fill="x", padx=14, pady=(14, 0))
-        lab(f1, "Провайдер 1 (обязательный)", bold=True)
-        v1l = tk.StringVar(value=s1.get("label") or "requesty")
-        v1u = tk.StringVar(value=s1.get("base_url") or "")
-        v1k = tk.StringVar(value=config.load_key(self.cfg, s1.get("key_name") or "slot1") or "")
-        v1t = tk.StringVar(value=s1.get("kind") or "openai")
-        lab(f1, "Название (label)"); ent(f1, v1l)
-        kr = kind_row(f1, v1t)
-        ph = self._chalk_note(["Для Claude поставь kind=anthropic"], arrow="left")
-        if ph:
-            hl = tk.Label(kr, image=ph, bg=PANEL); hl.image = ph; hl.pack(side="left", padx=10)
-        lab(f1, "base_url — адрес модели"); ent(f1, v1u)
-        lab(f1, "api_key — пропуск (хранится в secrets.toml)"); ent(f1, v1k, show="*")
+        def models_for(role):
+            slot = roles[role]
+            if slot == config.FREE:
+                return services[service()][role]
+            if var[slot + ".kind"].get() == "anthropic":
+                return CLAUDE_MODELS
+            return MODELS if "requesty" in var[slot + ".url"].get() else []
 
-        # --- провайдер 2 (поля разворачиваются по галочке)
-        f2 = tk.Frame(w, bg=PANEL); f2.pack(fill="x", padx=14, pady=(14, 0))
-        on2 = tk.BooleanVar(value=bool(s2))
-        v2l = tk.StringVar(value=s2.get("label") or "")
-        v2u = tk.StringVar(value=s2.get("base_url") or "")
-        v2k = tk.StringVar(value=(config.load_key(self.cfg, "slot2") if s2 else ""))
-        v2t = tk.StringVar(value=s2.get("kind") or "openai")
-        body2 = tk.Frame(f2, bg=PANEL)
+        def memo(role):
+            return role, roles[role], service() if roles[role] == config.FREE else ""
 
-        def toggle2():
-            if on2.get():
-                body2.pack(fill="x", pady=(4, 0))
+        def set_role(role, slot):
+            chosen[memo(role)] = model[role].get()
+            roles[role] = slot
+            pick_model(role)
+
+        def suggested(role):
+            known = models_for(role)
+            return next((m for m in known if role == "voice" and m in VOICE_FIRST), known[0] if known else "")
+
+        def pick_model(role):
+            model[role].set(chosen.get(memo(role)) or suggested(role))
+
+        def rekind(slot):
+            for role in ("judge", "voice"):
+                known = models_for(role)
+                if roles[role] == slot and known and model[role].get() not in known:
+                    model[role].set(suggested(role))
+            refresh()
+
+        def refresh(*_a):
+            for role in role_cb:
+                role_cb[role].config(values=[caption(s) for s in active()])
+                role_cb[role].set(caption(roles[role]))
+                model_cb[role].config(values=models_for(role))
+
+        def fit():
+            """Окно — по содержимому; если оно выше экрана, появляется прокрутка."""
+            w.update_idletasks()
+            other = w.winfo_reqheight() - sf.winfo_reqheight()          # кнопки и строка ошибки
+            need, room = sf.inner.winfo_reqheight(), w.winfo_screenheight() - 110 - other
+            sf.vs.pack_forget()
+            if need > room:
+                sf.vs.pack(side="right", fill="y", before=sf.canvas)
             else:
-                body2.pack_forget()
+                sf.canvas.yview_moveto(0)
+            wd = sf.inner.winfo_reqwidth() + 14 + sf.vs.winfo_reqwidth()
+            ht = other + min(need, room)
+            shown = w.winfo_viewable()
+            x = w.winfo_x() if shown else max(0, (w.winfo_screenwidth() - wd) // 2)
+            y = w.winfo_y() if shown else max(0, (w.winfo_screenheight() - ht) // 3)
+            wd = max(wd, w.winfo_width()) if shown else wd
+            w.minsize(wd, min(ht, 360))
+            size = f"{wd}x{ht}"
+            if not shown or y + ht > w.winfo_screenheight() - 60:
+                size += f"+{x}+{max(0, min(y, w.winfo_screenheight() - 60 - ht))}"
+            w.geometry(size)
 
-        tk.Checkbutton(f2, text="Провайдер 2 (необязательный)",
-                       variable=on2, command=toggle2, bg=PANEL, fg=WHITE, selectcolor=PANEL,
-                       activebackground=PANEL, activeforeground=WHITE).pack(anchor="w")
-        lab(body2, "Название (label)"); ent(body2, v2l)
-        kind_row(body2, v2t)
-        lab(body2, "base_url"); ent(body2, v2u)
-        lab(body2, "api_key"); ent(body2, v2k, show="*")
-        toggle2()
+        def say(text=""):
+            err.config(text=text)
+            fit()
+
+        def toggle(slot):
+            text = ""
+            if not active():
+                on[slot].set(True)
+                text = "Хотя бы один провайдер должен быть включён."
+            moved = [r for r in ("judge", "voice") if not on[roles[r]].get()]
+            for role in moved:
+                set_role(role, active()[0])
+            if moved:
+                who = " и ".join({"judge": "судья", "voice": "голос"}[r] for r in moved)
+                text = f"Теперь на провайдере «{caption(active()[0])}»: {who}."
+            for s in slots:
+                if on[s].get():
+                    bodies[s].pack(fill="x", padx=(24, 0), pady=(0, 4))
+                else:
+                    bodies[s].pack_forget()
+            refresh()
+            say(text)
+
+        # --- роли
+        lab(box, "Кто на каком провайдере и модели", bold=True)
+        for role, name in (("judge", "Судья"), ("voice", "Голос/диалог")):
+            row = tk.Frame(box, bg=PANEL); row.pack(fill="x", pady=3)
+            tk.Label(row, text=name, bg=PANEL, fg=WHITE, width=13, anchor="w").pack(side="left")
+            role_cb[role] = combo(row, width=24)
+            role_cb[role].pack(side="left", padx=4)
+            role_cb[role].bind("<<ComboboxSelected>>", lambda _e, r=role: (
+                set_role(r, active()[role_cb[r].current()]), refresh()))
+            model_cb[role] = combo(row, width=36, state="normal", textvariable=model[role])
+            model_cb[role].pack(side="left", fill="x", expand=True, padx=4)
+        lab(box, "Модель можно вписать и вручную: её id зависит от провайдера.")
+
+        # --- провайдеры: выключенный свёрнут в строку, но всё введённое хранится
+        def block(slot, title):
+            fr = tk.Frame(box, bg=PANEL); fr.pack(fill="x", pady=(12, 0))
+            on[slot] = tk.BooleanVar(value=slot in pv and pv[slot]["on"])
+            cb = tk.Checkbutton(fr, text=title, variable=on[slot], command=lambda: toggle(slot),
+                                bg=PANEL, fg=WHITE, selectcolor=PANEL, activebackground=PANEL,
+                                activeforeground=WHITE, font=("Sans", 10, "bold"))
+            cb.pack(anchor="w")
+            bodies[slot] = tk.Frame(fr, bg=PANEL)
+            return bodies[slot], cb
+
+        if services:
+            cur = pv.get(config.FREE, {}).get("service") or next(iter(services))
+            var["service"] = tk.StringVar(value=services[cur]["label"])
+            for s in services:
+                for k in (f"free_{s}", f"free_{s}_account"):
+                    key_was[k] = config.load_key(self.cfg, k)
+                    var[k] = tk.StringVar(value=key_was[k])
+            b0, _cb = block(config.FREE, "Использовать провайдера 0 — бесплатные модели")
+            row = tk.Frame(b0, bg=PANEL); row.pack(fill="x", pady=2)
+            tk.Label(row, text="Сервис", bg=PANEL, fg=MUTED, font=("Sans", 9)).pack(side="left")
+            scb = combo(row, [s["label"] for s in services.values()], width=16, textvariable=var["service"])
+            scb.pack(side="left", padx=8)
+            tk.Button(row, text="Получить ключ", bg="#2a2f40", fg=WHITE, relief="flat", padx=10, pady=2,
+                      command=lambda: webbrowser.open(services[service()]["key_url"])).pack(side="left")
+            info = tk.Frame(b0, bg=PANEL); info.pack(fill="x")
+            shown = {"service": cur}
+
+            def show_service(_e=None):
+                s, svc = service(), services[service()]
+                if s != shown["service"]:
+                    for role in ("judge", "voice"):
+                        if roles[role] == config.FREE:
+                            chosen[role, config.FREE, shown["service"]] = model[role].get()
+                            pick_model(role)
+                    shown["service"] = s
+                for c in info.winfo_children():
+                    c.destroy()
+                lab(info, f"{svc['about']} {svc['steps']}", pady=(4, 0))
+                lab(info, svc["privacy"], pady=(4, 0))
+                lab(info, f"Советуем: судья — {svc['judge'][0]}, голос — {svc['voice'][0]}.", pady=(4, 0))
+                if "{account}" in svc["base_url"]:
+                    ent(info, f"free_{s}_account", "Account ID")
+                ent(info, f"free_{s}", "api_key — ключ (хранится в secrets.toml)", show="*")
+                refresh()
+                say()
+
+            scb.bind("<<ComboboxSelected>>", show_service)
+
+        for slot in ("slot1", "slot2"):
+            p = pv.get(slot, {})
+            title = f"Использовать провайдера {slot[-1]}"
+            key_was[slot] = config.load_key(self.cfg, p.get("key_name") or slot)
+            for k, v in (("label", p.get("label", "")), ("kind", p.get("kind") or "openai"),
+                         ("url", p.get("base_url", "")), ("key", key_was[slot])):
+                var[f"{slot}.{k}"] = tk.StringVar(value=v)
+            b, cb = block(slot, title)
+
+            def retitle(*_a, s=slot, c=cb, t=title):
+                name = var[s + ".label"].get().strip()
+                c.config(text=f"{t} — {name}" if name else t)
+
+            retitle()
+            ent(b, slot + ".label", "Название (label)")
+            row = tk.Frame(b, bg=PANEL); row.pack(fill="x", pady=2)
+            tk.Label(row, text="Тип (kind)", bg=PANEL, fg=MUTED, font=("Sans", 9),
+                     width=12, anchor="w").pack(side="left")
+            combo(row, ["openai", "anthropic"], width=14, textvariable=var[slot + ".kind"]).pack(side="left")
+            ph = self._chalk_note(["Для Claude поставь kind=anthropic"], arrow="left") if slot == "slot1" else None
+            if ph:
+                hl = tk.Label(row, image=ph, bg=PANEL); hl.image = ph; hl.pack(side="left", padx=10)
+            ent(b, slot + ".url", "base_url — адрес модели")
+            ent(b, slot + ".key", "api_key — ключ (хранится в secrets.toml)", show="*")
+            var[slot + ".label"].trace_add("write", lambda *_a, f=retitle: (f(), refresh()))
+            var[slot + ".kind"].trace_add("write", lambda *_a, s=slot: rekind(s))
+            var[slot + ".url"].trace_add("write", refresh)
 
         def save():
-            providers = {"slot1": {"label": v1l.get().strip() or "slot1",
-                                   "kind": v1t.get().strip() or "openai",
-                                   "base_url": v1u.get().strip(), "key_name": "slot1"}}
-            if on2.get() and v2u.get().strip():
-                providers["slot2"] = {"label": v2l.get().strip() or "slot2",
-                                      "kind": v2t.get().strip() or "openai",
-                                      "base_url": v2u.get().strip(), "key_name": "slot2"}
-            if not providers["slot1"]["base_url"]:
-                self._sys("base_url слота 1 не может быть пустым — не сохранено.")
-                return
-            roles = {"judge": rj.get(), "voice": rv.get()}
-            for rk in ("judge", "voice"):
-                if roles[rk] == "slot2" and "slot2" not in providers:
-                    roles[rk] = "slot1"
+            out = {}
+            for slot in slots:
+                if slot == config.FREE:
+                    if on[slot].get() or slot in pv:
+                        out[slot] = {"service": service(), "on": on[slot].get()}
+                    continue
+                d = {k: var[f"{slot}.{k}"].get().strip() for k in ("label", "kind", "url", "key")}
+                if on[slot].get() and not d["url"]:
+                    say(f"Впишите base_url провайдера {slot[-1]} или снимите с него галочку.")
+                    return
+                if slot in pv or d["url"] or d["label"]:
+                    out[slot] = {"label": d["label"] or f"провайдер {slot[-1]}", "kind": d["kind"],
+                                 "base_url": d["url"], "on": on[slot].get(),
+                                 "key_name": pv.get(slot, {}).get("key_name") or slot}
+            for role, name in (("judge", "судьи"), ("voice", "голоса")):
+                chosen[memo(role)] = model[role].get().strip()
+                if not model[role].get().strip():
+                    say(f"Впишите модель для {name}.")
+                    return
+                for slot, d in out.items():
+                    d[role + "_model"] = chosen.get((role, slot, d.get("service", "")), "")
+            keys = {k: var[k].get().strip() for k in key_was if k not in ("slot1", "slot2")}
+            for slot in ("slot1", "slot2"):
+                keys[slot] = var[slot + ".key"].get().strip()
             try:
-                config.save_providers(providers, roles)
-                config.save_models(self.cfg, judge=mj.get().strip(), voice=mv.get().strip())
-                config.save_key(self.cfg, "slot1", v1k.get().strip())
-                if "slot2" in providers:
-                    config.save_key(self.cfg, "slot2", v2k.get().strip())
+                config.save_providers(out, roles)
+                config.save_models(self.cfg, judge=model["judge"].get().strip(),
+                                   voice=model["voice"].get().strip())
+                for k, v in keys.items():
+                    if v != key_was[k]:
+                        config.save_key(self.cfg, pv.get(k, {}).get("key_name") or k, v)
             except Exception as e:
-                self._sys(f"Не удалось сохранить: {e}")
+                say(f"Не удалось сохранить: {e}")
                 return
             self.cfg = config.load_config()
             self.pc = config.provider_conf(self.cfg)
-            self.m_judge.set(mj.get().strip())
-            self.m_voice.set(mv.get().strip())
+            self.m_judge.set(model["judge"].get().strip())
+            self.m_voice.set(model["voice"].get().strip())
             self._update_models_label()
-            self._sys(f"Сохранено: судья → {roles['judge']}, голос/диалог → {roles['voice']}.")
+            self._sys(f"Сохранено: судья — {caption(roles['judge'])}, "
+                      f"голос/диалог — {caption(roles['voice'])}.")
             w.destroy()
 
         row = self._dialog_bar(w)
@@ -1866,6 +2019,16 @@ class App(tk.Tk):
                   relief="flat", padx=14, pady=4).pack(side="left")
         tk.Button(row, text="Закрыть", command=w.destroy, bg="#2a2f40", fg=WHITE,
                   relief="flat", padx=10, pady=4).pack(side="right")
+        err = tk.Label(w, text="", bg=PANEL, fg="#ffb86b", anchor="w", justify="left", wraplength=wrap)
+        err.pack(side="bottom", fill="x", padx=14, before=sf)
+        for seq in WHEEL:
+            w.bind(seq, sf.wheel)
+        if services:
+            show_service()
+        toggle(roles["judge"])
+        try: w.transient(self)
+        except Exception: pass
+        w.deiconify()
 
     def open_guide(self, anchor=None):
         """Показать методичку (docs/WRITING_GUIDE.md). `anchor` — ID концепции (напр. STR-001):

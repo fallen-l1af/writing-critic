@@ -1,0 +1,30 @@
+# =====================================================================
+# Writing Critic — «Провайдер 0»: сервисы с бесплатными моделями (D-221)
+# ---------------------------------------------------------------------
+# Ключей здесь НЕТ и быть не может: каждый заводит свой, он лежит в secrets.toml.
+# Первый сервис и первая модель каждой роли — рекомендованные: их получает новичок,
+# пока не введён ключ провайдера 1 или 2. Подбор моделей меняется здесь, без кода.
+#   {account} в base_url подставляется из secrets.toml; timeout — секунд на запрос.
+# =====================================================================
+
+[services.requesty]
+label = "Requesty"
+base_url = "https://router.requesty.ai/v1"
+key_url = "https://app.requesty.ai/api-keys"
+about = "Бесплатно 200 запросов в день, карта не нужна."
+steps = "Войдите по почте, создайте ключ (API key) и вставьте его сюда."
+privacy = "Рассказ отправляется в Requesty и дальше тому, у кого работает модель. Хранят ли они тексты, сервис прямо не пишет."
+timeout = 300
+judge = ["google/gemma-4-31b-it"]
+voice = ["google/gemma-4-31b-it"]
+
+[services.cloudflare]
+label = "Cloudflare"
+base_url = "https://api.cloudflare.com/client/v4/accounts/{account}/ai/v1"
+key_url = "https://dash.cloudflare.com/?to=/:account/ai/workers-ai"
+about = "Бесплатная норма обновляется каждый день в 3:00 по Москве, карта не нужна."
+steps = "Войдите по почте, откройте Workers AI → Use REST API, создайте токен и скопируйте его вместе с Account ID."
+privacy = "Рассказ отправляется в Cloudflare. Сервис обещает не хранить тексты и не учить на них модели."
+timeout = 300
+judge = ["@cf/openai/gpt-oss-120b", "@cf/zai-org/glm-4.7-flash", "@cf/google/gemma-4-26b-a4b-it"]
+voice = ["@cf/google/gemma-4-26b-a4b-it", "@cf/zai-org/glm-4.7-flash", "@cf/openai/gpt-oss-120b"]

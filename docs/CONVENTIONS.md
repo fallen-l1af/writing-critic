@@ -131,7 +131,12 @@ key = "slot1"           # имя ключа в secrets.toml [keys]
 judge = "slot1"         # критик
 voice = "slot1"         # голос и диалог
 ```
-- Слот 2 (`[providers.slot2]`, `kind="anthropic"`) — необязателен; если пуст, роли берут слот 1.
+- Слот 2 (`[providers.slot2]`, `kind="anthropic"`) — необязателен.
+- `on = false` — провайдер выключен: роли его не берут, но всё введённое хранится. `judge_model`/`voice_model` —
+  какие модели роль брала на этом слоте, чтобы вернуть их при переключении (D-221).
+- Слот 0 — бесплатные модели (D-221): в `config.toml` только `service`, остальное в `free_models.toml`
+  (`[services.<имя>]`: `label`, `base_url`, `key_url`, `about`, `steps`, `privacy`, `timeout`, списки `judge` и `voice`,
+  первая модель — рекомендованная). Ключ — `[keys] free_<имя>`; `{account}` в адресе берётся из `free_<имя>_account`.
 - Ключи — только в `secrets.toml` (не в git): `[keys] slot1 = "…"` (старый одиночный `api_key` = слот 1).
 - `config.provider_for(cfg, role)` собирает клиент роли; адаптер выбирается по `kind`.
 - Правка через окно «Модели и провайдеры» (`config.save_providers`/`save_models`/`save_key`).
@@ -428,7 +433,7 @@ PyYAML (YAML 1.1) читает `yes`/`no`/`on`/`off` как **булевы**. В
 `config.toml` — читаемый, версионируемый:
 
 ```toml
-# провайдеры и роли — [providers.slot1|slot2], [roles]: см. §3.1 (D-195)
+# провайдеры и роли — [providers.slot0|slot1|slot2], [roles]: см. §3.1 (D-195, D-221)
 
 [models]
 judge  = "<id модели судьи>"

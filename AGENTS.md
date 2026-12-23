@@ -60,10 +60,12 @@
 per-genre критерии — **D-192**; куски/полный бриф/бюджеты — **D-197…D-205**; адаптеры провайдеров — **D-195**.
 
 ## Конфиг и секреты
-- `config.toml`: `[providers.slot1|slot2]` (`label/kind/base_url/key`), `[roles]` (`judge`/`voice`),
+- `config.toml`: `[providers.slot0|slot1|slot2]` (`label/kind/base_url/key/on`; слот 0 — `service`), `[roles]` (`judge`/`voice`),
   `[models]`, `[params]`, `[output]`. Личное обращение к автору — `user.toml` `[user]` (в `.gitignore`, D-209).
 - Ключи — только в `secrets.toml` (в `.gitignore`), секция `[keys]`; порядок поиска:
   `[secrets].path` → env `WC_SECRETS` → env `REQUESTY_API_KEY`.
+- «Провайдер 0» (D-221): бесплатные сервисы и модели — `free_models.toml`; без своих ключей обе роли берут его сами
+  (`config._with_free`). Ключи и Account ID — только в `secrets.toml`, никогда в `config.toml` или в коде.
 - Провайдер по роли: `config.provider_for(cfg, role)`; адаптеры `openai` (по умолчанию) и `anthropic` (D-195).
 
 ## Данные и права
