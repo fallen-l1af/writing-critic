@@ -127,6 +127,14 @@ def review(text, cfg=None, use_llm=True, temperature=0.0, judge_fn=None, tone=No
     _cs = ctx["concepts"]
     cnames = {c["id"]: c.get("name", "") for c in (_cs.get("concepts") if isinstance(_cs, dict) else _cs)}
     out["chunk_brief"] = chunks.brief(script, cchunks, concept_names=cnames)
+    lo, hi = chunks.total_budget(cchunks)                    # цель длины — из кусков (D-198)
+    cfg_st = (pc.get("output", {}) or {}).get("soft_target_sentences")
+    if cfg_st and progress:
+        try:
+            if hi < int(cfg_st[0]) or lo > int(cfg_st[1]):
+                progress(f"цель длины {lo}–{hi} предложений вне конфиг-рамок {cfg_st[0]}–{cfg_st[1]}")
+        except Exception:
+            pass
     # D-51: голос тяжёлый в разборе; при economy_voice — лёгкий (models.chat)
     if params.get("economy_voice"):
         vm = pc["models"].get("chat") or pc["models"].get("voice") or jm

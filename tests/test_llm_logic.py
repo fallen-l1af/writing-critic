@@ -93,35 +93,36 @@ class TestProviders(unittest.TestCase):
 
 class TestChunks(unittest.TestCase):
     def _script(self):
+        def f(facet, axis, val, sev, level, structure=None, group=None, concepts=None):
+            return {"facet": facet, "axis": axis, "value": val, "evidence": "цитата",
+                    "severity": sev, "level": level, "structure": structure,
+                    "group": group, "concepts": concepts or []}
         return {
-            "praise_significant": [{"facet": "architecture", "axis": "climax", "value": "clear",
-                                    "evidence": "", "severity": 1.0, "level": "significant",
-                                    "structure": None, "group": None, "concepts": ["STR-001"]}],
-            "critique_significant": [{"facet": "architecture", "axis": "kisho_parts",
-                                      "value": "missing-ten", "evidence": "x", "severity": 0.9,
-                                      "level": "significant", "structure": "kishotenketsu",
-                                      "group": "kishotenketsu", "concepts": ["STR-008"]}],
-            "praise_minor": [{"facet": "prose", "axis": "density", "value": "controlled",
-                              "evidence": "", "severity": 0.4, "level": "minor",
-                              "structure": None, "group": None, "concepts": []}],
-            "critique_minor": [{"facet": "tone", "axis": "register", "value": "lyrical",
-                                "evidence": "", "severity": 0.3, "level": "minor",
-                                "structure": None, "group": None, "concepts": []}],
+            "praise_significant": [f("arc", "arc_type", "positive", 1.0, "significant"),
+                                   f("character-appeal", "flaw", "present", 0.9, "significant")],
+            "critique_significant": [f("architecture", "kisho_parts", "missing-ten", 0.9,
+                                       "significant", "kishotenketsu", "kishotenketsu", ["STR-008"])],
+            "praise_minor": [f("prose", "density", "controlled", 0.4, "minor"),
+                             f("tone", "register", "lyrical", 0.3, "minor")],
+            "critique_minor": [f("repetition", "repeats", "x×3", 0.2, "minor")],
             "fit": {"kishotenketsu": "strong"}, "structures": ["kishotenketsu"]}
 
-    def test_chunk_grouping_and_levels(self):
+    def test_merge_digest_and_budget(self):
         from critic import chunks
         ch = chunks.build(self._script())
-        keys = {c["key"] for c in ch}
-        self.assertIn("structure:kishotenketsu", keys)
-        self.assertIn("facet:Структура", keys)      # architecture → супер-тема
-        self.assertIn("facet:Стиль", keys)          # prose + tone слиты в «Стиль»
-        st = [c for c in ch if c["key"] == "structure:kishotenketsu"][0]
-        self.assertTrue(st["significant"])
-        self.assertEqual(st["fit"], "strong")
-        self.assertEqual(ch[0]["key"], "facet:Структура")   # сортировка по severity
+        by = {c["key"]: c for c in ch}
+        self.assertIn("facet:Персонажи", by)            # arc + character-appeal слиты
+        self.assertIn("structure:kishotenketsu", by)
+        self.assertIn("minor:Стиль и язык", by)          # мелочь → сводный блок
+        self.assertIn("minor:Техника и повторы", by)
+        self.assertTrue(by["facet:Персонажи"]["significant"])
+        self.assertTrue(by["minor:Стиль и язык"]["digest"])
+        self.assertGreaterEqual(by["facet:Персонажи"]["budget"], 3)
+        lo, hi = chunks.total_budget(ch)
+        self.assertGreater(hi, lo)
+        self.assertEqual(ch[0]["key"], "facet:Персонажи")   # значимые первыми, по severity
 
-    def test_brief_has_levels_and_refs(self):
+    def test_brief_has_levels_budget_and_refs(self):
         from critic import chunks
         sc = self._script()
         b = chunks.brief(sc, chunks.build(sc), concept_names={"STR-008": "Ки-сё-тэн-кэцу"},
@@ -130,6 +131,7 @@ class TestChunks(unittest.TestCase):
         self.assertIn("§STR-008 Ки-сё-тэн-кэцу", b)
         self.assertIn("[значимо]", b)
         self.assertIn("[мелко]", b)
+        self.assertIn("предл.", b)
 
 
 class TestMultiAxes(unittest.TestCase):

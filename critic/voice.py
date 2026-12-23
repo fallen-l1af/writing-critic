@@ -178,11 +178,12 @@ def style_problems(text, norms, motif_names=()):
 def compose(provider, model, script, tone=None, soft_target=(10, 30), temperature=0.7,
             guide="", motifs=None, timeout=None, params=None, chunks=None, concept_names=None):
     tone = tone or {}
-    t = (f"тон: энтузиазм={tone.get('enthusiasm', 0.6)}, "
-         f"обидчивость={tone.get('offense', 0.5)}, язвительность={tone.get('sass', 0.5)}; "
-         f"мягкая цель длины: {soft_target[0]}-{soft_target[1]} предложений (ориентир, не жёстко).")
     p = params or {}
     chunks = chunks if chunks is not None else chunks_mod.build(script)
+    tgt = chunks_mod.total_budget(chunks) or tuple(soft_target)     # длина — из кусков (D-198)
+    t = (f"тон: энтузиазм={tone.get('enthusiasm', 0.6)}, "
+         f"обидчивость={tone.get('offense', 0.5)}, язвительность={tone.get('sass', 0.5)}; "
+         f"мягкая цель длины: {tgt[0]}-{tgt[1]} предложений (из числа тем; не жёстко).")
     max_minor = int(p.get("script_max_minor", 2) or 2)
     body = chunks_mod.brief(script, chunks, concept_names=concept_names, max_minor=max_minor)
     sig_n = sum(len(c["praise"]) + len(c["critique"]) for c in chunks if c.get("significant"))
@@ -206,7 +207,9 @@ def compose(provider, model, script, tone=None, soft_target=(10, 30), temperatur
             "«мне кажется, ты ведёшь к…», «история будто просится в…», «такое чувство, задумано "
             "было…»), дальше — что в этом работает, что мешает и почему, что поменять. Не перечисляй "
             "уровни («с высокой вероятностью структура…») и не приписывай каркасы/жанры, которых нет "
-            "в брифе. Один блок — одна тема, метка эмоции в начале блока. Только текст отзыва.")
+            "в брифе. Один блок — одна тема; НЕ превышай бюджет темы (≈N предложений указано в брифе). "
+            "Мелкие сводные блоки — коротко, и на КАЖДУЮ находку дай микропояснение (что это и что "
+            "делать), а не голый ярлык. Метка эмоции — в начале блока. Только текст отзыва.")
     system = SYSTEM + "\n\n---\nПРАВИЛА ПЕРСОНАЖА:\n" + _persona()
     msgs = [{"role": "system", "content": system}, {"role": "user", "content": user}]
     text = provider.chat(model, msgs, temperature=temperature, timeout=timeout).strip()

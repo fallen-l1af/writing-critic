@@ -1,44 +1,60 @@
 # -*- coding: utf-8 -*-
-"""Смысловые куски отзыва (D-197).
+"""Смысловые куски отзыва (D-197/D-198).
 
-Кусок — тема рассуждения голоса: конкретный **каркас** (structure), **жанровая группа**
-(genre) или **супер-тема по facet'ам** (напр. «Персонажи» из arc + character-appeal).
-Голос получает ПОЛНЫЙ бриф (все куски, с уровнями) — знание для отзыва и для диалога, —
-а в самом отзыве говорит про значимые куски (и немного мелких): бюджет задаётся отдельно.
+Кусок — тема рассуждения голоса: конкретный **каркас**, **жанровая группа** или **facet-тема**
+(грани, близкие по смыслу, слегка сливаются: arc+character-appeal → «Персонажи» и т.п.).
+Голос получает ПОЛНЫЙ бриф по всем кускам (знание), а в отзыве — бюджет: значимые куски
+подробно (предложений на кусок = clamp(2+⌈n/2⌉, 3, 7)), мелочь — коротко и с микропояснением,
+сводными блоками. Длину отзыва задают сами куски (ड़erived soft target), а не константа.
 """
 
 from collections import OrderedDict
 
-# facet → супер-тема для голоса (объединяем близкие грани в один кусок)
-FAMILY = {
-    "architecture": "Структура",
-    "tension-rhythm": "Напряжение", "pacing": "Напряжение",
-    "arc": "Персонажи", "character-appeal": "Персонажи",
-    "theme": "Тема",
-    "prose": "Стиль", "immersion": "Стиль", "tone": "Стиль", "imagery": "Стиль",
-    "hook": "Завязка и финал", "ending": "Завязка и финал",
-    "genre-contract": "Жанр",
-    "narration": "Повествование", "audience": "Аудитория",
-    "humor": "Юмор", "worldbuilding": "Мир",
+facets_ru = {
+    "architecture": "Структура", "worldbuilding": "Мир", "character-appeal": "Персонажи",
+    "arc": "Арка героя", "theme": "Тема", "dialogue": "Диалог", "prose": "Стиль/проза",
+    "immersion": "Погружение", "pacing": "Темп", "tone": "Тон", "hook": "Завязка",
+    "ending": "Финал", "genre-contract": "Жанр", "narration": "Повествование",
+    "imagery": "Образы", "humor": "Юмор", "audience": "Аудитория",
     "repetition": "Повторы", "continuity": "Консистентность", "economy": "Экономика",
-    "form": "Форма",
+    "branching": "Развилки", "form": "Форма",
 }
+
+# близкие грани, которые сливаем в одну тему (если вместе ≤ MERGE_MAX находок)
+MERGE_PAIRS = [
+    ({"arc", "character-appeal"}, "Персонажи"),
+    ({"hook", "ending"}, "Завязка и финал"),
+    ({"tension-rhythm", "pacing"}, "Напряжение"),
+]
+MERGE_MAX = 8          # если в объединении больше находок — оставляем грани отдельно
+
+# ведёрки для мелочи без значимой «родни»
+DIGEST = [
+    ("Стиль и язык", {"prose", "immersion", "tone", "imagery"}),
+    ("Техника и повторы", {"repetition", "continuity", "economy", "form", "audience"}),
+]
+DIGEST_FALLBACK = "Прочее"
 
 _SIGN_KEYS = (("praise_significant", "+"), ("praise_minor", "+"),
               ("critique_significant", "-"), ("critique_minor", "-"))
 
 
-def _chunk_of(e):
-    if e.get("structure"):
-        return "structure:" + str(e["structure"]), "structure", str(e["structure"])
-    if e.get("facet") == "genre-contract" and e.get("group"):
-        return "genre:" + str(e["group"]), "genre", str(e["group"])
-    f = e.get("facet") or "?"
-    return "facet:" + FAMILY.get(f, f), "facet", FAMILY.get(f, f)
+def _budget(n):
+    return max(3, min(7, 2 + (n + 1) // 2))          # предложений на значимый кусок
+
+
+def _minor_budget(n):
+    return max(1, min(4, 1 + (n + 2) // 3))          # предложений на сводный блок мелочи
+
+
+def _digest_bucket(facet):
+    for name, facets in DIGEST:
+        if facet in facets:
+            return name
+    return DIGEST_FALLBACK
 
 
 def _guide_titles(kind, name):
-    """Разделы методички для куска (для ссылок §Название)."""
     try:
         from .advisor import _FACET_SECTIONS, _STRUCTURE_SECTIONS
     except Exception:
@@ -51,67 +67,136 @@ def _guide_titles(kind, name):
     return list(_FACET_SECTIONS.get(name, []))[:2]
 
 
+def _new_chunk(key, kind, name):
+    return {"key": key, "kind": kind, "name": name, "praise": [], "critique": [],
+            "sev": 0.0, "significant": False, "facets": set(), "digest": False,
+            "guide": _guide_titles(kind, name), "structure": None, "group": None}
+
+
 def build(script, labels=None, local=None, concept_names=None):
-    """script (verdict.build) → список кусков, отсортированных по значимости (severity)."""
-    groups = OrderedDict()
+    """script (verdict.build) → список кусков: значимые (по severity) + сводные блоки мелочи."""
+    parts = OrderedDict()
+
+    def add(e, sign):
+        if e.get("structure"):
+            key, kind, name = "structure:" + str(e["structure"]), "structure", str(e["structure"])
+        elif e.get("facet") == "genre-contract" and e.get("group"):
+            key, kind, name = "genre:" + str(e["group"]), "genre", str(e["group"])
+        else:
+            f = e.get("facet") or "?"
+            key, kind, name = "facet:" + f, "facet", facets_ru.get(f, f)
+        c = parts.setdefault(key, _new_chunk(key, kind, name))
+        if kind == "structure":
+            c["structure"] = e.get("structure")
+        if kind == "genre":
+            c["group"] = e.get("group")
+        c["facets"].add(e.get("facet"))
+        (c["praise"] if sign == "+" else c["critique"]).append(e)
+
     for key, sign in _SIGN_KEYS:
         for e in (script.get(key) or []):
-            ck, kind, name = _chunk_of(e)
-            c = groups.setdefault(ck, {
-                "key": ck, "kind": kind, "name": name,
-                "structure": e.get("structure"), "group": e.get("group"),
-                "praise": [], "critique": [], "sev": 0.0, "significant": False,
-                "guide": _guide_titles(kind, name)})
-            (c["praise"] if sign == "+" else c["critique"]).append(e)
-            c["sev"] = max(c["sev"], float(e.get("severity") or 0))
-            if e.get("level") == "significant":
-                c["significant"] = True
-    chunks = list(groups.values())
-    chunks.sort(key=lambda c: -c["sev"])
+            add(e, sign)
 
-    fit = script.get("fit") or {}
-    structs = script.get("structures") or []
+    # --- мерж близких граней (если не раздувается)
+    for group, title in MERGE_PAIRS:
+        keys = [k for k in parts if k.startswith("facet:") and parts[k]["name"] in
+                [facets_ru.get(f, f) for f in group]]
+        keys = [k for k in keys if (parts[k]["facets"] & group)]
+        if len(keys) < 2:
+            continue
+        total = sum(len(parts[k]["praise"]) + len(parts[k]["critique"]) for k in keys)
+        if total > MERGE_MAX:
+            continue
+        merged = _new_chunk("facet:" + title, "facet", title)
+        for k in keys:
+            merged["praise"] += parts[k]["praise"]
+            merged["critique"] += parts[k]["critique"]
+            merged["facets"] |= parts[k]["facets"]
+            del parts[k]
+        merged["guide"] = _guide_titles("facet", title) or _guide_titles(
+            "facet", next(iter(group), ""))
+        parts["facet:" + title] = merged
+
+    # --- значимость, severity, бюджет
+    chunks = []
+    for c in parts.values():
+        n = len(c["praise"]) + len(c["critique"])
+        c["sev"] = max([float(e.get("severity") or 0) for e in c["praise"] + c["critique"]] or [0.0])
+        c["significant"] = any(e.get("level") == "significant" for e in c["praise"] + c["critique"])
+        c["budget"] = _budget(n)
+        chunks.append(c)
+
+    # --- мелочь без значимой «родни» → сводные блоки
+    digest = OrderedDict()
     for c in chunks:
+        if c["significant"]:
+            continue
+        bucket = _digest_bucket(next(iter(c["facets"]), "?"))
+        d = digest.setdefault("minor:" + bucket, _new_chunk("minor:" + bucket, "minor", bucket))
+        d["praise"] += c["praise"]
+        d["critique"] += c["critique"]
+        d["facets"] |= c["facets"]
+        d["digest"] = True
+    for d in digest.values():
+        n = len(d["praise"]) + len(d["critique"])
+        d["sev"] = max([float(e.get("severity") or 0) for e in d["praise"] + d["critique"]] or [0.0])
+        d["budget"] = _minor_budget(n)
+
+    sig = sorted([c for c in chunks if c["significant"]], key=lambda c: -c["sev"])
+    minor = sorted(digest.values(), key=lambda c: -c["sev"])
+    fit = script.get("fit") or {}
+    for c in sig + minor:
         if c["kind"] == "structure":
             c["fit"] = fit.get(c["structure"])
         elif c["kind"] == "genre":
             c["genres"] = script.get("genres") or []
-    return chunks
+    return sig + minor
+
+
+def total_budget(chunks):
+    """Производная цель длины: Σ бюджетов (±2 предложения на кусок как запас)."""
+    if not chunks:
+        return (0, 0)
+    lo = sum(int(c.get("budget") or 3) for c in chunks)
+    return (lo, lo + 2 * len(chunks))
 
 
 def _line(sign, e, concept_names=None):
     ev = f' — «{e["evidence"]}»' if (e.get("evidence") or "").strip() else ""
     conf = f" [{e.get('confidence','?')}]" if e.get("confidence") else ""
     ids = e.get("concepts") or []
-    if concept_names and ids:
-        tags = ", ".join(f"§{i}" + (f" {concept_names.get(i, '')}" if concept_names.get(i) else "")
-                         for i in ids[:2])
-        tags = f"  ({tags})"
+    if ids:
+        tags = "  (" + ", ".join(
+            f"§{i}" + (f" {concept_names.get(i, '')}" if (concept_names or {}).get(i) else "")
+            for i in ids[:2]) + ")"
     else:
-        tags = ("  (" + ", ".join("§" + str(i) for i in ids[:2]) + ")") if ids else ""
+        tags = ""
     return f"  {sign} {e['facet']}.{e['axis']} = {e['value']}{conf}{tags}{ev}"
 
 
 def brief(script, chunks, concept_names=None, max_minor=None):
     """Полный текстовый бриф по всем кускам (знание голоса + бюджет речи для отзыва)."""
-    lines = []
-    if max_minor is None:
-        lines.append("БРИФ ПО ТЕМАМ (все куски — это то, что критик знает):")
-    else:
-        lines.append(f"БРИФ ПО ТЕМАМ (все куски — знание; в отзыве говори про ВСЕ "
-                     f"значимые и не больше {max_minor} мелких):")
+    lines = ["БРИФ ПО ТЕМАМ (все куски — это то, что критик знает):"
+             if max_minor is None else
+             "БРИФ ПО ТЕМАМ (знание; в отзыве: значимые темы — подробно, мелкие — коротко, "
+             "с микропояснением; не больше %d мелких тем)" % max_minor]
     if not chunks:
         return "\n".join(lines)
     for c in chunks:
-        head = "значимо" if c["significant"] else "мелко"
-        if c["kind"] == "structure":
-            extra = f", похоже на {c['structure']} (подходит: {c.get('fit') or '?'})"
-        elif c["kind"] == "genre":
-            extra = f", жанровая группа {c['name']}" + (
-                f" (распознаны: {', '.join(c.get('genres') or [])})" if c.get("genres") else "")
+        n = len(c["praise"]) + len(c["critique"])
+        if c.get("digest"):
+            lines.append(f"[мелко] МЕЛОЧИ: {c['name']} (находок: {n}; ≈{c['budget']} предл., коротко, "
+                         "каждая находка — что это и что делать)")
         else:
-            extra = f" (грани: {', '.join(sorted({e['facet'] for e in c['praise'] + c['critique']}))})"
-        lines.append(f"[{head}] ТЕМА: {c['name']}{extra}")
+            head = "значимо"
+            if c["kind"] == "structure":
+                extra = f", похоже на {c['structure']} (подходит: {c.get('fit') or '?'})"
+            elif c["kind"] == "genre":
+                extra = f", жанровая группа {c['name']}" + (
+                    f" (распознаны: {', '.join(c.get('genres') or [])})" if c.get("genres") else "")
+            else:
+                extra = f" (грани: {', '.join(sorted(x for x in c['facets'] if x))})"
+            lines.append(f"[{head}] ТЕМА: {c['name']}{extra} (находок: {n}; ≈{c['budget']} предл.)")
         for e in c["praise"]:
             lines.append(_line("+", e, concept_names))
         for e in c["critique"]:
