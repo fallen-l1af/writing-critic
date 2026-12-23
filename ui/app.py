@@ -38,7 +38,7 @@ import text_size  # noqa: E402  (ui/text_size.py)
 from bubble import Bubble  # noqa: E402  (ui/bubble.py)
 from critic import config, guide, petnames, pipeline, session  # noqa: E402
 from critic import motifs as motifs_mod  # noqa: E402
-from critic.provider import Provider, ProviderError  # noqa: E402
+from critic.provider import ProviderError, check, make_provider  # noqa: E402
 
 BG = "#12141c"
 PANEL = "#1c1f2b"
@@ -66,6 +66,7 @@ MODELS = ["google/gemini-3.1-pro-preview", "openai/gpt-5.5",
           "google/gemini-3.1-flash-lite", "deepseek/deepseek-v4.1-flash"]
 CLAUDE_MODELS = ["claude-opus-5-6", "claude-sonnet-5-6", "claude-haiku-5-5"]
 VOICE_FIRST = ("deepseek/deepseek-v4.1-flash", "claude-sonnet-5-6")     # что предлагать голосу
+WAIT = (None, "проверяю…")       # модель спросили, ответа ещё нет
 
 
 class TkAdapter:
@@ -143,6 +144,7 @@ class App(tk.Tk):
         self.pc = config.provider_conf(self.cfg)
         self._busy = False
         self._models_win = None
+        self._model_marks = {}               # (тип, адрес, ключ, модель) → (отвечает ли, причина), до выхода
         self._face_state = (0.97, 0.10, 0.35)   # текущее выражение (тон)
         self._face_orn = None                   # орнамент текущего пресета
         self._face_ovr = None                   # override текущего пресета
@@ -1671,6 +1673,20 @@ class App(tk.Tk):
         except Exception:
             pass
 
+    def _mark_draw(self, parent, mark):
+        """Кружок у модели: зелёный с галочкой — отвечает, красный с крестом — нет, белый — не проверена."""
+        d = tkfont.Font(font=("Sans", 9)).metrics("linespace")
+        cv = tk.Canvas(parent, width=d, height=d, bg=PANEL, highlightthickness=0)
+        ok, u = mark[0], d / 18.0
+        cv.create_oval(1, 1, d - 2, d - 2, outline="", fill={True: "#2f9e5b", False: "#d0453a"}.get(ok, "#ffffff"))
+        lines = {True: [(5, 9, 8, 12.5, 13, 5.5)], False: [(5.5, 5.5, 12, 12), (12, 5.5, 5.5, 12)]}
+        for pts in lines.get(ok, []):
+            cv.create_line(*[p * u for p in pts], fill="#ffffff", width=max(2, int(2.2 * u)), capstyle="round")
+        if mark == WAIT:
+            for x in (5, 9, 13):
+                cv.create_oval((x - 1) * u, 8 * u, (x + 1) * u, 10 * u, outline="", fill="#5b6478")
+        return cv
+
     def _chalk_note(self, lines, arrow=None, size=None):
         """Записка «мелом» (шрифт Neucha) на фоне PANEL; опц. стрелка (left/down).
 
@@ -1744,12 +1760,14 @@ class App(tk.Tk):
         box = tk.Frame(sf.inner, bg=PANEL); box.pack(fill="x", padx=(0, 14), pady=(10, 4))
         wrap = tkfont.Font(font=("Sans", 9)).measure("0") * 84
 
-        services = config.free_services()
+        service, free = next(iter(config.free_services().items()), ("", None))
         pv = config.providers(self.cfg)
         roles = config.roles(self.cfg)
-        slots = ([config.FREE] if services else []) + ["slot1", "slot2"]
+        slots = ([config.FREE] if free else []) + ["slot1", "slot2"]
         var, on, bodies, key_was = {}, {}, {}, {}
-        chosen = {}                              # (роль, слот, сервис) → модель, выбранная в этом окне
+        chosen = {}                              # (роль, слот) → модель, выбранная в этом окне
+        lists = {s: p.get("models") for s, p in pv.items()}      # свой список моделей; None — обычный (D-226)
+        listing = {}                             # слот → перерисовать его открытый список
         model = {"judge": tk.StringVar(value=self.m_judge.get()),
                  "voice": tk.StringVar(value=self.m_voice.get())}
         role_cb, model_cb = {}, {}
@@ -1759,7 +1777,7 @@ class App(tk.Tk):
         for s, p in pv.items():
             for role in ("judge", "voice"):
                 if p.get(role + "_model"):
-                    chosen[role, s, p.get("service", "")] = p[role + "_model"]
+                    chosen[role, s] = p[role + "_model"]
 
         def lab(parent, text, bold=False, **kw):
             la = tk.Label(parent, text=text, bg=PANEL, fg=WHITE if bold else MUTED, anchor="w",
@@ -1780,42 +1798,43 @@ class App(tk.Tk):
             return cb
 
         # --- что сейчас выбрано
-        def service():
-            return next((n for n, s in services.items() if s["label"] == var["service"].get()),
-                        next(iter(services), ""))
-
         def caption(slot):
             if slot == config.FREE:
-                return f"0 · {var['service'].get()} (бесплатно)"
+                return f"0 · {free['label']} (бесплатно)"
             return f"{slot[-1]} · {var[slot + '.label'].get().strip() or 'без названия'}"
 
         def active():
             return [s for s in slots if on[s].get()]
 
-        def models_for(role):
-            slot = roles[role]
+        def usual(slot):
+            """Список моделей, пока его не меняли."""
             if slot == config.FREE:
-                return services[service()][role]
+                return list(dict.fromkeys(free["judge"] + free["voice"]))
             if var[slot + ".kind"].get() == "anthropic":
                 return CLAUDE_MODELS
             return MODELS if "requesty" in var[slot + ".url"].get() else []
 
-        def memo(role):
-            return role, roles[role], service() if roles[role] == config.FREE else ""
+        def models_of(slot):
+            return lists.get(slot) or usual(slot)
+
+        def models_for(role):
+            return models_of(roles[role])
 
         def set_role(role, slot):
-            chosen[memo(role)] = model[role].get()
+            chosen[role, roles[role]] = model[role].get()
             roles[role] = slot
             pick_model(role)
 
         def suggested(role):
             known = models_for(role)
-            return next((m for m in known if role == "voice" and m in VOICE_FIRST), known[0] if known else "")
+            first = [free[role][0]] if roles[role] == config.FREE else VOICE_FIRST if role == "voice" else ()
+            return next((m for m in known if m in first), known[0] if known else "")
 
         def pick_model(role):
-            model[role].set(chosen.get(memo(role)) or suggested(role))
+            model[role].set(chosen.get((role, roles[role])) or suggested(role))
 
         def rekind(slot):
+            lists[slot] = None                       # у другого типа другие модели
             for role in ("judge", "voice"):
                 known = models_for(role)
                 if roles[role] == slot and known and model[role].get() not in known:
@@ -1884,7 +1903,7 @@ class App(tk.Tk):
                 set_role(r, active()[role_cb[r].current()]), refresh()))
             model_cb[role] = combo(row, width=36, state="normal", textvariable=model[role])
             model_cb[role].pack(side="left", fill="x", expand=True, padx=4)
-        lab(box, "Модель можно вписать и вручную: её id зависит от провайдера.")
+        lab(box, "Какие модели здесь предлагать, настраивается у каждого провайдера ниже: «Модели».")
 
         # --- провайдеры: выключенный свёрнут в строку, но всё введённое хранится
         def block(slot, title):
@@ -1897,50 +1916,143 @@ class App(tk.Tk):
             bodies[slot] = tk.Frame(fr, bg=PANEL)
             return bodies[slot], cb
 
-        if services:
-            cur = pv.get(config.FREE, {}).get("service") or next(iter(services))
-            var["service"] = tk.StringVar(value=services[cur]["label"])
-            for s in services:
-                for k in (f"free_{s}", f"free_{s}_account"):
-                    key_was[k] = config.load_key(self.cfg, k)
-                    var[k] = tk.StringVar(value=key_was[k])
-            b0, _cb = block(config.FREE, "Использовать провайдера 0 — бесплатные модели")
-            row = tk.Frame(b0, bg=PANEL); row.pack(fill="x", pady=2)
-            tk.Label(row, text="Сервис", bg=PANEL, fg=MUTED, font=("Sans", 9)).pack(side="left")
-            scb = combo(row, [s["label"] for s in services.values()], width=16, textvariable=var["service"])
-            scb.pack(side="left", padx=8)
-            tk.Button(row, text="Получить ключ", bg="#2a2f40", fg=WHITE, relief="flat", padx=10, pady=2,
-                      command=lambda: webbrowser.open(services[service()]["key_url"])).pack(side="left")
-            info = tk.Frame(b0, bg=PANEL); info.pack(fill="x")
-            shown = {"service": cur}
+        # --- список моделей провайдера: раскрывается под ним, кружок — отвечает ли модель (D-226)
+        def model_key(slot, m):
+            """Проверка верна для этого адреса и ключа: сменились они — модель снова не проверена."""
+            if slot == config.FREE:
+                return "openai", free["base_url"], var[free_key].get().strip(), m
+            return (var[slot + ".kind"].get(), var[slot + ".url"].get().strip(), var[slot + ".key"].get().strip(), m)
 
-            def show_service(_e=None):
-                s, svc = service(), services[service()]
-                if s != shown["service"]:
-                    for role in ("judge", "voice"):
-                        if roles[role] == config.FREE:
-                            chosen[role, config.FREE, shown["service"]] = model[role].get()
-                            pick_model(role)
-                    shown["service"] = s
-                for c in info.winfo_children():
-                    c.destroy()
-                lab(info, svc["about"], pady=(4, 0))
-                lab(info, svc["steps"].strip(), pady=(4, 0))
-                links = tk.Frame(info, bg=PANEL); links.pack(fill="x", pady=(2, 0))
-                for name, url in [(f"Создать ключ {svc['label']}", svc["key_url"]), *svc.get("links", [])]:
-                    link = tk.Label(links, text=name, bg=PANEL, fg=LINK, cursor="hand2",
-                                    font=("Sans", 9, "underline"))
-                    link.pack(side="left", padx=(0, 16))
-                    link.bind("<Button-1>", lambda _e, u=url: webbrowser.open(u))
-                lab(info, svc["privacy"], pady=(4, 0))
-                lab(info, f"Советуем: судья — {svc['judge'][0]}, голос — {svc['voice'][0]}.", pady=(4, 0))
-                if "{account}" in svc["base_url"]:
-                    ent(info, f"free_{s}_account", "Account ID")
-                ent(info, f"free_{s}", "api_key — ключ (хранится в secrets.toml)", show="*")
+        def probe(slot, models, again=False):
+            jobs = []
+            for m in models:
+                k = model_key(slot, m)
+                if k[1] and k[2] and (again or k not in self._model_marks) and self._model_marks.get(k) != WAIT:
+                    self._model_marks[k] = WAIT
+                    jobs.append(k)
+
+            def done(k, mark):
+                self._model_marks[k] = mark
+                if w.winfo_exists() and slot in listing:
+                    listing[slot]()
+
+            def work(k):
+                try:
+                    mark = check(make_provider(*k[:3]), k[3])
+                except Exception as e:
+                    mark = None, str(e)
+                self._post(done, k, mark)
+
+            for k in jobs:
+                threading.Thread(target=work, args=(k,), daemon=True).start()
+
+        def model_menu(parent, slot):
+            new = tk.StringVar()
+            btn = tk.Button(parent, bg="#2a2f40", fg=WHITE, relief="flat", padx=10, pady=2)
+            btn.pack(anchor="w", pady=(8, 2))
+            body = tk.Frame(parent, bg=PANEL)            # поле ввода постоянно: перерисовка не сбивает набор
+            rows = tk.Frame(body, bg=PANEL); rows.pack(fill="x")
+            row = tk.Frame(body, bg=PANEL); row.pack(fill="x", pady=(4, 2))
+            entry = tk.Entry(row, textvariable=new, bg="#2a2f40", fg=WHITE, insertbackground=WHITE, relief="flat")
+            entry.pack(side="left", fill="x", expand=True, ipady=2)
+            entry.bind("<Return>", lambda _e: add())
+            tk.Button(row, text="Добавить модель", command=lambda: add(), bg="#2a2f40", fg=WHITE, relief="flat",
+                      padx=10, pady=2).pack(side="left", padx=(8, 0))
+            tail = tk.Frame(body, bg=PANEL); tail.pack(fill="x", pady=2)
+
+            def shown():
+                """Список и модели, на которых роли работают сейчас, даже если их вписали вручную."""
+                out = list(models_of(slot))
+                return out + [m for s, m in dict.fromkeys(good.values()) if s == slot and m not in out]
+
+            def title():
+                btn.config(text=f"Модели: {len(shown())} {'▴' if slot in listing else '▾'}")
+
+            def edit(models, text=""):
+                lists[slot] = models
                 refresh()
+                draw()
+                changed()
+                if text:
+                    st["note"] = text
+                    say(text)
+
+            def add():
+                m = new.get().strip()
+                if m and m not in shown():
+                    edit(shown() + [m])
+                new.set("")
+
+            def remove(m):
+                rest = [x for x in shown() if x != m]
+                if not rest:
+                    say("В списке должна остаться хотя бы одна модель.")
+                    return
+                lists[slot] = rest
+                for key in [k for k, v in chosen.items() if k[1] == slot and v == m]:
+                    del chosen[key]
+                moved = [r for r in ("judge", "voice") if roles[r] == slot and model[r].get().strip() == m]
+                for role in moved:
+                    pick_model(role)
+                    good[role] = (slot, model[role].get())
+                edit(rest, "; ".join(f"{ {'judge': 'Судья', 'voice': 'Голос'}[r] } теперь на модели {model[r].get()}"
+                                     for r in moved))
+
+            def draw():
+                title()
+                for c in rows.winfo_children() + tail.winfo_children():
+                    c.destroy()
+                if slot not in listing:
+                    body.pack_forget()
+                    fit()
+                    return
+                body.pack(fill="x", padx=(8, 0), after=btn)
+                probe(slot, shown())
+                for m in shown():
+                    k = model_key(slot, m)
+                    mark = self._model_marks.get(k, (None, ""))
+                    row = tk.Frame(rows, bg=PANEL); row.pack(fill="x", pady=1)
+                    self._mark_draw(row, mark).pack(side="left", padx=(0, 8))
+                    tk.Button(row, text="Убрать", command=lambda m=m: remove(m), bg="#2a2f40", fg=WHITE,
+                              relief="flat", padx=8, pady=0, font=("Sans", 9)).pack(side="right")
+                    tk.Label(row, text=m, bg=PANEL, fg=WHITE, font=("Sans", 9)).pack(side="left")
+                    tk.Label(row, text=mark[1], bg=PANEL, fg=MUTED, font=("Sans", 9)).pack(side="left", padx=8)
+                btns = tk.Frame(tail, bg=PANEL); btns.pack(fill="x")
+                tk.Button(btns, text="Проверить заново", bg="#2a2f40", fg=WHITE, relief="flat", padx=10, pady=2,
+                          command=lambda: (probe(slot, shown(), again=True), draw())).pack(side="left")
+                if lists.get(slot) and usual(slot) and lists[slot] != usual(slot):
+                    tk.Button(btns, text="Вернуть обычный список", command=lambda: edit(None), bg="#2a2f40", fg=WHITE,
+                              relief="flat", padx=10, pady=2).pack(side="left", padx=8)
+                url, key = model_key(slot, "")[1:3]
+                lab(tail, "Проверка — один короткий вопрос каждой модели." if url and key else
+                    "Чтобы проверить модели, впишите ключ." if url else "Чтобы проверить модели, впишите base_url и ключ.")
+                if slot == config.FREE:
+                    lab(tail, f"Бесплатны не все модели {free['label']}: за остальные он спишет деньги.", pady=(2, 0))
                 fit()
 
-            scb.bind("<<ComboboxSelected>>", show_service)
+            def toggle_list():
+                if listing.pop(slot, None) is None:
+                    listing[slot] = draw
+                draw()
+
+            btn.config(command=toggle_list)
+            title()
+            titles.append(title)
+
+        titles = []
+        free_key = f"free_{service}"
+        if free:
+            key_was[free_key] = config.load_key(self.cfg, free_key)
+            var[free_key] = tk.StringVar(value=key_was[free_key])
+            b0, _cb = block(config.FREE, f"Использовать провайдера 0 — бесплатная модель на {free['label']}")
+            lab(b0, free["about"], pady=(4, 0))
+            lab(b0, free["steps"], pady=(4, 0))
+            link = tk.Label(b0, text="Получить ключ", bg=PANEL, fg=LINK, cursor="hand2", font=("Sans", 9, "underline"))
+            link.pack(anchor="w", pady=(2, 0))
+            link.bind("<Button-1>", lambda _e: webbrowser.open(free["key_url"]))
+            lab(b0, free["privacy"], pady=(4, 0))
+            ent(b0, free_key, "api_key — ключ (хранится в secrets.toml)", show="*")
+            model_menu(b0, config.FREE)
 
         for slot in ("slot1", "slot2"):
             p = pv.get(slot, {})
@@ -1966,6 +2078,7 @@ class App(tk.Tk):
                 hl = tk.Label(row, image=ph, bg=PANEL); hl.image = ph; hl.pack(side="left", padx=10)
             ent(b, slot + ".url", "base_url — адрес модели")
             ent(b, slot + ".key", "api_key — ключ (хранится в secrets.toml)", show="*")
+            model_menu(b, slot)
             var[slot + ".label"].trace_add("write", lambda *_a, f=retitle: (f(), refresh()))
             var[slot + ".kind"].trace_add("write", lambda *_a, s=slot: rekind(s))
             var[slot + ".url"].trace_add("write", refresh)
@@ -1981,7 +2094,7 @@ class App(tk.Tk):
                 elif not mod:
                     hint = f"{name} пока на прежней модели: впишите новую."
                 else:
-                    chosen[memo(role)] = mod
+                    chosen[role, slot] = mod
                     good[role] = (slot, mod)
             out, used = {}, {slot for slot, _m in good.values()}
             for slot in slots:
@@ -1989,7 +2102,7 @@ class App(tk.Tk):
                     known.add(slot)
                 if slot == config.FREE:
                     if slot in known:
-                        out[slot] = {"service": service(), "on": on[slot].get() or slot in used}
+                        out[slot] = {"service": service, "on": on[slot].get() or slot in used}
                     continue
                 d = {k: var[f"{slot}.{k}"].get().strip() for k in ("label", "kind", "url")}
                 if on[slot].get() and not d["url"]:
@@ -2000,7 +2113,8 @@ class App(tk.Tk):
                                  "key_name": pv.get(slot, {}).get("key_name") or slot}
             for slot, d in out.items():
                 for role in good:
-                    d[role + "_model"] = chosen.get((role, slot, d.get("service", "")), "")
+                    d[role + "_model"] = chosen.get((role, slot), "")
+                d["models"] = lists.get(slot)
             judge, voice = good["judge"], good["voice"]
             try:
                 config.save_providers(out, {"judge": judge[0], "voice": voice[0]})
@@ -2019,6 +2133,10 @@ class App(tk.Tk):
             self.m_voice.set(voice[1])
             self._update_models_label()
             st["saved"] = True
+            for f in titles:
+                f()
+            for f in list(listing.values()):         # сменился ключ или адрес — проверить заново
+                f()
             note = st.pop("note", "")
             say(hint or note)
 
@@ -2046,8 +2164,6 @@ class App(tk.Tk):
         err.pack(side="left", fill="x")
         for seq in WHEEL:
             w.bind(seq, sf.wheel)
-        if services:
-            show_service()
         toggle(roles["judge"])
         for v in list(var.values()) + list(model.values()) + list(on.values()):
             v.trace_add("write", changed)

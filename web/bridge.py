@@ -106,7 +106,7 @@ class Page:
     def about(self):
         """Что странице нужно знать при запуске."""
         svc = {k: {f: s.get(f, "") for f in ("label", "key_url", "about", "steps", "privacy")}
-               for k, s in config.free_services().items() if s.get("browser", True)}
+               for k, s in config.free_services().items()}
         return {"services": svc, "moods": EMOTIONS, "name": persona.meta()["name"],
                 "motifs": self.motifs, "guide": advisor.GUIDE.read_text(encoding="utf-8"),
                 "bubble": {k.lower(): getattr(waiting, k)
@@ -133,10 +133,6 @@ class Page:
 
     def retry(self, job):
         self.jobs[job].forget_last()
-        return {}
-
-    def drop(self, job):
-        self.jobs.pop(job, None)
         return {}
 
     # ------------------------------------------------------------ задачи

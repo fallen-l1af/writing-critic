@@ -8,6 +8,7 @@
 """
 
 import json
+import re
 import time
 import urllib.error
 import urllib.request
@@ -16,6 +17,10 @@ from concurrent.futures import ThreadPoolExecutor
 
 class ProviderError(Exception):
     pass
+
+
+class EmptyAnswer(ProviderError):
+    """Модель ответила, но без текста."""
 
 
 def _post(url, headers, body, timeout, retries):
@@ -52,7 +57,6 @@ class OpenAIProvider:
     """OpenAI-совместимый endpoint: /chat/completions + Authorization: Bearer."""
 
     kind = "openai"
-    max_tokens = None           # лимит ответа по умолчанию: без него Cloudflare обрезает gpt-oss на 256 токенах
 
     def __init__(self, base_url, api_key, timeout=90, retries=1):
         if not base_url:
@@ -73,8 +77,8 @@ class OpenAIProvider:
         body = {"model": model, "messages": messages, "temperature": temperature}
         if json_mode:
             body["response_format"] = {"type": "json_object"}
-        if max_tokens or self.max_tokens:
-            body["max_tokens"] = int(max_tokens or self.max_tokens)
+        if max_tokens:
+            body["max_tokens"] = int(max_tokens)
         headers = {"Authorization": "Bearer " + self.key, "Content-Type": "application/json"}
         tmo = int(timeout) if timeout else self.timeout
         try:
@@ -93,7 +97,7 @@ class OpenAIProvider:
             raise ProviderError(f"Неожиданный ответ: {str(data)[:300]}")
         if not (txt or "").strip():             # думающая модель истратила весь лимит, не начав ответ
             why = " (не хватило длины ответа)" if choice.get("finish_reason") == "length" else ""
-            raise ProviderError(f"Модель {model} вернула пустой ответ{why}. Попробуйте ещё раз или выберите другую.")
+            raise EmptyAnswer(f"Модель {model} вернула пустой ответ{why}. Попробуйте ещё раз или выберите другую.")
         return txt
 
 
@@ -149,3 +153,30 @@ def make_provider(kind, base_url, api_key, timeout=90, retries=1):
     """Выбрать адаптер по `kind` (неизвестный/пустой → openai-совместимый)."""
     cls = KINDS.get(str(kind or "openai").strip().lower(), OpenAIProvider)
     return cls(base_url, api_key, timeout=timeout, retries=retries)
+
+
+CHECK_TIMEOUT = 60
+_REFUSED = {"400": "сервис не принял запрос", "401": "ключ не подходит", "402": "не хватает средств на счёте",
+            "403": "нет доступа с этим ключом", "404": "такой модели нет"}
+
+
+def check(client, model, timeout=CHECK_TIMEOUT):
+    """Доступна ли модель: (True | False | None, причина); None — проверить не вышло (D-226).
+
+    Спрашиваем саму модель, одним словом: в каталоге сервиса она может быть, а ключу не отвечать."""
+    client.retries = 0
+    ask = [{"role": "user", "content": "Ответь одним словом: да"}]
+    code = ""
+    for limit in (16, None):                     # часть моделей не принимает короткий лимит
+        try:
+            client.chat(model, ask, max_tokens=limit, timeout=timeout)
+            return True, ""
+        except EmptyAnswer:                      # лимит ушёл на раздумья, но модель работает
+            return True, ""
+        except ProviderError as e:
+            code = (re.match(r"HTTP (\d+)", str(e)) or [""])[0][5:]
+            if code != "400":
+                break
+    if code in _REFUSED:
+        return False, _REFUSED[code]
+    return None, f"ошибка {code}, попробуйте позже" if code else "нет ответа, попробуйте позже"

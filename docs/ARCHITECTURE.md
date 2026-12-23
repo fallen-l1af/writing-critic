@@ -125,7 +125,8 @@ flowchart LR
   `params`, `n_runs`-overrides, `soft_target_sentences`.
 - Секреты — `./secrets.toml` (в `.gitignore`): ключи по слотам `[keys] slot1/slot2`. Порядок поиска:
   `[secrets].path` → `WC_SECRETS` → `REQUESTY_API_KEY` (слот 1); устаревший одиночный `api_key` = слот 1.
-- «Провайдер 0» (D-221): сервисы с бесплатными моделями — `free_models.toml`, ключи новичка — `[keys] free_<сервис>`.
+- «Провайдер 0» (D-221): бесплатная модель на Requesty — `free_models.toml`, ключ новичка — `[keys] free_requesty`.
+- Списки моделей (D-226): `models` у слота в `config.toml`; отвечает ли модель, узнаёт `provider.check` одним коротким вопросом.
   Без ключей слотов 1 и 2 обе роли берут его сами (`config._with_free`).
 - Адаптеры LLM (`critic/provider.py`, D-195): `openai` (/chat/completions) и `anthropic` (/messages);
   выбор — по полю `kind` слота; `config.provider_for(cfg, role)` собирает клиент роли.

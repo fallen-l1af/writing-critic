@@ -148,9 +148,6 @@ class TestBuild(unittest.TestCase):
         self.assertEqual({n for n, p in build.code_files().items()
                           if p.relative_to(ROOT).as_posix() not in tracked}, set())
 
-    def test_first_free_service_works_in_browser(self):
-        self.assertTrue(next(iter(config.free_services().values())).get("browser", True))
-
     def test_faces(self):
         for mood in bridge.EMOTIONS:
             self.assertIn("<ellipse", build.face_svg(mood))

@@ -135,8 +135,11 @@ voice = "slot1"         # голос и диалог
 - `on = false` — провайдер выключен: роли его не берут, но всё введённое хранится. `judge_model`/`voice_model` —
   какие модели роль брала на этом слоте, чтобы вернуть их при переключении (D-221).
 - Слот 0 — бесплатные модели (D-221): в `config.toml` только `service`, остальное в `free_models.toml`
-  (`[services.<имя>]`: `label`, `base_url`, `key_url`, `about`, `steps`, `links`, `privacy`, `timeout`, `max_tokens` (если сервис сам режет ответы), `browser = false` (не пускает запросы со страницы: в веб-версии его нет, D-225), списки `judge` и `voice`,
-  первая модель — рекомендованная). Ключ — `[keys] free_<имя>`; `{account}` в адресе берётся из `free_<имя>_account`.
+  (`[services.<имя>]`: `label`, `base_url`, `key_url`, `about`, `steps`, `links`, `privacy`, `timeout`, списки `judge` и `voice`,
+  первая модель — рекомендованная). Ключ — `[keys] free_<имя>`. Сервис один, Requesty (D-226): он пускает запросы и со
+  страницы веб-версии.
+- `models = […]` у любого слота — свой список моделей вместо обычного (D-226). Обычные списки: `MODELS` и
+  `CLAUDE_MODELS` в `ui/app.py`, у слота 0 — `free_models.toml`.
 - Ключи — только в `secrets.toml` (не в git): `[keys] slot1 = "…"` (старый одиночный `api_key` = слот 1).
 - `config.provider_for(cfg, role)` собирает клиент роли; адаптер выбирается по `kind`.
 - Правка через окно «Модели и провайдеры» (`config.save_providers`/`save_models`/`save_key`); оно сохраняет само (D-222).

@@ -34,7 +34,7 @@ def _read_toml(path):
 
 
 def free_services():
-    """Сервисы «Провайдера 0» по порядку из free_models.toml; первый — рекомендованный."""
+    """Сервисы «Провайдера 0» из free_models.toml; берётся первый."""
     return _read_toml(FREE_FILE).get("services") or {}
 
 
@@ -48,6 +48,11 @@ def _with_free(cfg):
                             **{k: {**own, **p, "key": p["key_name"], "on": False} for k, p in pv.items()}}
         cfg["roles"] = {"judge": FREE, "voice": FREE}
         cfg["models"] = {**(cfg.get("models") or {}), "judge": svc["judge"][0], "voice": svc["voice"][0]}
+    old = pv.get(FREE) and cfg["providers"][FREE].get("service") not in free
+    if old:                                     # выбранный раньше сервис убрали → модели нынешнего
+        svc = free[pv[FREE]["service"]]
+        cfg["models"] = {**(cfg.get("models") or {}),
+                         **{r: svc[r][0] for r, slot in roles(cfg).items() if slot == FREE}}
     if roles(cfg)["voice"] == FREE:             # жанр определяет models.chat на провайдере голоса
         cfg["models"] = {**(cfg.get("models") or {}), "chat": cfg["models"]["voice"]}
     return cfg
@@ -83,13 +88,14 @@ def load_api_key(cfg):
 
 
 def _used(d):
-    return {k: d[k] for k in ("judge_model", "voice_model") if d.get(k)}
+    return {k: d[k] for k in ("judge_model", "voice_model", "models") if d.get(k)}
 
 
 def providers(cfg):
-    """Провайдеры-слоты: {name: {label, kind, base_url, key_name, on, judge_model, voice_model}}.
+    """Провайдеры-слоты: {name: {label, kind, base_url, key_name, on, judge_model, voice_model, models}}.
 
     `*_model` — чем роль пользовалась на этом слоте: вернуть, когда её переключат обратно.
+    `models` — свой список моделей слота; нет — действует обычный (D-226).
 
     Если [providers] нет — создаём слот 1 из legacy [provider].base_url.
     У слота 0 в конфиге только `service`: адрес и модели — из free_models.toml (D-221).
@@ -102,8 +108,9 @@ def providers(cfg):
             if not free:
                 continue
             svc = d.get("service") if d.get("service") in free else next(iter(free))
+            used = _used(d) if d.get("service") == svc else {}     # сервис убрали — его модели не годятся
             out[name] = {**free[svc], "service": svc, "kind": "openai",
-                         "key_name": f"free_{svc}", "on": bool(d.get("on", True)), **_used(d)}
+                         "key_name": f"free_{svc}", "on": bool(d.get("on", True)), **used}
         elif isinstance(d, dict):
             out[name] = {"label": d.get("label") or name,
                          "kind": str(d.get("kind") or "openai").strip().lower(),
@@ -140,16 +147,12 @@ def provider_for(cfg, role="judge"):
     prm = (cfg or {}).get("params", {}) or {}
     url, key = p.get("base_url"), load_key(cfg, p.get("key_name") or slot)
     if slot == FREE:
-        account = load_key(cfg, p["key_name"] + "_account")
-        if not key or ("{account}" in url and not account):
+        if not key:
             raise prov.ProviderError(f"Нужен бесплатный ключ {p['label']}: откройте настройки → "
                                      "«Модели и провайдеры» → «Провайдер 0».")
-        url = url.replace("{account}", account)
-    client = prov.make_provider(p.get("kind"), url, key,
-                                timeout=max(prm.get("llm_timeout", 90), p.get("timeout", 0)),
-                                retries=prm.get("llm_retries", 1))
-    client.max_tokens = p.get("max_tokens")
-    return client
+    return prov.make_provider(p.get("kind"), url, key,
+                              timeout=max(prm.get("llm_timeout", 90), p.get("timeout", 0)),
+                              retries=prm.get("llm_retries", 1))
 
 
 DEFAULT_USER = {"name": "Даша", "gender": "f", "pet_names_on": True,
@@ -302,7 +305,7 @@ def _render_providers_block(providers, roles):
             lines.append(f'base_url = "{_esc(d.get("base_url", ""))}"')
             if d.get("key_name"):
                 lines.append(f'key = "{_esc(d["key_name"])}"')
-        lines += [f'{k} = "{_esc(v)}"' for k, v in _used(d).items()]
+        lines += [f"{k} = {_toml(v)}" for k, v in _used(d).items()]
         lines.append("")
     lines.append("[roles]")
     lines.append(f'judge = "{_esc(roles.get("judge", "slot1"))}"')

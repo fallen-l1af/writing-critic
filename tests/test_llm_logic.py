@@ -133,28 +133,39 @@ class TestProviders(unittest.TestCase):
         self.assertEqual((cfg["models"]["judge"], cfg["models"]["chat"]), ("pay/j", "pay/c"))
         self.assertEqual(got, [("https://a/v1/chat/completions", "k")] * 2)
 
-    def test_free_service_account_goes_from_secrets_to_url(self):
-        slots = {"slot0": {"service": "cloudflare"}, **self.PAID}
-        roles = {"judge": "slot0", "voice": "slot1"}
-        cfg, got = self._saved(slots, roles, slot1="k", free_cloudflare="t")
-        self.assertIn("Cloudflare", got[0])                          # без Account ID — понятная подсказка
-        self.assertEqual(cfg["models"]["chat"], "pay/c")
-        cfg, got = self._saved(slots, roles, slot1="k", free_cloudflare="t", free_cloudflare_account="acc")
-        self.assertEqual(got[0][1], "t")
-        self.assertIn("/accounts/acc/", got[0][0])
-
-    def test_free_service_sets_answer_limit(self):
+    def test_removed_free_service_falls_back(self):
         from critic import config
+        gone = {"slot0": {"service": "cloudflare", "judge_model": "@cf/x", "models": ["@cf/x"]}, **self.PAID}
+        cfg, _got = self._saved(gone, {"judge": "slot0", "voice": "slot1"}, slot1="k", free_requesty="f")
+        free = config.free_services()["requesty"]
+        self.assertEqual((cfg["models"]["judge"], cfg["models"]["voice"]), (free["judge"][0], "pay/v"))
+        self.assertFalse({"judge_model", "models"} & set(config.providers(cfg)["slot0"]))
+
+    def test_own_model_list_is_kept(self):
+        from critic import config
+        slots = {"slot0": {"service": "requesty", "models": ["a/one", "b/two"]},
+                 "slot1": {**self.PAID["slot1"], "models": ["pay/j"]}}
+        cfg, _got = self._saved(slots, self.BOTH, slot1="k")
+        pv = config.providers(cfg)
+        self.assertEqual((pv["slot0"]["models"], pv["slot1"]["models"]), (["a/one", "b/two"], ["pay/j"]))
+        self.assertNotIn("models", config.providers(self._saved(self.PAID, self.BOTH, slot1="k")[0])["slot1"])
+
+    def test_model_check(self):
         import critic.provider as prov
-        ok = {"choices": [{"message": {"content": "ok"}}]}
-        cfg = {"providers": {"slot0": {"service": "cloudflare"}, **self.PAID},
-               "roles": {"judge": "slot0", "voice": "slot1"}}
-        limits = []
-        with mock.patch.object(config, "load_key", return_value="k"), \
-                mock.patch.object(prov, "_post", side_effect=lambda u, h, body, *a: limits.append(body.get("max_tokens")) or ok):
-            for role in ("judge", "voice"):
-                config.provider_for(cfg, role).chat("m", [{"role": "user", "content": "x"}])
-        self.assertEqual(limits, [config.free_services()["cloudflare"]["max_tokens"], None])
+        ok = {"choices": [{"message": {"content": "да"}}]}
+        empty = {"choices": [{"message": {"content": None}, "finish_reason": "length"}]}
+
+        def check(*answers):
+            with mock.patch.object(prov, "_post", side_effect=answers) as post:
+                got = prov.check(prov.make_provider("openai", "https://a/v1", "k"), "m")
+            return got[0], post.call_count
+        self.assertEqual(check(ok), (True, 1))
+        self.assertEqual(check(empty), (True, 1))                    # думала молча, но работает
+        self.assertEqual(check(ProviderError("HTTP 400: лимит"), ok), (True, 2))
+        self.assertEqual(check(ProviderError("HTTP 404: нет такой")), (False, 1))
+        self.assertEqual(check(ProviderError("HTTP 400: a"), ProviderError("HTTP 400: b")), (False, 2))
+        self.assertEqual(check(ProviderError("HTTP 429: занято")), (None, 1))      # сбой — не приговор
+        self.assertEqual(check(ProviderError("Сбой запроса: timed out")), (None, 1))
 
     def test_provider_off_keeps_data_and_frees_role(self):
         from critic import config
