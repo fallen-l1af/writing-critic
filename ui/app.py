@@ -59,7 +59,7 @@ FACE_LINES = 3          # высота картинки эмоции = 3 стр�
 FACE_SCALE = 0.9        # ...чуть меньше (≈10%), чтобы точно не выше трёх строк (D-183)
 COPY_SCALE = 3          # значок «копировать»: во сколько раз крупнее базового рисунка 18×16
 COPY_DONE_MS = 1500     # мс: сколько после нажатия видна зелёная галочка
-COPY_DONE = "#2f7d4f"
+GREEN = "#2f7d4f"       # «Очистить чат» и галочка «скопировано»
 FACE_ASPECT = 152.0 / 168.0     # соотношение сторон лица (ширина / высота), если контент не найден
 _EMO_TAG_RE = re.compile(r"\[\s*([а-яёА-ЯЁ]+)\s*\]")   # метка эмоции в отзыве: [восторг]
 
@@ -208,7 +208,7 @@ class App(tk.Tk):
                                   anchor="w"), 13, True)
         head.pack(side="left")
         self._reg(tk.Button(headbar, text="Очистить чат", command=self._clear_chat,
-                            bg="#2a2f40", fg=WHITE, relief="flat", padx=10, pady=2),
+                            bg=GREEN, fg=WHITE, relief="flat", padx=10, pady=2),
                   10).pack(side="right")
 
         # ввод фиксируем ВНИЗУ (пакуем до чата), чтобы он всегда был виден
@@ -1175,7 +1175,7 @@ class App(tk.Tk):
         """Рисунок значка: два квадрата или, сразу после копирования, галочка на зелёном."""
         k = COPY_SCALE
         cv.delete("all")
-        cv.configure(bg=COPY_DONE if done else bg)
+        cv.configure(bg=GREEN if done else bg)
         if done:
             cv.create_line(4 * k, 8 * k, 8 * k, 12 * k, 14 * k, 4 * k, fill=WHITE, width=2 * k,
                            capstyle="round", joinstyle="round")

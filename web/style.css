@@ -111,6 +111,7 @@ dialog { background: var(--panel); color: var(--white); border: 1px solid #454c6
 dialog::backdrop { background: rgb(0 0 0 / .6); }
 .note { color: var(--muted); font-size: 0.9375rem; margin: 8px 0; }
 dialog .main { background: #2f4a3a; }
+#clear { background: #2f7d4f; border-color: #3f9a64; }
 #user label { display: block; margin: 12px 0; }
 #user .use { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; cursor: pointer; }
 #persona { width: min(780px, calc(100vw - 24px)); }
