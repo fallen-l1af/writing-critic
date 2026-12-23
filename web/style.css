@@ -106,6 +106,9 @@ dialog::backdrop { background: rgb(0 0 0 / .6); }
 .note { color: var(--muted); font-size: 0.9375rem; margin: 8px 0; }
 dialog .main { background: #2f4a3a; }
 #user label { display: block; margin: 12px 0; }
+#user .use { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; cursor: pointer; }
+#user details { margin: 14px 0; }
+#user textarea { font-size: 0.9375rem; margin-bottom: 8px; }
 #models { width: min(780px, calc(100vw - 24px)); }
 #models label { display: block; margin: 8px 0; }
 #models section { margin-top: 12px; }

@@ -36,7 +36,7 @@ import face  # noqa: E402  (ui/face.py)
 import sheets as sheets_mod  # noqa: E402  (ui/sheets.py)
 import text_size  # noqa: E402  (ui/text_size.py)
 from bubble import Bubble  # noqa: E402  (ui/bubble.py)
-from critic import config, guide, petnames, pipeline, session  # noqa: E402
+from critic import config, guide, persona, petnames, pipeline, session  # noqa: E402
 from critic import motifs as motifs_mod  # noqa: E402
 from critic import knowledge  # noqa: E402
 from critic.config import MODELS, VOICE_FIRST  # noqa: E402
@@ -1424,13 +1424,9 @@ class App(tk.Tk):
             except Exception:
                 pass
 
-    def _persona_path(self):
-        return os.path.join(ROOT, "persona.txt")
-
     def _persona_text(self, limit=4000):
         """Блок персонажа для промптов: имя/роль + лист + строка про автора (D-204/D-205)."""
-        from critic import persona as persona_mod
-        return persona_mod.for_prompt(user=config.load_user(self.cfg), limit=limit)
+        return persona.for_prompt(user=config.load_user(self.cfg), limit=limit)
 
     @staticmethod
     def _dialog_bar(w):
@@ -1616,7 +1612,7 @@ class App(tk.Tk):
 
     def open_persona_editor(self):
         """Редактор внешности и характера персонажа (persona.txt)."""
-        path = self._persona_path()
+        path = str(persona.FILE)
         w = tk.Toplevel(self)
         try: w.transient(self)
         except Exception: pass
@@ -1639,7 +1635,7 @@ class App(tk.Tk):
 
         def save():
             try:
-                open(path, "w", encoding="utf-8").write(t.get("1.0", "end-1c").rstrip() + "\n")
+                persona.save(t.get("1.0", "end-1c"))
             except Exception as e:
                 self._sys(f"Не удалось сохранить персонажа: {e}")
                 return

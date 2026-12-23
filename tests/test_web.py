@@ -13,7 +13,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / "web")]
 
-from critic import config, guide, knowledge, provider, session  # noqa: E402
+from critic import config, guide, knowledge, motifs, persona, provider, session, voice  # noqa: E402
 
 _own = provider._post, provider.parallel
 import bridge  # noqa: E402  (web/bridge.py; подменяет сеть и потоки в critic.provider)
@@ -50,7 +50,11 @@ class TestBridge(unittest.TestCase):
         cfg["providers"] = {config.FREE: {"service": next(iter(config.free_services()))}}
         cfg["roles"] = {"judge": config.FREE, "voice": config.FREE}
         config.save_key(cfg, "free_requesty", "key")
-        for p in (mock.patch.object(config, "load_config", lambda: copy.deepcopy(cfg)),
+        sheet = Path(tmp.name) / "persona.txt"
+        sheet.write_text(persona.FILE.read_text(encoding="utf-8"), encoding="utf-8")
+        for p in (mock.patch.object(persona, "FILE", sheet), mock.patch.object(motifs, "PERSONA", sheet),
+                  mock.patch.object(voice, "PERSONA_FILE", sheet),
+                  mock.patch.object(config, "load_config", lambda: copy.deepcopy(cfg)),
                   mock.patch.object(knowledge, "PREFERRED", Path(tmp.name) / "authors.txt"),
                   mock.patch.object(provider, "_post", bridge._post),
                   mock.patch.object(provider, "parallel", bridge._parallel)):
@@ -174,6 +178,29 @@ class TestBridge(unittest.TestCase):
         res, _ = self.play(job, reply)
         self.assertFalse(res["done"]["partial"], res)
         self.assertEqual({(h, m) for h, m, _ in seen}, {("b.test", "claude-y")})    # судью не переспрашиваем
+
+    def test_persona_and_pet_names(self):
+        def prompts(job):
+            seen = []
+            self.play(job, lambda call: seen.append(call["body"]["messages"][0]["content"]) or answer(call))
+            return seen
+        sheet = "## Имя и роль\n- имя: Зина\n- роль: суфлёр\n\n## Образы\n- утюги — горячие\n"
+        self.page.setup(name="Аня", gender="f", pets="Ань, Анечка", persona=sheet)
+        self.assertEqual(self.page.clear()["motifs"]["main"], "утюги")
+        for job in (self.page.chat("Привет"), self.page.review(STORY)):
+            last = prompts(job["job"])[-1]
+            self.assertIn("Тебя зовут Зина; твоя роль — суфлёр", last)
+            self.assertIn("ласково: Ань, Анечка", last)
+        self.page.setup(name="Аня", gender="f", pets="", persona=None)
+        last = prompts(self.page.chat("Привет")["job"])[-1]
+        self.assertIn("Тебя зовут Поли", last)
+        self.assertNotIn("ласково", last)
+        self.assertEqual(self.page.about()["persona"].strip(), persona.FILE.read_text(encoding="utf-8").strip())
+
+    def test_generated_pet_names(self):
+        reply = {"data": {"choices": [{"message": {"content": '{"names": ["ань", "Анечка"]}'}}]}}
+        job = self.page.petnames("openai", "https://a.test/v1", "k", "m", "Аня", "f")["job"]
+        self.assertEqual(self.play(job, lambda call: reply)[0]["done"], {"pets": "Ань, Анечка"})
 
     def test_check(self):
         def run(reply):

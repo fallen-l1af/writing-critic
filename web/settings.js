@@ -35,11 +35,11 @@ resize();
 
 // ------------------------------------------------------------ что уходит в critic/
 export function wire() {
-  const { name, gender, runs, authors, roles, providers } = mine, out = {};
+  const { name, gender, pets, persona, runs, authors, roles, providers } = mine, out = {};
   for (const [slot, p] of Object.entries(providers))
     if (p.on) out[slot] = slot === FREE ? { service: about.free.service, key: p.key }
       : { label: caption(slot), kind: p.kind, base_url: p.url.trim(), key: p.key };
-  return { name, gender, runs, authors, roles, providers: out };
+  return { name, gender, pets: pets.on && pets.name === name ? pets.list : "", persona, runs, authors, roles, providers: out };
 }
 
 const url = (slot) => (slot === FREE ? about.free.base_url : mine.providers[slot].url.trim());
@@ -276,19 +276,79 @@ dialog.addEventListener("close", () => {
     host.sys(`Судья — ${caption(judge.slot)}, ${judge.model}; голос/диалог — ${caption(voice.slot)}, ${voice.model}.`);
 });
 
-// ------------------------------------------------------------ обращение, прогоны, авторы
-const user = $("#user");
+// ------------------------------------------------------------ обращение и персонаж
+// mine.pets: {on, list, name, own} — name: для какого имени список; own: его правил сам посетитель.
+const user = $("#user"), sheet = $("#persona textarea");
+let inventing = "";                                  // имя, для которого обращения сейчас придумываются
+
+function drawPets(hint) {
+  const { on, list, name } = mine.pets;
+  $("#pets-on").checked = on;
+  $("#pets").disabled = !on;
+  $("#pets").value = name === mine.name ? list : "";
+  $("#pets-hint").textContent = hint || (!on ? "Критик будет звать вас только по имени."
+    : !mine.name ? "Впишите имя, и критик придумает ласковые обращения."
+      : inventing === mine.name ? `Придумываю обращения для имени «${mine.name}»…` : "Через запятую. Можно поправить или удалить лишние.");
+}
+
+// Попросить модель голоса придумать обращения, если для этого имени их ещё нет (как в окне, D-207).
+async function invent(force) {
+  const { name, gender, pets } = mine;
+  if (!pets.on || !name || inventing === name || (!force && pets.name === name)) return drawPets();
+  const need = lack("voice");
+  if (need) return drawPets(`Впишите свои обращения, через запятую. Чтобы их придумал критик, ${need}.`);
+  const { slot, model } = mine.roles.voice, p = mine.providers[slot];
+  inventing = name;
+  drawPets();
+  const res = await host.ask("run", "petnames", { kind: slot === FREE ? "openai" : p.kind, url: url(slot), key: p.key, model, name, gender })
+    .catch((e) => ({ error: e.message }));
+  if (inventing === name) inventing = "";
+  if (mine.name !== name || (mine.pets.name === name && mine.pets.own)) return;   // имя сменили или вписали своё
+  if (!res.done) return drawPets("Не получилось придумать. Впишите свои, через запятую.");
+  mine.pets = { ...mine.pets, list: res.done.pets, name, own: false };
+  save();
+  drawPets();
+  if (!user.open && mine.pets.on) host.sys(`Буду звать вас ласково: ${res.done.pets}. Поправить — «Обращение и персонаж».`);
+}
 
 $("#open-user").onclick = () => {
   $("#name").value = mine.name;
   $("#gender").value = mine.gender;
+  sheet.value = mine.persona || about.persona;
   user.showModal();
+  invent();
 };
-user.addEventListener("close", () => {
-  mine.name = $("#name").value.trim();
-  mine.gender = $("#gender").value;
+$("#name").onchange = ({ target }) => {
+  mine.name = target.value.trim();
   save();
-});
+  invent();
+};
+$("#gender").onchange = ({ target }) => {
+  mine.gender = target.value;
+  save();
+  invent(mine.pets.name === mine.name && !mine.pets.own);
+};
+$("#pets-on").onchange = ({ target }) => {
+  mine.pets.on = target.checked;
+  save();
+  invent(!mine.pets.list.trim());
+};
+$("#pets").oninput = ({ target }) => {
+  Object.assign(mine.pets, { list: target.value, name: mine.name, own: true });
+  save();
+};
+sheet.oninput = () => {
+  const text = sheet.value.trim();
+  mine.persona = text && text !== about.persona.trim() ? sheet.value : null;       // null — исходный лист
+  save();
+};
+$("#persona button").onclick = () => {
+  mine.persona = null;
+  sheet.value = about.persona;
+  save();
+};
+
+// ------------------------------------------------------------ прогоны, авторы
 
 function drawRuns() {
   const range = (n) => Array.from({ length: n }, (_, i) => [i + 1, i + 1]);
@@ -334,7 +394,7 @@ export function start(info, hooks) {
   const old = mine, own = { on: false, label: "", kind: "openai", url: "", key: "", models: null };
   const free = { slot: FREE, model: about.free.models[0] }, known = about.authors.map((a) => a.folder);
   mine = {
-    name: "", gender: "n", chosen: {}, runs: about.runs, ...old,
+    name: "", gender: "n", chosen: {}, runs: about.runs, persona: null, pets: { on: true, list: "", name: "", own: false }, ...old,
     authors: old.authors?.filter((f) => known.includes(f)) || about.authors.filter((a) => a.on).map((a) => a.folder),
     providers: {
       slot0: { on: true, key: old.key || "", models: null, ...old.providers?.slot0 },

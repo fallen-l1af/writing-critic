@@ -5,12 +5,13 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+FILE = ROOT / "persona.txt"
 FALLBACK = ROOT / "docs" / "PERSONA.md"
 
 
 def load_text(limit=4000):
     """Текст персонажа из persona.txt (фолбэк — docs/PERSONA.md)."""
-    for p in (ROOT / "persona.txt", FALLBACK):
+    for p in (FILE, FALLBACK):
         try:
             t = open(p, encoding="utf-8").read().strip()
             if t:
@@ -18,6 +19,11 @@ def load_text(limit=4000):
         except Exception:
             pass
     return ""
+
+
+def save(text):
+    """Записать лист персонажа (правка из окна или со страницы)."""
+    FILE.write_text(text.rstrip() + "\n", encoding="utf-8")
 
 
 def meta(text=None):

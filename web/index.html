@@ -19,7 +19,7 @@
   </div>
   <div id="settings">
     <button id="open-models" type="button">Модели и провайдеры</button>
-    <button id="open-user" type="button">Как к вам обращаться</button>
+    <button id="open-user" type="button">Обращение и персонаж</button>
     <div class="row">Размер текста
       <span><button type="button" data-size="ui" data-step="-1" aria-label="Мельче">A−</button>
       <button type="button" data-size="ui" data-step="1" aria-label="Крупнее">A+</button></span></div>
@@ -76,6 +76,16 @@
     <label>Пол <select id="gender">
       <option value="n">не указывать</option><option value="f">женский</option><option value="m">мужской</option>
     </select></label>
+    <label class="use"><input id="pets-on" type="checkbox"> Ласковые обращения</label>
+    <input id="pets" type="text" autocomplete="off" aria-label="Ласковые обращения через запятую" aria-describedby="pets-hint">
+    <p id="pets-hint" class="note" role="status"></p>
+    <details id="persona">
+      <summary>Персонаж: внешность и характер</summary>
+      <p class="note">Имя, роль, характер, манера речи и темы шуток: по этому листу критик пишет отзыв и болтает. Правки
+        сохраняются сами. Новые темы шуток начнутся после «Очистить чат».</p>
+      <textarea rows="14" spellcheck="false" aria-label="Лист персонажа"></textarea>
+      <button type="button">Вернуть исходного персонажа</button>
+    </details>
     <button class="main">Готово</button>
   </form>
 </dialog>

@@ -303,10 +303,16 @@ const motifs = ({ main, others }) => {
   $("#motifs").textContent = main ? `темы шуток: главная — ${main}${others.length ? `; вторая — ${others.join(", ")}` : ""}` : "";
 };
 
+// Новый разговор: лист персонажа и темы шуток — по нынешним настройкам.
+async function fresh() {
+  await ask("call", "setup", settings.wire());
+  motifs((await ask("call", "clear")).motifs);
+}
+
 $("#clear").onclick = async () => {
   chat.replaceChildren();
   hinted = false;
-  motifs((await ask("call", "clear")).motifs);
+  await fresh();
   sys("Чат очищен. Вставьте текст: «Поболтать» — поговорить, «Разобрать рассказ» — полный разбор.");
 };
 
@@ -384,7 +390,7 @@ try {
     if ($(".no-key", chat)) lacking("judge", "voice");
     $("#where").textContent = `Рассказ уходит только сюда: ${settings.places()}.`;
   } });
-  motifs(about.motifs);
+  await fresh();
   renderGuide(about.guide);
   loading.remove();
   $("#analyze").disabled = $("#send").disabled = false;

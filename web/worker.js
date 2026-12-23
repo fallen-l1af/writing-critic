@@ -39,7 +39,10 @@ async function run(job, id, again) {
     const res = call("step", { job, answers });
     if (!res.ask) return { job, ...res };
     const state = res.ask.map(() => "жду ответа");
-    const show = () => postMessage({ id, progress: [res.progress, state.join(" / ")].filter(Boolean).join(" · ") });
+    const show = () => {
+      const now = state.length > 1 ? state.map((s, i) => `прогон ${i + 1}: ${s}`).join(", ") : state[0];
+      postMessage({ id, progress: [res.progress, now].filter(Boolean).join(" · ") });
+    };
     show();
     answers = Object.fromEntries(await Promise.all(res.ask.map(async (q, i) =>
       [q.id, await ask(q, (s) => { state[i] = s; show(); })])));
@@ -101,7 +104,7 @@ async function post(url, headers, body, timeout, tell) {
 // У OpenAI-совместимых сервисов кусок текста лежит в choices, у Anthropic — в событиях с полем type.
 async function collect(stream, alive, tell) {
   const reader = stream.pipeThrough(new TextDecoderStream()).getReader();
-  let rest = "", content = "", note = "", finish = null, ended = false, claude = false;
+  let rest = "", content = "", thoughts = 0, note = "", finish = null, ended = false, claude = false;
   for (;;) {
     const { done, value } = await reader.read();
     const lines = (rest + (value || "")).split(/\r?\n/);
@@ -113,9 +116,11 @@ async function collect(stream, alive, tell) {
       let d;
       try { d = JSON.parse(text); } catch { continue; }
       const delta = d.type ? d.delta : d.choices?.[0]?.delta;
-      const thinks = d.content_block?.type === "thinking" || !!(delta?.thinking || delta?.reasoning_content || delta?.reasoning);
+      const thought = delta?.thinking || delta?.reasoning_content || delta?.reasoning || "";
+      const thinks = !!thought || d.content_block?.type === "thinking";
       alive(thinks);
-      note = thinks ? "размышляет" : note || "сервис на связи";
+      thoughts += thought.length;
+      note = thoughts ? `размышляет, ${thoughts} зн.` : thinks ? "размышляет" : note || "сервис на связи";
       if (d.error) return { error: `Сбой запроса: ${d.error.message || JSON.stringify(d.error).slice(0, 400)}`, again: true };
       if (d.type) {
         claude = true;
@@ -128,8 +133,7 @@ async function collect(stream, alive, tell) {
       content += choice?.delta?.content || "";
       finish = choice?.finish_reason || finish;
     }
-    if (content) note = `пришло ${content.length} зн.`;
-    if (note) tell(note);
+    if (note) tell(content ? `пишет ответ, ${content.length} зн.` : note);
     if (done) break;
   }
   if (!ended && !finish) return { error: "Сбой запроса: связь оборвалась посреди ответа", again: true };

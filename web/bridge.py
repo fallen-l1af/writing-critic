@@ -12,8 +12,8 @@ import hashlib
 import json
 import random
 
-from critic import (advisor, config, guide, knowledge, motifs, normalize, persona, pipeline,
-                    provider, session, waiting)
+from critic import (advisor, config, guide, knowledge, motifs, normalize, persona, petnames,
+                    pipeline, provider, session, waiting)
 
 EMOTIONS = advisor.EMOTIONS
 
@@ -97,10 +97,12 @@ class Page:
     def __init__(self):
         self.jobs, self.n = {}, 0
         self.talk, self.mine = None, {}
+        self.persona = persona.FILE.read_text(encoding="utf-8")
         self.clear()
 
     def clear(self):
         self.log, self.brief = [], ""
+        self._dress()
         self.motifs = motifs.pick()
         return {"motifs": self.motifs}
 
@@ -118,22 +120,31 @@ class Page:
                 "runs": [cfg["params"]["n_runs_min"], cfg["params"]["n_runs_max"]],
                 "authors": [{"name": a["name"], "folder": a["folder"], "on": a["folder"] in pref}
                             for a in knowledge.load_literature()["authors"] if "/pd/" in a.get("folder", "")],
-                "motifs": self.motifs, "guide": advisor.GUIDE.read_text(encoding="utf-8"),
+                "persona": self.persona, "motifs": self.motifs, "guide": advisor.GUIDE.read_text(encoding="utf-8"),
                 "bubble": {k.lower(): getattr(waiting, k)
                            for k in ("FIRST", "EVERY", "FADE_FROM", "LIFE", "LEAD")}}
 
     def setup(self, **mine):
-        """Настройки страницы: {name, gender, providers, roles, runs, authors}; хранит их только браузер.
+        """Настройки страницы: {name, gender, pets, persona, providers, roles, runs, authors};
+        хранит их только браузер. pets — ласковые обращения через запятую; persona — свой лист или null.
 
         providers: {слот: {on, label, kind, base_url, key}}, roles: {роль: {slot, model}}."""
         self.mine = mine
         return {}
 
+    def _dress(self):
+        text = self.mine.get("persona") or self.persona
+        if text.rstrip() != persona.FILE.read_text(encoding="utf-8").rstrip():
+            persona.save(text)
+
     def _cfg(self):
         """Конфиг задачи. Файлы живут в памяти вкладки; пишем их здесь, а не в setup: правка настроек
         посреди разбора сменила бы запросы судьи, и повтор спросил бы (и оплатил) их заново."""
         m, cfg = self.mine, config.load_config()
-        cfg["user"] = {"name": m.get("name", ""), "gender": m.get("gender") or "n", "pet_names_on": False}
+        pets = petnames.parse_list(m.get("pets"))
+        cfg["user"] = {"name": m.get("name", ""), "gender": m.get("gender") or "n",
+                       "pet_names_on": bool(pets), "pet_names": pets}
+        self._dress()
         if m.get("authors") is not None:
             knowledge.save_preferred(m["authors"])
         if m.get("runs"):
@@ -178,6 +189,11 @@ class Page:
                 why = "нет связи: проверьте адрес; бывает, что сервис не пускает запросы из браузера"
             return {"ok": ok, "why": why}
         return self._start(run)
+
+    def petnames(self, kind, url, key, model, name, gender):
+        """Ласковые обращения к имени (D-207). Идёт и во время разбора, поэтому без _cfg."""
+        return self._start(lambda _job: {"pets": ", ".join(
+            petnames.generate(provider.make_provider(kind, url, key), model, name, gender))})
 
     # ------------------------------------------------------------ задачи
     def review(self, text):
