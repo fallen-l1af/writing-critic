@@ -202,7 +202,7 @@ ui/
   render_face2.py       # PNG-галерея (cartoonish_2)
   render_sheets.py      # рендер листов в ui/sheets/rendered/
   make_sheet_template.py# генератор шаблона листа
-  fonts/                # рукописный шрифт Neucha (OFL) для подписи-стрелки
+  fonts/                # рукописный шрифт Neucha (OFL) для меловых подписей
 tests/
   test_local.py         # тесты локального контура
   test_llm_logic.py     # тесты LLM-половины на заглушках (без сети)

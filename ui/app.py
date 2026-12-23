@@ -248,8 +248,12 @@ class App(tk.Tk):
         self._note.pack(side="top", anchor="center", pady=(1, 0))
         self._note_photo = None
         self._caption.pack(side="right", padx=(0, 10))   # левее — со стрелкой на «Разобрать»
+        self._copy_hint = tk.Label(bar, bg=CHAT)         # мелом: что делает значок у сообщений
+        self._copy_hint_photo = None
         self._caption_render()
         self._note_render()
+        self._copy_hint_render()
+        bar.bind("<Configure>", lambda e: self._copy_hint_fit())
         self.input.bind("<KeyRelease>", lambda e: (self._maybe_story_hint(), self._refresh_typing()))
         self.input.bind("<<Paste>>", lambda e: self.after(10, lambda: (self._maybe_story_hint(),
                                                                       self._refresh_typing())))
@@ -408,44 +412,71 @@ class App(tk.Tk):
         except Exception:
             pass
 
+    def _chalk_photo(self, txt, size, icon=False):
+        """Строка «мелом» (Neucha, PIL); icon — слева от неё значок «копировать» от руки."""
+        import random
+
+        from PIL import Image, ImageDraw, ImageFont, ImageTk
+        f = ImageFont.truetype(os.path.join(ROOT, "ui", "fonts", "Neucha.ttf"), size)
+        trk = max(1, int(round(size * 0.07)))
+        side = int(size * 1.7) if icon else 0
+        x = 4 + (side + int(size * 0.4) if icon else 0)
+        w = int(x + sum(f.getlength(c) for c in txt) + trk * (len(txt) - 1)) + 4
+        text_h = int(size * 1.3) + 4
+        h = max(text_h, side + 4)
+        mask = Image.new("L", (w, h), 0)
+        if icon:
+            k = 4                                        # рисуем крупно и уменьшаем: линии ровнее
+            im = Image.new("L", (side * k, side * k), 0)
+            d = ImageDraw.Draw(im)
+            u = side * k / 100.0
+            for pts in ([(7, 9), (61, 5), (63, 60), (5, 62), (8, 4)],
+                        [(38, 39), (94, 36), (92, 93), (36, 95), (39, 34)]):
+                d.line([(a * u, b * u) for a, b in pts], fill=255, joint="curve",
+                       width=int(max(2, size * 0.10) * k))
+            mask.paste(im.resize((side, side), Image.LANCZOS), (4, (h - side) // 2))
+        d = ImageDraw.Draw(mask)
+        for c in txt:
+            d.text((x, 2 + (h - text_h) // 2), c, font=f, fill=255)
+            x += f.getlength(c) + trk
+        px = mask.load()
+        for yy in range(h):
+            for xx in range(w):
+                if px[xx, yy] and random.random() < 0.02:
+                    px[xx, yy] = 0
+        base = Image.new("RGB", (w, h), CHAT)
+        return ImageTk.PhotoImage(Image.composite(Image.new("RGB", (w, h), WHITE), base, mask))
+
     def _note_render(self):
         """Мелкая «меловая» приписка под кнопкой «Разобрать рассказ»: (жрёт много токенов)."""
         txt = "(жрёт много токенов)"
         size = max(9, int(round(max(15, self._ui_size + 5) * 1.5 * 0.8)))
-        ttf = os.path.join(ROOT, "ui", "fonts", "Neucha.ttf")
         try:
-            import random
-
-            from PIL import Image, ImageDraw, ImageFont, ImageTk
-            if not os.path.exists(ttf):
-                raise FileNotFoundError(ttf)
-            f = ImageFont.truetype(ttf, size)
-            trk = max(1, int(round(size * 0.07)))
-            w = int(sum(f.getlength(c) for c in txt) + trk * (len(txt) - 1)) + 8
-            h = int(size * 1.3) + 4
-            mask = Image.new("L", (w, h), 0)
-            d = ImageDraw.Draw(mask)
-            x = 4
-            for c in txt:
-                d.text((x, 2), c, font=f, fill=255)
-                x += f.getlength(c) + trk
-            px = mask.load()
-            for yy in range(h):
-                for xx in range(w):
-                    if px[xx, yy] and random.random() < 0.02:
-                        px[xx, yy] = 0
-            base = Image.new("RGB", (w, h), CHAT)
-            base = Image.composite(Image.new("RGB", (w, h), WHITE), base, mask)
-            self._note_photo = ImageTk.PhotoImage(base)
+            self._note_photo = self._chalk_photo(txt, size)
             self._note.configure(image=self._note_photo, text="")
-            return
         except Exception:
-            pass
+            self._note.configure(image="", text=txt, font=(self._hand_family, size, "italic"))
+
+    def _copy_hint_render(self):
+        """Подсказка мелом справа от «Методички»: значок у сообщений — это «копировать»."""
+        size = int(max(15, self._ui_size + 5) * 1.5)
         try:
-            self._note.configure(image="", text=txt,
-                                 font=(self._hand_family, size, "italic"))
+            self._copy_hint_photo = self._chalk_photo("копировать", size, icon=True)
+            self._copy_hint.configure(image=self._copy_hint_photo, text="")
         except Exception:
-            pass
+            self._copy_hint.configure(image="", text="⧉ копировать",
+                                      font=(self._hand_family, size, "italic"))
+        self._copy_hint_fit()
+
+    def _copy_hint_fit(self):
+        """Показать подсказку, только если в ряду для неё есть место: обрезок хуже, чем ничего."""
+        hint, bar = self._copy_hint, self._copy_hint.master
+        used = sum(w.winfo_reqwidth() for w in bar.winfo_children() if w is not hint)
+        fits = bar.winfo_width() >= used + hint.winfo_reqwidth() + 40
+        if fits and not hint.winfo_manager():
+            hint.pack(side="left", padx=(20, 0))
+        elif not fits and hint.winfo_manager():
+            hint.pack_forget()
 
     def _pick_hand_font(self):
         """Первый доступный «рукописный» шрифт, иначе обычный."""
@@ -1927,6 +1958,7 @@ class App(tk.Tk):
         try:
             self._caption_render()
             self._note_render()
+            self._copy_hint_render()
         except Exception:
             pass
         try:
