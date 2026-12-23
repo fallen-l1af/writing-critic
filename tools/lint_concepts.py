@@ -13,6 +13,7 @@ lint_concepts.py — линтер базы знаний (concepts.txt, labels.tx
     - каждый LLM-facet (detect=llm/hybrid) имеет оси в labels.txt;
     - facet'ы labels.txt ∈ словарю facet'ов;
     - значения polarity в labels ∈ values оси;
+    - praise.big/small ⊂ polarity.ok и не пересекаются (D-217);
     - у каждого значения polarity.bad есть чем пояснить совет: почему важно и что сделать (D-215);
     - цитаты голоса (quotes.txt) — дословные, с осями из labels.txt;
     - термины guide_terms.txt ведут на существующие статьи методички, без повторов;
@@ -122,6 +123,18 @@ def main():
             for v in ax.get("absence", []):
                 if v not in ax.get("values", []):
                     errors.append(f"labels:{fname}.{ax.get('id')}: absence «{v}» не в values")
+
+    # --- praise: big/small — из polarity.ok (D-217)
+    for fname, fdata in labels.get("facets", {}).items():
+        crit = [g.get("axes", []) if isinstance(g, dict) else g for g in (fdata.get("criteria") or {}).values()]
+        for ax in sum(crit, fdata.get("axes", [])):
+            size, ok = ax.get("praise") or {}, ax.get("polarity", {}).get("ok", [])
+            big, small = size.get("big") or [], size.get("small") or []
+            for v in big + small:
+                if v not in ok:
+                    errors.append(f"labels:{fname}.{ax.get('id')}: praise «{v}» не в polarity.ok")
+            if set(size) - {"big", "small"} or set(big) & set(small):
+                errors.append(f"labels:{fname}.{ax.get('id')}: praise — только big и small, без пересечений")
 
     # --- advice: каждое замечание можно объяснить (D-215)
     by_id = {c["id"]: c for c in rows}

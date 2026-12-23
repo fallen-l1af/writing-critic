@@ -105,43 +105,58 @@ _LOCAL_ADVICE = {("repetition", "repeats"): "EDT-001", ("repetition", "crutch"):
 
 # место теме — по содержанию (D-215), в предложениях
 LINE_ADVICE = 3          # важное замечание: что не так, почему важно, что сделать
+LINE_WIN = 2             # большая удача: что получилось и почему это действует (D-217)
 LINE_MINOR = 1.5         # мелкое замечание
-BUDGET_MAX = 12          # потолок темы; важные замечания объясняются и сверх него
+BUDGET_MAX = 12          # потолок темы; важное объясняется и сверх него
+
+
+def win(e):
+    """Величина удачи: big / mid / small (verdict.win_size, D-217)."""
+    return e.get("win") or ("mid" if e.get("level") == "significant" else "small")
 
 
 def _budget(c):
-    """Вступление + замечания + похвала + заметки; лишнее по потолку ужимает похвалу и мелочь."""
+    """Вступление, замечания, удачи, заметки; потолок ужимает только мелочь."""
     sig = sum(1 for e in c["critique"] if e.get("level") == "significant")
+    wins = [win(e) for e in c["praise"]]
+    big, mid = wins.count("big"), wins.count("mid")
     intro = 0 if c["digest"] else 1
-    need = intro + LINE_ADVICE * sig
-    n = need + math.ceil(LINE_MINOR * (len(c["critique"]) - sig)) + len(c["praise"]) + bool(c["notes"])
+    need = intro + LINE_ADVICE * sig + LINE_WIN * big + mid + bool(big and sig)   # +1 — что беречь
+    n = need + math.ceil(LINE_MINOR * (len(c["critique"]) - sig)) \
+        + ("small" in wins) + bool(c["notes"])                 # малые удачи — одной фразой
     return max(1 if c["digest"] else 3, min(n, max(BUDGET_MAX, need)))
 
 
 def advice_map(labels, concepts):
-    """{(facet, axis): {question, why, fix}} — чем голосу пояснить замечание (D-215).
+    """{(facet, axis): {question, why, fix, good}} — чем голосу пояснить находку (D-215/D-217).
 
     Основа — essence и prescription первой концепции оси; `advice` оси в labels.txt их
-    замещает там, где они про другое. why/fix бывают словарём «значение → текст»."""
+    замещает там, где они про другое. why/fix бывают словарём «значение → текст».
+    good — почему удача действует на читателя."""
     by = {c["id"]: c for c in (concepts or {}).get("concepts") or []}
 
     def entry(cid, ax=None):
         c, own = by.get(cid) or {}, (ax or {}).get("advice") or {}
-        return {"question": (ax or {}).get("question") or "",
-                "why": own.get("why") or " ".join(str(c.get("essence") or "").split()),
+        essence, why = " ".join(str(c.get("essence") or "").split()), own.get("why")
+        return {"question": (ax or {}).get("question") or "", "why": why or essence,
+                "good": why if isinstance(why, str) else essence,
                 "fix": own.get("fix") or " ".join(str(c.get("prescription") or "").split())}
 
     out = {key: entry(cid) for key, cid in _LOCAL_ADVICE.items()}
     for key, ax in st_mod.axis_index(labels).items():
-        if (ax.get("polarity") or {}).get("bad"):
+        if any((ax.get("polarity") or {}).values()):
             out[key] = entry(next(iter(ax.get("concepts") or []), None), ax)
     return out
 
 
-def _advice_lines(e, advice):
+_BAD_LINES = (("question", "проверяли"), ("why", "почему важно"), ("fix", "что сделать"))
+_WIN_LINES = (("question", "проверяли"), ("good", "почему это действует"))
+
+
+def _advice_lines(e, advice, lines=_BAD_LINES):
     a = (advice or {}).get((e.get("facet"), e.get("axis"))) or {}
     out = []
-    for key, title in (("question", "проверяли"), ("why", "почему важно"), ("fix", "что сделать")):
+    for key, title in lines:
         v = a.get(key)
         if isinstance(v, dict):
             v = v.get(str(e.get("value")))
@@ -417,10 +432,13 @@ def total_budget(chunks):
     return (lo, lo + len(chunks))
 
 
-def advice_marks(chunks):
-    """Важные замечания в порядке брифа: [(номер метки, тема, находка)] — для проверки (D-215)."""
-    found = [(c, e) for c in chunks for e in c["critique"] if e.get("level") == "significant"]
-    return [(n, c, e) for n, (c, e) in enumerate(found, 1)]
+def voice_marks(chunks):
+    """Что голос обязан объяснить: [(метка, тема, находка)] — важные замечания [С1] (D-215) и
+    большие удачи [У1] (D-217)."""
+    crit = [(c, e) for c in chunks for e in c["critique"] if e.get("level") == "significant"]
+    wins = [(c, e) for c in chunks for e in c["praise"] if win(e) == "big"]
+    return [(f"{letter}{n}", c, e) for letter, found in (("С", crit), ("У", wins))
+            for n, (c, e) in enumerate(found, 1)]
 
 
 def intent_budget(n):
@@ -445,9 +463,9 @@ def _note_line(it):
 def brief(script, chunks, concept_names=None, max_minor=None, intents=None, advice=None):
     """Полный текстовый бриф: предположения о замысле → темы (с находками и заметками).
 
-    `advice` (advice_map) добавляет к замечаниям пояснение и рецепт, а к важным — номер
-    метки [С1]: это для голоса, в диалоге не нужно (D-215)."""
-    marks = {id(e): n for n, _, e in advice_marks(chunks)} if advice else {}
+    `advice` (advice_map) добавляет пояснения, метки [С1]/[У1] и «вскользь» у малых удач: это для
+    голоса, в диалоге не нужно (D-215). Слов «средняя удача» в брифе нет: голос их повторял (D-217)."""
+    marks = {id(e): m for m, _, e in voice_marks(chunks)} if advice else {}
     lines = ["БРИФ ПО ТЕМАМ (все куски — это то, что критик знает):"
              if max_minor is None else
              "БРИФ ПО ТЕМАМ (знание; в отзыве: значимые темы — подробно, мелкие — в пару фраз, "
@@ -479,9 +497,14 @@ def brief(script, chunks, concept_names=None, max_minor=None, intents=None, advi
             lines.append(f"[мелко] ТЕМА ({c.get('cluster','')}): {c['name']}{_head_extra(c)} "
                          f"— коротко (≈{c['budget']} предл.)")
         for e in c["praise"]:
-            lines.append(_line("+", e, concept_names))
+            big = id(e) in marks
+            lines.append(_line("+", e, concept_names)
+                         + (f"  → метка [{marks[id(e)]}]" if big else
+                            "  (вскользь)" if advice and win(e) == "small" else ""))
+            if big:
+                lines += _advice_lines(e, advice, _WIN_LINES)
         for e in c["critique"]:
-            mark = f"  → метка [С{marks[id(e)]}]" if id(e) in marks else ""
+            mark = f"  → метка [{marks[id(e)]}]" if id(e) in marks else ""
             lines.append(_line("-", e, concept_names) + mark)
             lines += _advice_lines(e, advice)
         for it in c["notes"][:NOTES_MAX]:

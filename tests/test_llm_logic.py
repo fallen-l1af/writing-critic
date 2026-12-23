@@ -230,20 +230,25 @@ class TestAdvice(unittest.TestCase):
 
         self.assertEqual(size(bad[:2], praise=bad[2:4], notes=note), 10)   # 1 + 3·2 + 2 + 1
         self.assertEqual(size(bad[:1], minor=[dict(bad[1], level="minor")]), 6)
-        self.assertEqual(size(bad[:3], praise=bad[3:] * 2), 12)            # потолок ужимает похвалу
-        self.assertEqual(size(bad), 16)                                    # но не важные замечания
+        self.assertEqual(size(bad), 16)                                    # важное потолок не ужимает
+        big = [dict(e, win="big") for e in bad]
+        small = [dict(e, win="small", level="minor") for e in bad]
+        self.assertEqual(size(praise=big[:3]), 7)                          # 1 + 2·3
+        self.assertEqual(size(bad[:1], praise=big[1:3]), 9)                # 1 + 3 + 2·2 + что беречь
+        self.assertEqual(size(bad[:1], praise=small[1:]), 5)               # все малые — одной фразой
+        self.assertEqual(size(bad[:3], praise=big[3:] + small[:2]), 15)    # большие удачи тоже не ужимает
 
     def test_unexplained_groups_quotes_and_blocks(self):
-        marks = [(n, {"name": "Т"}, self._entry("arc", "agency", "low")) for n in (1, 2, 3)]
+        marks = [(m, {"name": "Т"}, self._entry("arc", "agency", "low")) for m in ("С1", "С2", "У1")]
         ok = ("[придирчива] [С1][С2] Герой ждёт. Дай ему шаг. [восторг] Ура! "
-              "[скептична] [C 3] Тут пусто. Пусть он окликнет кита.")
+              "[тронута] [Y 1] Чашка вернулась в финале. Вот от этого и щиплет в носу.")
         self.assertEqual(voice.unexplained(ok, marks), [])
         self.assertEqual(voice.strip_marks(ok).count("С1"), 0)
         self.assertEqual(voice.split_emotions(voice.strip_marks(ok))[0],
                          ("придирчива", "Герой ждёт. Дай ему шаг."))
         poor = ("[придирчива] [С1] Герой ждёт: «Сел. Встал. Ушёл». [С2] Ставки плоские. "
                 "[восторг] А финал хорош. Правда! Очень.")
-        self.assertEqual(voice.unexplained(poor, marks), [1, 2, 3])
+        self.assertEqual(voice.unexplained(poor, marks), ["С1", "С2", "У1"])
 
     def test_compose_asks_once_to_explain_and_keeps_better(self):
         from critic import chunks
@@ -269,9 +274,10 @@ class TestAdvice(unittest.TestCase):
         p = P(good.replace("[придирчива] ", "[придирчива] " + "слово " * 30 + ". "), bad)
         self.assertIn("шагнёт", voice.compose(p, "m", sc, **kw))      # вариант хуже не берём
 
-    def test_judge_does_not_see_advice(self):
+    def test_judge_does_not_see_advice_and_praise(self):
         menu = judge.menu_text(self.labels, list(self.labels["facets"]))
         self.assertNotIn("превращается в мораль", menu)
+        self.assertNotIn("'big'", menu)
 
     def test_compose_gets_form_advice_and_story(self):
         from critic import chunks
@@ -290,6 +296,62 @@ class TestAdvice(unittest.TestCase):
         voice.compose(p, "m", sc, story="а" * (voice.STORY_MAX + 1), **kw)
         self.assertNotIn("РАССКАЗ (", p.prompt)
         self.assertIn("из цитат брифа", p.prompt)
+
+
+class TestWins(unittest.TestCase):
+    """Удачи делятся на большие, средние и малые по весам и порогам (D-217)."""
+
+    @classmethod
+    def setUpClass(cls):
+        from critic import chunks
+        from critic.knowledge import load_concepts
+        cls.labels, cls.rubric = load_labels(), load_rubric()
+        cls.advice = chunks.advice_map(cls.labels, load_concepts())
+
+    def _script(self, *rows, conf="high", evidence="он смотрел на море"):
+        items = [{"facet": f, "axis": a, "value": v, "evidence": evidence, "confidence": conf}
+                 for f, a, v in rows]
+        return verdict.build(items, self.labels, self.rubric, local={})
+
+    def test_size_by_value_confidence_and_evidence(self):
+        def size(*row, **kw):
+            sc = self._script(row, **kw)
+            return (sc["praise_significant"] + sc["praise_minor"])[0]["win"]
+        self.assertEqual(size("ending", "setup_payoff", "complete"), "big")
+        self.assertEqual(size("dialogue", "subtext", "rich"), "big")          # вес грани не мешает
+        self.assertEqual(size("dialogue", "subtext", "functional"), "small")
+        self.assertEqual(size("ending", "final_image", "yes"), "mid")
+        self.assertEqual(size("ending", "setup_payoff", "complete", conf="low"), "mid")
+        self.assertEqual(size("ending", "setup_payoff", "complete", evidence=""), "mid")
+
+    def test_themes_differ_and_nothing_is_picked(self):
+        from critic import chunks
+        sc = self._script(("ending", "setup_payoff", "complete"), ("hook", "opening_line", "strong"),
+                          ("ending", "emotional_landing", "lands"), ("arc", "agency", "low"),
+                          ("arc", "want_need_gap", "partial"))
+        cs = chunks.build(sc)
+        wins = {c["name"]: [chunks.win(e) for e in c["praise"]] for c in cs}
+        self.assertEqual(wins["Завязка и финал"], ["big"] * 3)
+        self.assertEqual(wins["Арка героя"], ["small"])
+        self.assertEqual([m for m, _, _ in chunks.voice_marks(cs)], ["С1", "У1", "У2", "У3"])
+        b = chunks.brief(sc, cs, advice=self.advice)
+        self.assertEqual(b.count("→ метка [У"), 3)
+        self.assertEqual(b.count("(вскользь)"), 3)                 # и две, посчитанные кодом
+        self.assertEqual(b.count("почему это действует:"), 3)
+        self.assertNotIn("удача", b)                               # голос повторял бы это вслух
+        self.assertNotIn("вскользь", chunks.brief(sc, cs))         # в диалог — без пометок
+
+    def test_every_big_value_can_be_explained(self):
+        for (f, a), ax in structures.axis_index(self.labels).items():
+            if (ax.get("praise") or {}).get("big"):
+                self.assertTrue(self.advice[(f, a)]["good"], (f, a))
+
+    def test_big_values_need_confidence(self):
+        for (f, a), ax in structures.axis_index(self.labels).items():
+            w = self.rubric["weights"]["facet"].get(f, 0.5)
+            for v in (ax.get("praise") or {}).get("big") or []:
+                self.assertEqual(verdict.win_size(ax, v, w, "high", "ц", self.rubric), "big", (f, a))
+                self.assertNotEqual(verdict.win_size(ax, v, w, "low", "ц", self.rubric), "big")
 
 
 class TestIntentsAndNotes(unittest.TestCase):

@@ -28,6 +28,7 @@ principles:
   - "Никаких процентов и чисел: позиции — квартили Q1..Q4; прочее — категории."
   - "evidence=required ⇒ вердикт по этой оси недействителен без цитаты (подстрока в тексте)."
   - "absence: [...] ⇒ значения «этого в рассказе нет»: цитата желательна, без неё ярлык остаётся с низкой уверенностью (D-213)."
+  - "praise: {big, small} ⇒ насколько удача велика при этом значении: big — сильная сторона, small — просто нет ошибки; прочие значения polarity.ok — средние (D-217). Вес и пороги — в rubric.txt."
   - "advice: {why, fix} ⇒ пояснение и рецепт для голоса, если essence/prescription первой концепции не отвечают на вопрос оси (D-215); судья этого не видит."
   - "Каждый ярлык несёт confidence: high/low (влияет на severity и на вердикт)."
   - "polarity.ok ⇒ вклад в похвалу; polarity.bad ⇒ вклад в критику; вне списков — нейтрально."
@@ -57,6 +58,7 @@ facets:
         evidence: required
         absence: [missing]
         polarity: {ok: [clear], bad: [weak, missing]}
+        praise: {big: [clear]}
         concepts: [STR-001, TEN-001]
         advice:
           why: "в кульминации решается главный вопрос истории; если она проходит вскользь, читатель не чувствует, ради чего всё было."
@@ -66,6 +68,7 @@ facets:
         values: [but-therefore, mixed, and-then, unclear]
         evidence: required
         polarity: {ok: [but-therefore], bad: [and-then]}
+        praise: {big: [but-therefore]}
         concepts: [TEN-006, STR-010]
       - id: promise_payoff
         question: "Соблюдён ли цикл обещание→прогресс→расплата?"
@@ -73,6 +76,7 @@ facets:
         evidence: required
         absence: [no-payoff, no-setup]
         polarity: {ok: [complete], bad: [no-payoff, no-setup]}
+        praise: {big: [complete]}
         concepts: [TEN-008, STR-011]
       - id: turn_reframe
         question: "Перелом/«тэн» меняет взгляд героя? yes=после перелома иначе видит/поступает (видно делом); weak=намёк; no=взгляд не меняется; n/a=перелома нет."
@@ -80,6 +84,7 @@ facets:
         evidence: required
         absence: [no]
         polarity: {ok: [yes], bad: [no]}
+        praise: {big: [yes]}
         concepts: [STR-008, STR-005, STR-002]
         advice:
           why: "перелому верят, когда после него герой иначе видит или поступает; без этого событие просто случилось."
@@ -146,6 +151,7 @@ facets:
           values: [rising, flat, dropping, unclear]
           evidence: required
           polarity: {ok: [rising], bad: [flat, dropping]}
+          praise: {big: [rising]}
           concepts: [TEN-013, STR-002]
       five-act:
         - id: act_five
@@ -186,6 +192,7 @@ facets:
           evidence: required
           absence: [no]
           polarity: {ok: [yes], bad: [no]}
+          praise: {big: [yes]}
           concepts: [STR-008]
           advice:
             fix: "сделать третий такт неожиданным: показать знакомое с такой стороны, чтобы начало читалось иначе."
@@ -228,6 +235,7 @@ facets:
         values: [none, weak, ok, strong, unclear]
         evidence: helpful
         polarity: {ok: [ok, strong], bad: [none]}
+        praise: {big: [strong]}
         concepts: [TEN-001]
       - id: peak_position
         question: "В какой четверти пик напряжения?"
@@ -241,6 +249,7 @@ facets:
         values: [yes, no, n/a, unclear]
         evidence: none
         polarity: {ok: [yes], bad: [no]}
+        praise: {small: [yes]}
         concepts: [TEN-001]
         advice:
           why: "если самое напряжённое место стоит слишком рано, дальше читать незачем; если слишком поздно — некогда его прожить."
@@ -260,12 +269,14 @@ facets:
         values: [rising, flat, dropping, unclear]
         evidence: required
         polarity: {ok: [rising], bad: [flat, dropping]}
+        praise: {big: [rising]}
         concepts: [TEN-013]
       - id: scene_goal_outcome
         question: "Кончаются ли сцены осложнением (цель→конфликт→бедствие)?"
         values: [mostly-complications, mixed, mostly-flat, unclear]
         evidence: required
         polarity: {ok: [mostly-complications], bad: [mostly-flat]}
+        praise: {big: [mostly-complications]}
         concepts: [TEN-004]
 
   arc:
@@ -284,6 +295,7 @@ facets:
         evidence: required
         absence: [none]
         polarity: {ok: [clear, partial], bad: [none]}
+        praise: {big: [clear], small: [partial]}
         concepts: [CHR-003]
       - id: lie_believed
         question: "Есть ли ложное убеждение героя и его перелом?"
@@ -291,6 +303,7 @@ facets:
         evidence: required
         absence: [none]
         polarity: {ok: [present], bad: [none]}
+        praise: {big: [present]}
         concepts: [CHR-002]
       - id: change_evidence
         question: "Изменение героя показано поступком или только названо?"
@@ -298,6 +311,7 @@ facets:
         evidence: required
         absence: [no-change]
         polarity: {ok: [shown], bad: [stated-only]}
+        praise: {big: [shown]}
         concepts: [CHR-001, PRS-001]
         advice:
           why: "перемене верят, когда видят её в поступке, а не когда о ней сообщают."
@@ -307,6 +321,7 @@ facets:
         values: [high, medium, low, unclear]
         evidence: required
         polarity: {ok: [high, medium], bad: [low]}
+        praise: {big: [high], small: [medium]}
         concepts: [CHR-009]
 
   character-appeal:
@@ -325,12 +340,14 @@ facets:
         evidence: required
         absence: [missing]
         polarity: {ok: [complete, partial], bad: [missing]}
+        praise: {big: [complete], small: [partial]}
         concepts: [CHR-004]
       - id: competence
         question: "Показано ли, что герой в чём-то умел?"
         values: [yes, some, no, unclear]
         evidence: helpful
         polarity: {ok: [yes, some], bad: [no]}
+        praise: {small: [some]}
         concepts: [CHR-010]
       - id: flaw
         question: "Есть ли изъян, из-за которого герой дорожится?"
@@ -344,6 +361,7 @@ facets:
         values: [round, mixed, flat, unclear]
         evidence: helpful
         polarity: {ok: [round, mixed], bad: [flat]}
+        praise: {big: [round], small: [mixed]}
         concepts: [CHR-006, CHR-007]
 
   theme:
@@ -355,6 +373,7 @@ facets:
         evidence: required
         absence: [absent]
         polarity: {ok: [shown], bad: [stated-only, absent]}
+        praise: {big: [shown]}
         concepts: [THM-002, THM-001]
       - id: controlling_idea
         question: "Считывается ли главная идея (о цене/выводе)?"
@@ -369,6 +388,7 @@ facets:
         evidence: required
         absence: [none]
         polarity: {ok: [two, three-plus], bad: [none]}
+        praise: {big: [three-plus]}
         concepts: [THM-003]
       - id: on_the_nose
         question: "Не слишком ли тема лобовая?"
@@ -376,6 +396,7 @@ facets:
         evidence: required
         absence: [no]
         polarity: {ok: [no], bad: [heavy]}
+        praise: {small: [no]}
         concepts: [THM-005]
         advice:
           why: "мысль, сказанная вслух, превращается в мораль: читателю нечего понять самому."
@@ -389,6 +410,7 @@ facets:
         values: [strong, neutral, weak, unclear]
         evidence: required
         polarity: {ok: [strong], bad: [weak]}
+        praise: {big: [strong]}
         concepts: [HOK-001]
       - id: genre_promise
         question: "Понятно ли и держится ли жанровое обещание?"
@@ -401,6 +423,7 @@ facets:
         values: [immediate, delayed-ok, confusing, unclear]
         evidence: required
         polarity: {ok: [immediate, delayed-ok], bad: [confusing]}
+        praise: {small: [immediate, delayed-ok]}
         concepts: [IMM-002]
 
   ending:
@@ -411,6 +434,7 @@ facets:
         values: [earned, twist-prepared, twist-unearned, deus-ex-machina, abrupt, open-intended, unclear]
         evidence: required
         polarity: {ok: [earned, twist-prepared, open-intended], bad: [twist-unearned, deus-ex-machina, abrupt]}
+        praise: {big: [earned, twist-prepared]}
         concepts: [END-001, END-002]
         advice:
           fix:
@@ -422,18 +446,21 @@ facets:
         values: [complete, dangling-setup, unearned-payoff, n/a]
         evidence: required
         polarity: {ok: [complete], bad: [dangling-setup, unearned-payoff]}
+        praise: {big: [complete]}
         concepts: [TEN-011]
       - id: final_image
         question: "Рифмуется ли финальный образ с открывающим?"
         values: [yes, partial, no]
         evidence: helpful
         polarity: {ok: [yes, partial], bad: [no]}
+        praise: {small: [partial]}
         concepts: [END-003]
       - id: emotional_landing
         question: "Оставляет ли финал чувство (не «пшик»)?"
         values: [lands, flat, unearned, unclear]
         evidence: required
         polarity: {ok: [lands], bad: [flat, unearned]}
+        praise: {big: [lands]}
         concepts: [THM-001, END-001]
         advice:
           why: "финал должен оставить чувство, к которому вела вся история; если его не подготовили, выходит пусто."
@@ -453,6 +480,7 @@ facets:
         values: [rich, functional, on-the-nose, n/a]
         evidence: required
         polarity: {ok: [rich, functional], bad: [on-the-nose]}
+        praise: {big: [rich], small: [functional]}
         concepts: [DIA-001]
       - id: dialogue_function
         question: "Работает ли диалог или это «говорящие головы»/пересказ?"
@@ -470,6 +498,7 @@ facets:
         values: [yes, partial, no, n/a]
         evidence: helpful
         polarity: {ok: [yes, partial], bad: [no]}
+        praise: {big: [yes], small: [partial]}
         concepts: [DIA-002]
         advice:
           why: "по реплике должно быть слышно, кто говорит: у каждого свои слова, ритм и цель."
@@ -505,6 +534,7 @@ facets:
             evidence: required
             absence: [no]
             polarity: {ok: [yes, partial], bad: [no]}
+            praise: {small: [partial]}
             concepts: [HOK-002, GEN-002]
             advice:
               why: "читатель детектива ждёт загадку и возможность разгадать её вместе с героем."
@@ -514,6 +544,7 @@ facets:
             values: [fair, loose, cheating, n/a, unclear]
             evidence: required
             polarity: {ok: [fair], bad: [cheating]}
+            praise: {big: [fair]}
             concepts: [GEN-002]
       horror:
         genres: [horror, gothic, weird]
@@ -524,6 +555,7 @@ facets:
             evidence: required
             absence: [no]
             polarity: {ok: [yes, partial], bad: [no]}
+            praise: {small: [partial]}
             concepts: [HOK-002, GEN-003]
             advice:
               why: "страх растёт из ожидания: читатель чувствует угрозу раньше, чем видит её."
@@ -533,6 +565,7 @@ facets:
             values: [dread-led, shock-led, mixed, n/a]
             evidence: helpful
             polarity: {ok: [dread-led, mixed], bad: [shock-led]}
+            praise: {big: [dread-led], small: [mixed]}
             concepts: [GEN-003]
       speculative:
         genres: [fantasy, urban-fantasy, sf, hard-sf, space-opera, time-travel, dystopia, post-apocalyptic, cyberpunk, alternate-history]
@@ -543,6 +576,7 @@ facets:
             evidence: required
             absence: [no]
             polarity: {ok: [yes, partial], bad: [no]}
+            praise: {small: [partial]}
             concepts: [HOK-002, GEN-004]
             advice:
               why: "необычному верят, когда оно подчиняется своим правилам и что-то меняет в жизни героя."
@@ -552,6 +586,7 @@ facets:
             values: [held, soft, broken, n/a, unclear]
             evidence: required
             polarity: {ok: [held, soft], bad: [broken]}
+            praise: {small: [soft]}
             concepts: [GEN-004]
       romance:
         genres: [romance, romcom]
@@ -562,6 +597,7 @@ facets:
             evidence: required
             absence: [no]
             polarity: {ok: [yes, partial], bad: [no]}
+            praise: {small: [partial]}
             concepts: [HOK-002, GEN-001]
             advice:
               why: "читатель любовной истории следит за тем, что тянет двоих друг к другу и что им мешает."
@@ -575,6 +611,7 @@ facets:
             evidence: required
             absence: [no]
             polarity: {ok: [yes, partial], bad: [no]}
+            praise: {small: [partial]}
             concepts: [HOK-002]
             advice:
               why: "комедия держится на нелепости, которая растёт и имеет последствия."
@@ -588,6 +625,7 @@ facets:
             evidence: required
             absence: [no]
             polarity: {ok: [yes, partial], bad: [no]}
+            praise: {small: [partial]}
             concepts: [HOK-002, STR-011]
             advice:
               why: "от такой прозы ждут не интриги, а мысли, образа и внутреннего сдвига."
@@ -601,12 +639,14 @@ facets:
         values: [clear, delayed-ok, confusing, unclear]
         evidence: required
         polarity: {ok: [clear, delayed-ok], bad: [confusing]}
+        praise: {small: [clear, delayed-ok]}
         concepts: [IMM-002]
       - id: world_specificity
         question: "Есть ли точные детали мира?"
         values: [rich, thin, generic, unclear]
         evidence: helpful
         polarity: {ok: [rich], bad: [generic]}
+        praise: {big: [rich]}
         concepts: [IMM-001, IMM-003]
       - id: sensory_channels
         question: "Задействованы ли не-визуальные каналы?"
@@ -619,6 +659,7 @@ facets:
         values: [consistent, minor-slips, broken, n/a, unclear]
         evidence: required
         polarity: {ok: [consistent], bad: [broken]}
+        praise: {small: [consistent]}
         concepts: [IMM-004]
 
   prose:
@@ -629,18 +670,21 @@ facets:
         values: [show-led, mixed, tell-led, unclear]
         evidence: required
         polarity: {ok: [show-led, mixed], bad: [tell-led]}
+        praise: {small: [mixed]}
         concepts: [PRS-001]
       - id: psychic_distance
         question: "Стабильна ли дистанция до героя?"
         values: [stable, jumps, n/a, unclear]
         evidence: required
         polarity: {ok: [stable], bad: [jumps]}
+        praise: {small: [stable]}
         concepts: [PRS-002]
       - id: density
         question: "Плотность обработки (украшения) под контролем?"
         values: [controlled, ornate, flat, unclear]
         evidence: helpful
         polarity: {ok: [controlled], bad: [ornate, flat]}
+        praise: {small: [controlled]}
         concepts: [PRS-012]
         advice:
           why:
@@ -654,6 +698,7 @@ facets:
         values: [distinct, faint, generic, unclear]
         evidence: helpful
         polarity: {ok: [distinct], bad: [generic]}
+        praise: {big: [distinct]}
         concepts: [PRS-007]
         advice:
           why: "голос — это узнаваемая манера: выбор слов, ритм и взгляд, по которым автора отличишь от другого."
@@ -677,12 +722,14 @@ facets:
         evidence: helpful
         multi: true
         polarity: {ok: [situational, verbal, character-based], bad: []}
+        praise: {small: [situational, verbal, character-based]}
         concepts: [HUM-006, SAT-001]
       - id: laugh_lands
         question: "Смешно ли (смех получается)?"
         values: [lands, hit-or-miss, falls-flat, n/a, unclear]
         evidence: required
         polarity: {ok: [lands], bad: [falls-flat]}
+        praise: {big: [lands]}
         concepts: [HUM-002]
       - id: comedy_mechanics
         question: "Есть ли выстроенная механика шутки (setup/правило трёх/колбэк)?"
@@ -690,6 +737,7 @@ facets:
         evidence: required
         absence: [absent]
         polarity: {ok: [built, basic], bad: [absent]}
+        praise: {big: [built], small: [basic]}
         concepts: [HUM-001, HUM-002, HUM-003]
 
   narration:
@@ -735,6 +783,7 @@ facets:
         values: [slow, steady, brisk, breakneck, uneven, unclear]
         evidence: helpful
         polarity: {ok: [steady, brisk], bad: [uneven]}
+        praise: {small: [steady, brisk]}
         concepts: [PAC-001]
       - id: drag
         question: "Есть ли провисание?"
@@ -742,18 +791,21 @@ facets:
         evidence: required
         absence: [none]
         polarity: {ok: [none, minor], bad: [sagging-middle, pervasive]}
+        praise: {small: [none, minor]}
         concepts: [PAC-002]
       - id: pace_matches_form
         question: "Соответствует ли темп форме?"
         values: [yes, no, n/a, unclear]
         evidence: none
         polarity: {ok: [yes], bad: [no]}
+        praise: {small: [yes]}
         concepts: [PAC-001]
       - id: event_density
         question: "Плотность нового (событий/информации)?"
         values: [sparse, balanced, dense, unclear]
         evidence: helpful
         polarity: {ok: [balanced], bad: [sparse]}
+        praise: {small: [balanced]}
         concepts: [PAC-001]
         advice:
           fix: "добавить событие или открытие там, где сцена стоит на месте."
@@ -766,18 +818,21 @@ facets:
         values: [woven, mixed, lectured, unclear]
         evidence: required
         polarity: {ok: [woven], bad: [lectured]}
+        praise: {big: [woven]}
         concepts: [WLD-001, WLD-002]
       - id: world_consistency
         question: "Держатся ли правила мира?"
         values: [consistent, soft, broken, n/a, unclear]
         evidence: required
         polarity: {ok: [consistent, soft], bad: [broken]}
+        praise: {small: [soft]}
         concepts: [FAN-001, GEN-004, FAN-002]
       - id: specificity
         question: "Насколько мир конкретен?"
         values: [rich, thin, generic, unclear]
         evidence: helpful
         polarity: {ok: [rich], bad: [generic]}
+        praise: {big: [rich]}
         concepts: [WLD-001, IMG-001]
         advice:
           why: "точная примета убеждает, что место настоящее; общие слова подходят к любому месту."
@@ -787,6 +842,7 @@ facets:
         values: [light, heavy, unclear]
         evidence: required
         polarity: {ok: [light], bad: [heavy]}
+        praise: {small: [light]}
         concepts: [WLD-002]
 
   tone:
@@ -804,12 +860,14 @@ facets:
         values: [consistent, uneven, whiplash, unclear]
         evidence: required
         polarity: {ok: [consistent], bad: [whiplash]}
+        praise: {small: [consistent]}
         concepts: [TON-001, TON-002]
       - id: register_matches_genre
         question: "Подходит ли регистр жанру?"
         values: [yes, no, n/a, unclear]
         evidence: helpful
         polarity: {ok: [yes], bad: [no]}
+        praise: {small: [yes]}
         concepts: [TON-001, MEL-001]
         advice:
           why: "жанр настраивает читателя на свою интонацию; чужая сбивает с толку."
@@ -819,6 +877,7 @@ facets:
         values: [restrained, warm, overheated, n/a]
         evidence: required
         polarity: {ok: [restrained, warm], bad: [overheated]}
+        praise: {small: [warm]}
         concepts: [MEL-001, PRS-014]
 
   imagery:
@@ -829,6 +888,7 @@ facets:
         values: [systematic, scattered, none, unclear]
         evidence: helpful
         polarity: {ok: [systematic], bad: [none]}
+        praise: {big: [systematic]}
         concepts: [IMG-001]
       - id: motif
         question: "Работает ли мотив?"
@@ -844,6 +904,7 @@ facets:
         evidence: required
         absence: [none]
         polarity: {ok: [organic], bad: [on-the-nose, none]}
+        praise: {big: [organic]}
         concepts: [THM-007, IMG-001]
         advice:
           why: "символ работает, пока вещь остаётся вещью, но значит больше себя."
@@ -865,12 +926,14 @@ facets:
         values: [fits, too-simple, too-adult, uneven, n/a, unclear]
         evidence: required
         polarity: {ok: [fits], bad: [too-adult, uneven]}
+        praise: {small: [fits]}
         concepts: [AUD-001, CHI-001]
       - id: language_complexity
         question: "Подходит ли сложность языка читателю?"
         values: [appropriate, too-hard, too-simple, unclear]
         evidence: helpful
         polarity: {ok: [appropriate], bad: [too-hard, too-simple]}
+        praise: {small: [appropriate]}
         concepts: [CHI-001, PRS-004]
         advice:
           fix:

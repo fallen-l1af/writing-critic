@@ -17,6 +17,20 @@ def _polarity(labels, facet, axis, value):
     return None
 
 
+def win_size(ax, value, weight, confidence, evidence, rubric):
+    """Величина удачи: big / mid / small — по весам и порогам из rubric (D-217)."""
+    conf = (rubric.get("weights", {}) or {}).get("praise") or {}
+    strength = conf.get("strength") or {"big": 1.0, "mid": 0.65, "small": 0.3}
+    limits = conf.get("thresholds") or {"big": 0.7, "mid": 0.4}
+    vals = str(value).split(", ") if ax.get("multi") else [str(value)]
+    marks = ax.get("praise") or {}
+    kind = next((k for k in ("big", "small") if any(v in (marks.get(k) or []) for v in vals)), "mid")
+    score = float(strength[kind]) * (0.5 + float(weight) / 2) * (1.0 if confidence == "high" else 0.5)
+    if score >= float(limits["big"]) and (evidence or "").strip():
+        return "big"
+    return "mid" if score >= float(limits["mid"]) else "small"
+
+
 def build(consensus_items, labels, rubric, local=None, threshold=None,
           structures=None, fit=None):
     if threshold is None:                       # порог берём из rubric (D-55/D-56)
@@ -39,6 +53,10 @@ def build(consensus_items, labels, rubric, local=None, threshold=None,
                  "evidence": it["evidence"], "severity": sev, "structure": st,
                  "group": grp, "concepts": list(ax.get("concepts") or []),
                  "level": "significant" if sev >= threshold else "minor"}
+        if pol == "ok":
+            entry["win"] = win_size(ax, it["value"], w, it["confidence"], it["evidence"], rubric)
+            if entry["win"] == "big":              # большая удача достойна своей темы
+                entry["level"] = "significant"
         (praise if pol == "ok" else critique).append(entry)
 
     # локальные находки → мелкая критика
@@ -91,6 +109,9 @@ def build(consensus_items, labels, rubric, local=None, threshold=None,
         praise.append({"facet": "narration", "axis": "pov",
                        "value": "точка зрения выдержана последовательно",
                        "evidence": "", "severity": 0.1, "level": "minor"})
+
+    for e in praise:
+        e.setdefault("win", "small")               # посчитанное кодом — просто нет ошибки
 
     def _sort(items):
         return sorted(items, key=lambda e: -e["severity"])

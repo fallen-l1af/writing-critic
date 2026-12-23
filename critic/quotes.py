@@ -107,7 +107,7 @@ def attach(chunks, quotes, preferred=None, story="", seed=""):
     for c in themes:
         for minus, key in ((0, "critique"), (1, "praise")):
             for e in c[key]:
-                if e.get("level") != "significant":
+                if e.get("level") != "significant" or (minus and e.get("win") == "small"):
                     continue
                 for q in quotes:
                     if (e.get("facet"), e.get("axis")) in q["axes"] and q["text"] not in story:

@@ -156,6 +156,11 @@ weights:
     hero-journey: 0.8
     story-spine: 0.7
     mice: 0.6
+  # Величина удачи (D-217): strength × (0.5 + вес/2) × уверенность (high 1.0, low 0.5).
+  # Важность грани влияет вполсилы: сильный диалог — тоже большая удача. Без цитаты удача не больше средней.
+  praise:
+    strength: {big: 1.0, mid: 0.65, small: 0.3}   # какие значения big/small — поле praise в labels.txt
+    thresholds: {big: 0.7, mid: 0.4}
   # ВНУТРЕННЕЕ ранжирование (НЕ показывается пользователю, см. DECISIONS D-22).
   severity_formula: "severity = facet_score * weight * confidence  → только для ранжирования причин"
 
