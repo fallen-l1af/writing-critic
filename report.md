@@ -1,27 +1,27 @@
 # Варианты промпта судьи, температура 0
 
-Ответов: 80. Рассказов, где ответили все варианты: 12; сводка — только по ним.
+Ответов: 84. Рассказов, где ответили все варианты: 13; сводка — только по ним.
 
 | вариант | ответов | кругов | рассказов с кругом | не разобрано | секунд | раздумий, зн. | первый проход без цитат, зн. | ярлыков по делу | с цитатой | выдумано цитат | без нужной цитаты | важных находок | прогоны совпали |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| old | 24 | 0 | 0 | 0 | 207 | 10657 | 6417 | 50 | 19 | 1.2 | 21.4 | 20 | 100% |
-| v3 | 24 | 0 | 0 | 0 | 163 | 10622 | 6278 | 72 | 56 | 1.7 | 0.4 | 35 | 100% |
-| v4 | 24 | 0 | 0 | 0 | 160 | 12945 | 6197 | 70 | 58 | 2.6 | 0.8 | 35 | 100% |
+| old | 26 | 0 | 0 | 0 | 205 | 10580 | 6394 | 50 | 18 | 1.2 | 21.5 | 20 | 100% |
+| v3 | 26 | 0 | 0 | 0 | 162 | 10669 | 6248 | 71 | 55 | 1.6 | 0.5 | 34 | 100% |
+| v4 | 26 | 0 | 0 | 0 | 157 | 12681 | 6144 | 70 | 57 | 2.4 | 0.8 | 34 | 100% |
 
 ## Согласие вариантов на одних и тех же рассказах
 
 | пара | рассказов | ярлыки | важные находки |
 |---|---|---|---|
-| old и v3 | 12 | 85% | 45% |
-| old и v4 | 12 | 86% | 46% |
-| v3 и v4 | 12 | 89% | 76% |
+| old и v3 | 13 | 85% | 47% |
+| old и v4 | 13 | 86% | 48% |
+| v3 и v4 | 13 | 89% | 77% |
 
 ## Что сдвинулось относительно первого варианта
 
 Оси, где значение менялось чаще всего.
 
-- v3: architecture.fit_freytag: strong → partial (3); dialogue.distinct_voices: yes → partial (3); architecture.fit_story-circle: partial → weak (3); dialogue.presence: minimal → moderate (3); architecture.turn_reframe: yes → no (2); architecture.fit_three-act: strong → partial (2); architecture.fit_kishotenketsu: none → weak (2); dialogue.presence: dominant → moderate (2); imagery.motif: absent → effective (2); hook.opening_line: neutral → strong (2); character-appeal.competence: some → yes (2); hook.opening_line: strong → neutral (2)
-- v4: dialogue.presence: dominant → moderate (3); dialogue.presence: minimal → moderate (3); architecture.turn_reframe: yes → no (2); imagery.motif: absent → effective (2); narration.person: third-omniscient → third-limited (2); hook.opening_line: strong → neutral (2); architecture.fit_story-circle: partial → weak (2); architecture.fit_freytag: partial → weak (2); immersion.world_specificity: rich → generic (2); prose.authorial_voice: distinct → generic (2); architecture.fit_story-circle: weak → none (1); character-appeal.competence: no → some (1)
+- v3: dialogue.presence: minimal → moderate (4); architecture.fit_freytag: strong → partial (3); dialogue.distinct_voices: yes → partial (3); architecture.fit_story-circle: partial → weak (3); architecture.fit_kishotenketsu: none → partial (3); architecture.turn_reframe: yes → no (2); architecture.fit_three-act: strong → partial (2); architecture.fit_kishotenketsu: none → weak (2); dialogue.presence: dominant → moderate (2); imagery.motif: absent → effective (2); hook.opening_line: neutral → strong (2); character-appeal.competence: some → yes (2)
+- v4: dialogue.presence: minimal → moderate (4); dialogue.presence: dominant → moderate (3); architecture.turn_reframe: yes → no (2); imagery.motif: absent → effective (2); narration.person: third-omniscient → third-limited (2); hook.opening_line: strong → neutral (2); architecture.fit_story-circle: partial → weak (2); architecture.fit_freytag: partial → weak (2); immersion.world_specificity: rich → generic (2); prose.authorial_voice: distinct → generic (2); architecture.fit_story-circle: weak → none (1); character-appeal.competence: no → some (1)
 
 ## Ответ по готовым раздумьям
 
@@ -40,7 +40,7 @@
 | chekhov-smert-chinovnika | 168 / 6 / 50 / 18 | 163 / 10 / 77 / 57 | 137 / 10 / 77 / 71 |
 | chekhov-zhivaya-hronologiya | 225 / 12 / 52 / 15 | 160 / 10 / 76 / 51 | 148 / 11 / 77 / 71 |
 | chekhov-znakomyy-muzhchina | 223 / 12 / 51 / 20 | 203 / 15 / 73 / 55 | 163 / 14 / 72 / 54 |
-| doyle-odinokaya-velosipedistka-nachalo | 183 / 10 / 43 / 13 | 159 / 11 / 60 / 41 |  |
+| doyle-odinokaya-velosipedistka-nachalo | 183 / 10 / 43 / 13 | 159 / 11 / 60 / 41 | 122 / 10 / 61 / 43 |
 | doyle-poslednee-delo-holmsa-nachalo | 176 / 8 / 54 / 29 | 160 / 11 / 67 / 47 | 264 / 24 / 60 / 53 |
 | doyle-v-pustom-dome-nachalo | 253 / 17 / 42 / 12 | 133 / 9 / 58 / 44 | 109 / 8 / 55 / 38 |
 | gogol-viy-nachalo | 197 / 9 / 51 / 14 | 158 / 10 / 69 / 56 | 107 / 8 / 58 / 31 |
