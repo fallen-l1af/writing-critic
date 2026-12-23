@@ -51,7 +51,7 @@
   `examples_local.txt` (купленные, в `.gitignore`); few-shot берёт **оба** реестра
   (локальный приоритетнее), потолок — `[params].few_shot_limit` (по умолчанию `"auto"`).
 - `concepts/quotes.txt`: **47 цитат** для голоса (По, Дойль, Уэллс, Верн, Твен) + удачные размеченные
-  примеры из `examples.txt`; не-PD — `quotes_local.txt` (в `.gitignore`).
+  примеры из `examples.txt`; не-PD — раздел `quotes:` в `examples_local.txt` (в `.gitignore`).
 - отчёты покрытия и литературы, линтер синхронизации.
 
 **Осталось**

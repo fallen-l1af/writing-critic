@@ -16,7 +16,6 @@ concepts/fixtures/sources/local/
 
 # Локальные иллюстрации из купленных работ (короткие цитаты, non-PD) — не коммитим.
 concepts/examples_local.txt
-concepts/quotes_local.txt
 
 # Настройка окна: выбранный лист эмоций (локальная).
 ui/current_sheet.txt

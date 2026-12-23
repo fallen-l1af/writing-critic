@@ -38,7 +38,7 @@ def ok_values(labels):
 
 
 def pool(labels=None):
-    """Все цитаты: quotes.txt (+ local) и удачные размеченные примеры судьи."""
+    """Все цитаты: quotes.txt, раздел quotes: в examples_local.txt и удачные примеры судьи."""
     ok = ok_values(labels or load_labels())
     lit = load_literature() or {}
     names = {a.get("folder"): a.get("name") for a in lit.get("authors") or []}
@@ -54,7 +54,7 @@ def pool(labels=None):
         if not axes or not author or text in seen or not LEN_MIN <= len(text) <= LEN_MAX:
             return
         seen.add(text)
-        out.append({"text": text, "author": author, "title": w.get("title") or "",
+        out.append({"text": text, "author": author, "title": e.get("title") or w.get("title") or "",
                     "folder": author_folder(fx), "axes": axes, "why": e.get("why") or "",
                     "rank": rank})
 

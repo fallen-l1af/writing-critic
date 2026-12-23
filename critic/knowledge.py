@@ -42,9 +42,9 @@ def load_examples(path=None):
 
 
 def load_quotes(path=None):
-    """Цитаты для голоса: quotes.txt + quotes_local.txt (не-PD, если файл есть)."""
+    """Цитаты для голоса: quotes.txt + раздел quotes: в examples_local.txt (не-PD, если есть)."""
     out = []
-    for p in ([path] if path else [C / "quotes.txt", C / "quotes_local.txt"]):
+    for p in ([path] if path else [C / "quotes.txt", C / "examples_local.txt"]):
         if Path(p).exists():
             with open(p, encoding="utf-8") as f:
                 out += (yaml.safe_load(f) or {}).get("quotes") or []

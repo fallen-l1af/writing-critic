@@ -181,7 +181,7 @@ def main():
                         errors.append(f"examples_local:{eid}: label value «{lab.get('value')}» "
                                       f"не в меню {lab['facet']}.{lab.get('axis')}")
 
-    # --- quotes.txt / quotes_local.txt (литературные цитаты для голоса, D-208)
+    # --- quotes: в quotes.txt и examples_local.txt (литературные цитаты для голоса, D-208/D-211)
     sys.path.insert(0, ROOT)
     from critic.knowledge import load_labels
     from critic.quotes import LEN_MAX, LEN_MIN, ok_values
@@ -190,7 +190,7 @@ def main():
                 yaml.safe_load(open(os.path.join(C, "fixtures", "manifest.txt"),
                                     encoding="utf-8")).get("fixtures", [])}
     qids = set()
-    for fn in ("quotes.txt", "quotes_local.txt"):
+    for fn in ("quotes.txt", "examples_local.txt"):
         fq = os.path.join(C, fn)
         if not os.path.exists(fq):
             continue
@@ -210,7 +210,7 @@ def main():
             fx = e.get("fixture") or ""
             fpath = os.path.join(C, "fixtures", fx)
             if not os.path.isfile(fpath):
-                (warnings if fn == "quotes_local.txt" else errors).append(
+                (warnings if fn == "examples_local.txt" else errors).append(
                     f"{qid}: fixture не найден: {fx}")
             elif q not in _re.sub(r"\s+", " ", open(fpath, encoding="utf-8").read()):
                 errors.append(f"{qid}: цитата не найдена дословно в {fx}")

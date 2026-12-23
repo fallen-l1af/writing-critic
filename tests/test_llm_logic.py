@@ -258,6 +258,28 @@ class TestQuotes(unittest.TestCase):
         for folder in (self.POE, self.WELLS, "sources/pd/doyle", "sources/pd/verne"):
             self.assertTrue(any(q["folder"] == folder for q in pool), folder)
 
+    def test_local_quotes_live_in_examples_local(self):
+        import tempfile
+        from critic import knowledge, quotes
+        body = ("examples: []\nquotes:\n  - {id: QL-001, fixture: sources/local/asimov/split/x.txt, "
+                "title: Последний вопрос, quote: Цитата из личной копии, "
+                "shows: [theme.controlling_idea], why: w}\n")
+        orig = knowledge.C
+        with tempfile.TemporaryDirectory() as d:
+            for f in orig.iterdir():
+                if f.name != "examples_local.txt":
+                    (Path(d) / f.name).symlink_to(f)
+            (Path(d) / "examples_local.txt").write_text(body, encoding="utf-8")
+            knowledge.C = Path(d)
+            try:
+                got = [q for q in quotes.pool() if q["folder"] == "sources/local/asimov"]
+                judge_sees = knowledge.load_examples_local()["examples"]
+            finally:
+                knowledge.C = orig
+        self.assertEqual([(q["author"], q["title"]) for q in got],
+                         [("Айзек Азимов", "Последний вопрос")])
+        self.assertEqual(judge_sees, [])
+
     def test_attach_preferred_first_and_budget(self):
         from critic import chunks, quotes
         cs = self._chunks("theme.controlling_idea", "dialogue.subtext")
