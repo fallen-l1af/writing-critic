@@ -1,27 +1,27 @@
 # Варианты промпта судьи, температура 0
 
-Ответов: 43. Рассказов, где ответили все варианты: 6; сводка — только по ним.
+Ответов: 46. Рассказов, где ответили все варианты: 7; сводка — только по ним.
 
 | вариант | ответов | кругов | рассказов с кругом | не разобрано | секунд | раздумий, зн. | первый проход без цитат, зн. | ярлыков по делу | с цитатой | выдумано цитат | без нужной цитаты | важных находок | прогоны совпали |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| old | 12 | 0 | 0 | 0 | 213 | 11200 | 5998 | 51 | 20 | 1.8 | 19.3 | 21 | 100% |
-| v3 | 12 | 0 | 0 | 0 | 166 | 11136 | 6574 | 70 | 54 | 2.0 | 0.5 | 34 | 100% |
-| v4 | 12 | 0 | 0 | 0 | 142 | 11016 | 6064 | 70 | 60 | 2.7 | 0.2 | 35 | 100% |
+| old | 14 | 0 | 0 | 0 | 215 | 11507 | 6183 | 50 | 19 | 1.6 | 21.3 | 21 | 100% |
+| v3 | 14 | 0 | 0 | 0 | 166 | 11007 | 6562 | 71 | 55 | 2.1 | 0.4 | 35 | 100% |
+| v4 | 13 | 0 | 0 | 0 | 151 | 11996 | 6122 | 71 | 60 | 2.6 | 0.2 | 35 | 100% |
 
 ## Согласие вариантов на одних и тех же рассказах
 
 | пара | рассказов | ярлыки | важные находки |
 |---|---|---|---|
-| old и v3 | 6 | 85% | 49% |
-| old и v4 | 6 | 83% | 50% |
-| v3 и v4 | 6 | 93% | 85% |
+| old и v3 | 7 | 86% | 47% |
+| old и v4 | 7 | 84% | 48% |
+| v3 и v4 | 7 | 93% | 83% |
 
 ## Что сдвинулось относительно первого варианта
 
 Оси, где значение менялось чаще всего.
 
-- v3: character-appeal.competence: some → yes (2); hook.opening_line: strong → neutral (2); prose.authorial_voice: distinct → generic (2); dialogue.presence: minimal → moderate (2); arc.agency: low → medium (1); hook.opening_line: neutral → strong (1); humor.humor_type: character-based, dark, situational → absurd, satire, situational (1); imagery.motif: absent → effective (1); narration.person: third-omniscient → third-limited (1); tone.register: dark, ironic → comic, dark, ironic (1); architecture.inciting_incident: missing → early (1); architecture.climax: weak → clear (1)
-- v4: hook.opening_line: strong → neutral (2); prose.authorial_voice: distinct → generic (2); dialogue.presence: minimal → moderate (2); architecture.midpoint_turn: weak → no (1); humor.humor_type: character-based, dark, situational → absurd, satire, situational (1); imagery.motif: absent → effective (1); narration.person: third-omniscient → third-limited (1); tone.register: dark, ironic → comic, dark, ironic (1); arc.lie_believed: none → implied (1); architecture.inciting_incident: missing → early (1); architecture.climax: weak → clear (1); architecture.fit_three-act: none → weak (1)
+- v3: character-appeal.competence: some → yes (2); hook.opening_line: strong → neutral (2); prose.authorial_voice: distinct → generic (2); dialogue.presence: minimal → moderate (2); architecture.fit_three-act: strong → weak (1); architecture.fit_freytag: strong → partial (1); dialogue.presence: dominant → moderate (1); ending.final_image: no → partial (1); arc.agency: low → medium (1); hook.opening_line: neutral → strong (1); humor.humor_type: character-based, dark, situational → absurd, satire, situational (1); imagery.motif: absent → effective (1)
+- v4: dialogue.presence: dominant → moderate (2); hook.opening_line: strong → neutral (2); prose.authorial_voice: distinct → generic (2); dialogue.presence: minimal → moderate (2); arc.want_need_gap: none → clear (1); architecture.turn_reframe: no → yes (1); tension-rhythm.scene_sequel: action-heavy → balanced (1); architecture.midpoint_turn: weak → no (1); humor.humor_type: character-based, dark, situational → absurd, satire, situational (1); imagery.motif: absent → effective (1); narration.person: third-omniscient → third-limited (1); tone.register: dark, ironic → comic, dark, ironic (1)
 
 ## Ответ по готовым раздумьям
 
@@ -35,7 +35,7 @@
 
 | рассказ | old | v3 | v4 |
 |---|---|---|---|
-| chekhov-hirurgiya | 230 / 13 / 45 / 12 | 168 / 10 / 73 / 61 |  |
+| chekhov-hirurgiya | 230 / 13 / 45 / 12 | 168 / 10 / 73 / 61 | 263 / 24 / 75 / 56 |
 | chekhov-smert-chinovnika | 168 / 6 / 50 / 18 | 163 / 10 / 77 / 57 | 137 / 10 / 77 / 71 |
 | chekhov-zhivaya-hronologiya | 225 / 12 / 52 / 15 | 160 / 10 / 76 / 51 | 148 / 11 / 77 / 71 |
 | chekhov-znakomyy-muzhchina | 223 / 12 / 51 / 20 | 203 / 15 / 73 / 55 | 163 / 14 / 72 / 54 |
