@@ -52,16 +52,6 @@ MUTED = "#9fb0c8"
 ACCENT = "#3a7b8f"
 LINK = "#7fcfe3"            # ссылка на методичку: светлее ACCENT, чтобы читалась на фоне сообщения
 
-FACET_RU = {
-    "architecture": "Структура", "worldbuilding": "Мир", "character-appeal": "Персонажи",
-    "arc": "Арка героя", "theme": "Тема", "dialogue": "Диалог", "prose": "Стиль/проза",
-    "immersion": "Погружение", "pacing": "Темп", "tone": "Тон", "hook": "Завязка",
-    "ending": "Финал", "genre-contract": "Жанр", "narration": "Повествование",
-    "imagery": "Образы", "humor": "Юмор", "audience": "Аудитория",
-    "repetition": "Повторы", "continuity": "Консистентность", "economy": "Экономика",
-    "branching": "Развилки",
-}
-
 GUTTER_W = 156          # ширина поля картинок (стартовое значение; дальше — по размеру шрифта)
 FACE_LINES = 3          # высота картинки эмоции = 3 строки текста (D-179)
 FACE_SCALE = 0.9        # ...чуть меньше (≈10%), чтобы точно не выше трёх строк (D-183)
@@ -791,19 +781,6 @@ class App(tk.Tk):
         self._models_lbl.pack(anchor="w")
         self._update_models_label()
 
-        self.local_only = tk.BooleanVar(value=False)
-        tk.Checkbutton(box, text="Только локально", variable=self.local_only,
-                       bg=PANEL, fg=WHITE, selectcolor=PANEL, activebackground=PANEL).pack(anchor="w", pady=(6, 0))
-        tk.Label(box, text="(без LLM — только локальный анализ)", bg=PANEL, fg=MUTED,
-                 font=("Sans", 8)).pack(anchor="w")
-
-        self.thematic = tk.BooleanVar(value=False)
-        tk.Checkbutton(box, text="Разбор по темам", variable=self.thematic,
-                       bg=PANEL, fg=WHITE, selectcolor=PANEL,
-                       activebackground=PANEL).pack(anchor="w", pady=(6, 0))
-        tk.Label(box, text="(вдобавок к отзыву — список по темам)", bg=PANEL, fg=MUTED,
-                 font=("Sans", 8)).pack(anchor="w")
-
         # ---- приоритетные авторы: ВЫПАДАЮЩЕЕ меню с галочками → concepts/preferred_authors.txt
         tk.Label(box, text="Приоритетные авторы", bg=PANEL, fg=WHITE,
                  font=("Sans", 10, "bold")).pack(anchor="w", pady=(8, 0))
@@ -1528,9 +1505,6 @@ class App(tk.Tk):
                 hint.config(text=idle_hint)
                 return
             set_pets("")
-            if self.local_only.get():
-                hint.config(text="Включено «Только локально» — впишите обращения сами, через запятую.")
-                return
             st["pending"] = name
             hint.config(text=f"Придумываю обращения для имени «{name}»…")
             threading.Thread(target=self._worker_petnames, daemon=True,
@@ -2269,11 +2243,9 @@ class App(tk.Tk):
         cfg["params"] = dict(self.pc["params"])
         cfg["params"]["n_runs_min"] = int(self.rmin.get())
         cfg["params"]["n_runs_max"] = int(self.rmax.get())
-        ctx = {"cfg": cfg, "use_llm": not self.local_only.get(),
-               "temperature": self.temperature.get(), "tone": self._tone(),
+        ctx = {"cfg": cfg, "temperature": self.temperature.get(), "tone": self._tone(),
                "motifs": self._motifs}
-        if ctx["use_llm"]:
-            self.bubble.start(text, cfg)
+        self.bubble.start(text, cfg)
         threading.Thread(target=self._worker_analysis, args=(text, ctx), daemon=True).start()
 
     def _tone(self):
@@ -2524,7 +2496,7 @@ class App(tk.Tk):
 
     def _worker_analysis(self, text, ctx):
         try:
-            res = pipeline.review(text, cfg=ctx["cfg"], use_llm=ctx["use_llm"],
+            res = pipeline.review(text, cfg=ctx["cfg"],
                                   temperature=ctx["temperature"], tone=ctx["tone"],
                                   motifs=ctx["motifs"],
                                   progress=lambda m: self._post(self._set_loading_base, m))
@@ -2579,21 +2551,7 @@ class App(tk.Tk):
         self._analysis_brief = self._build_brief(res, meta)   # развёрнутый конспект разбора
         self._chat_log.append("Разбор рассказа: " + meta)
         self._chat_log = self._chat_log[-100:]
-        if "review" in res:
-            self._animate_critic(res["review"], res.get("script"), res.get("vote"))
-        else:
-            lines = []
-            for w, c in (a.get("repeats") or [])[:8]:
-                lines.append(f"повтор: {w}×{c}")
-            for w, c in (a.get("crutch") or [])[:6]:
-                lines.append(f"паразит: {w}×{c}")
-            self._sys("LLM ВЫКЛЮЧЕН — показан только локальный анализ. "
-                      "Снимите галочку «Только локально» слева, "
-                      "чтобы получить отзыв критика.")
-            self._put_face("скептична", inline=True)
-            self._critic("(локальный анализ)\n" + ("\n".join(lines) or "заметных дефектов не найдено"))
-            self._flush_face()
-            self.set_face(0.55, 0.4, 0.5)
+        self._animate_critic(res["review"], res.get("script"), res.get("vote"))
         self._finish()
 
     def _ref_tag(self, start, a, b, cid):
@@ -2677,9 +2635,6 @@ class App(tk.Tk):
                 if vote:
                     self._sys(f"прогонов судьи: {vote.get('runs', '?')}"
                               + ("  ⚠ достигнут максимум" if vote.get("maxed") else ""))
-                if self.thematic.get() and script:
-                    self._insert("Разбор по темам\n", "who")
-                    self._insert(self._thematic_text(script), "sys")
                 self._face_from_script(script, None)
                 self._finish()
                 return
@@ -2694,20 +2649,6 @@ class App(tk.Tk):
             self.after(150, step, i + 1)
 
         step(0)
-
-    def _thematic_text(self, script):
-        by = {}
-        groups = [("praise_significant", "＋"), ("praise_minor", "＋"),
-                  ("critique_significant", "−"), ("critique_minor", "−")]
-        for key, sign in groups:
-            for e in script.get(key, []):
-                by.setdefault(e["facet"], []).append((sign, e["value"], e.get("evidence", "")))
-        order = [f for f in FACET_RU if f in by] + [f for f in by if f not in FACET_RU]
-        out = []
-        for f in order:
-            parts = [f"{s} {v}" + (f" («{ev}»)" if ev else "") for s, v, ev in by[f]]
-            out.append(f"• {FACET_RU.get(f, f)}: " + "; ".join(parts))
-        return "\n".join(out) + "\n"
 
     def _face_from_script(self, script, res):
         if not script:
