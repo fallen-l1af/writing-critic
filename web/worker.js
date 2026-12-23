@@ -75,7 +75,7 @@ async function run(job, id, again) {
 const pause = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
 // tell: что сейчас с этим запросом — видно в строке ожидания.
-async function ask({ url, headers, body: question, timeout, retries, finish: words }, tell) {
+async function ask({ url, headers, body: question, timeout, retries, finish: words, must }, tell) {
   const waits = retries ? [10, 20, 30, 30, 60, 60, 60] : [];     // как BUSY_WAITS в critic/provider.py
   const same = url + JSON.stringify(question);
   let body = cured.get(same) || question, heat = body.temperature, circles = 0, finish = null;
@@ -92,7 +92,7 @@ async function ask({ url, headers, body: question, timeout, retries, finish: wor
     }
     if (body === finish && (res.data ? !complete(res.data) : /^HTTP 400/.test(res.error)))     // не умеет отвечать без раздумий
       Object.assign(res, { data: null, error: "модель ходит по кругу в раздумьях", again: true, circle: true });
-    if (res.circle && !finish && res.thoughts) {
+    if (res.circle && !finish && res.thoughts && must.every((axis) => res.thoughts.includes(axis))) {
       tell("модель пошла по кругу, прошу ответить по её раздумьям");
       body = finish = { ...question, reasoning_effort: "none", messages: [...question.messages,
         { role: "assistant", content: res.thoughts }, { role: "user", content: words }] };

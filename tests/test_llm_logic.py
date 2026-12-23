@@ -212,6 +212,17 @@ class TestProviders(unittest.TestCase):
         self.assertEqual(notes, {"role": "assistant", "content": "Разбор. " + self.LAP})
         self.assertEqual((words["content"], self.sent[1]["reasoning_effort"]), (prov.FINISH, "none"))
 
+    def test_circle_midway_is_not_answered_from_thoughts(self):
+        import critic.judge as judge
+        menu = judge.menu_text({"facets": {"hook": {"axes": [{"id": "opening_line", "evidence": "required", "values": ["strong"]}]}}},
+                               ["hook"])
+        body = {"model": "m", "temperature": 0.0, "messages": [{"role": "user", "content": menu}]}
+        _got, temps, _told = self._stream(self.CIRCLE, self.GOOD, body=body)
+        self.assertEqual(temps, [0.0, 0.1])
+        named = [{"choices": [{"delta": {"reasoning": "opening_line: strong. "}}]}] + self.CIRCLE
+        _got, temps, _told = self._stream(named, self.GOOD, body=body)
+        self.assertEqual(temps, [0.0, 0.0])
+
     def test_circle_is_asked_again_warmer(self):
         empty = [{"choices": [{"delta": {}, "finish_reason": "stop"}]}]
         got, temps, told = self._stream(self.CIRCLE, empty, self.GOOD)
