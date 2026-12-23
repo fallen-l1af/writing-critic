@@ -1853,8 +1853,8 @@ class App(tk.Tk):
                 size += f"+{x}+{max(0, min(y, w.winfo_screenheight() - 60 - ht))}"
             w.geometry(size)
 
-        def say(text, warn=False):
-            err.config(text=text, fg="#ffb86b" if warn else MUTED)
+        def say(text):
+            err.config(text=text)
             fit()
 
         def toggle(slot):
@@ -1874,7 +1874,7 @@ class App(tk.Tk):
                 else:
                     bodies[s].pack_forget()
             refresh()
-            say(text, warn=True) if text else fit()
+            say(text) if text else fit()
 
         # --- роли
         lab(box, "Кто на каком провайдере и модели", bold=True)
@@ -2020,8 +2020,7 @@ class App(tk.Tk):
             self._update_models_label()
             st["saved"] = True
             note = st.pop("note", "")
-            hint = hint or note
-            say(hint or "Сохранено.", warn=bool(hint))
+            say(hint or note)
 
         def changed(*_a):
             """Сохраняем сами, чуть подождав, пока допишут."""
@@ -2042,7 +2041,7 @@ class App(tk.Tk):
         tk.Button(row, text="Закрыть", command=close, bg="#2a2f40", fg=WHITE,
                   relief="flat", padx=10, pady=4).pack(side="right")
         w.protocol("WM_DELETE_WINDOW", close)
-        err = tk.Label(row, text="Изменения сохраняются сами.", bg=PANEL, fg=MUTED, anchor="w",
+        err = tk.Label(row, text="", bg=PANEL, fg="#ffb86b", anchor="w",
                        justify="left", wraplength=wrap - 60)
         err.pack(side="left", fill="x")
         for seq in WHEEL:
