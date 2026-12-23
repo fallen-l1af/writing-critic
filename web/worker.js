@@ -131,7 +131,7 @@ const QUIET = 300, QUIET_THINKER = 120, thinkers = new Set();
 // модель обычно всё решила, поэтому сначала просим её ответить по раздумьям до круга, не думая заново (D-237). Не вышло —
 // спрашиваем с начала, грея понемногу: чем ближе к нулю, тем меньше прогоны расходятся (D-234).
 // Удавшийся запрос помним: следующие прогоны на том же вопросе начинают с него.
-const CIRCLE_TAIL = 200, CIRCLE_TIMES = 4, CIRCLE_STEP = 0.1, CIRCLE_TRIES = 5, cured = new Map();
+const CIRCLE_TAIL = 200, CIRCLE_TIMES = 3, CIRCLE_STEP = 0.1, CIRCLE_TRIES = 5, cured = new Map();
 
 async function post(url, headers, body, timeout, tell) {
   const abort = new AbortController();
