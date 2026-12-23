@@ -1493,7 +1493,7 @@ class App(tk.Tk):
             else:
                 body2.pack_forget()
 
-        tk.Checkbutton(f2, text="Провайдер 2 (необязательный) — запасной аэродром",
+        tk.Checkbutton(f2, text="Провайдер 2 (необязательный)",
                        variable=on2, command=toggle2, bg=PANEL, fg=WHITE, selectcolor=PANEL,
                        activebackground=PANEL, activeforeground=WHITE).pack(anchor="w")
         lab(body2, "Название (label)"); ent(body2, v2l)
