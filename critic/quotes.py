@@ -12,8 +12,7 @@ from collections import Counter
 from .knowledge import (author_folder, load_examples, load_examples_local, load_labels,
                         load_literature, load_manifest, load_quotes, preferred_folders)
 
-QUOTES_MAX = 3           # цитат на отзыв (D-215)
-QUOTES_STEP = 3          # ещё одна цитата на каждые столько значимых тем сверх первой
+QUOTE_EVERY = 18         # одна цитата примерно на столько предложений отзыва (D-216)
 QUOTE_BONUS = 2          # предложений теме сверх бюджета: подводка + связь с рассказом
 LEN_MIN, LEN_MAX = 20, 220
 RESERVE_MAX = 8          # цитат, отложенных для облачка ожидания (D-212)
@@ -91,7 +90,10 @@ def reserve(quotes, seed="", preferred=None, limit=RESERVE_MAX):
 
 
 def attach(chunks, quotes, preferred=None, story="", seed=""):
-    """Прикрепить к значимым темам 1–3 цитаты (детерминированно) и поднять их бюджет.
+    """Прикрепить к значимым темам цитаты (детерминированно) и поднять их бюджет.
+
+    Доза — от длины отзыва, которую код планирует заранее (сумма бюджетов тем); не больше одной на
+    тему. Подходящей по оси нет — цитат меньше.
 
     Порядок: приоритетные авторы → замечание раньше похвалы (цитата поясняет совет, D-215) → ещё
     не звучавший автор → другой кластер тем (чтобы цитаты не стояли подряд) → сила находки →
@@ -100,7 +102,7 @@ def attach(chunks, quotes, preferred=None, story="", seed=""):
     preferred = set(preferred if preferred is not None else preferred_folders())
     story = _norm(story)
     themes = [c for c in chunks if c.get("significant")]
-    limit = min(QUOTES_MAX, 1 + (len(themes) - 1) // QUOTES_STEP) if themes else 0
+    limit = max(1, int(sum(c["budget"] for c in chunks) / QUOTE_EVERY + 0.5))
     cands = []
     for c in themes:
         for minus, key in ((0, "critique"), (1, "praise")):
@@ -124,8 +126,8 @@ def attach(chunks, quotes, preferred=None, story="", seed=""):
     out = []
     for n, c in enumerate(order, 1):
         _, e, q, _ = next(p for p in picked if p[0] is c)
-        c["quote"] = {"n": n, "critique": any(e is x for x in c["critique"]), "text": q["text"], "author": q["author"], "title": q["title"],
-                      "why": q["why"], "preferred": q["folder"] in preferred,
+        c["quote"] = {"n": n, "text": q["text"], "author": q["author"], "title": q["title"],
+                      "critique": any(e is x for x in c["critique"]), "why": q["why"], "preferred": q["folder"] in preferred,
                       "axis": f"{e['facet']}.{e['axis']}"}
         c["budget"] += QUOTE_BONUS
         out.append(c["quote"])

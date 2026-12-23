@@ -407,21 +407,29 @@ class TestQuotes(unittest.TestCase):
                 "character-appeal.flaw", "worldbuilding.specificity")
         pool = [self._q(f"цитата {i} про {a}", au, fo, a) for i, a in enumerate(axes)
                 for au, fo in (("По", self.POE), ("Уэллс", self.WELLS))]
-        runs = [quotes.attach(self._chunks(*axes), pool, preferred={self.POE, self.WELLS},
-                              seed="h") for _ in range(3)]
-        self.assertEqual(len(runs[0]), 2)                          # 4–6 тем — две, 7+ — три
+        with mock.patch.object(quotes, "QUOTE_EVERY", 10):
+            runs = [quotes.attach(self._chunks(*axes), pool, preferred={self.POE, self.WELLS},
+                                  seed="h") for _ in range(3)]
+        self.assertEqual(len(runs[0]), 2)
         self.assertEqual({q["author"] for q in runs[0]}, {"По", "Уэллс"})
         self.assertEqual([q["n"] for q in runs[0]], [1, 2])
         self.assertEqual(runs[0], runs[1])
         self.assertEqual(runs[1], runs[2])
 
-    def test_attach_dose_grows_with_themes_and_prefers_critique(self):
+    def test_attach_dose_follows_length_and_prefers_critique(self):
         from critic import chunks, quotes
         axes = ("arc.agency", "architecture.climax", "tension-rhythm.stakes", "character-appeal.flaw",
                 "theme.controlling_idea", "worldbuilding.specificity", "prose.density", "dialogue.subtext")
         pool = [self._q(f"цитата про {a}", "По", self.POE, a) for a in axes]
-        for n, want in ((1, 1), (3, 1), (4, 2), (6, 2), (7, 3), (8, 3)):
-            self.assertEqual(len(quotes.attach(self._chunks(*axes[:n]), pool, preferred={self.POE})), want)
+
+        def dose(total, bank=pool):
+            cs = self._chunks(*axes)
+            for c in cs:
+                c["budget"] = total / len(cs)
+            return len(quotes.attach(cs, bank, preferred={self.POE}))
+
+        self.assertEqual([dose(n) for n in (8, 26, 28, 70, 85)], [1, 1, 2, 4, 5])
+        self.assertEqual(dose(85, pool[:2]), 2)                    # подходящих мало — цитат меньше
         e = {"value": "x", "level": "significant"}
         cs = chunks.build({"praise_significant": [dict(e, facet="arc", axis="agency", severity=1.0)],
                            "critique_significant": [dict(e, facet="theme", axis="controlling_idea",
@@ -437,7 +445,8 @@ class TestQuotes(unittest.TestCase):
         pool = [self._q("цитата про героя", "По", self.POE, "arc.agency"),
                 self._q("цитата про пик", "Уэллс", self.WELLS, "architecture.climax"),
                 self._q("цитата про смысл", "Уэллс", self.WELLS, "theme.controlling_idea")]
-        got = quotes.attach(cs, pool, preferred={self.POE, self.WELLS})
+        with mock.patch.object(quotes, "QUOTE_EVERY", 8):
+            got = quotes.attach(cs, pool, preferred={self.POE, self.WELLS})
         self.assertEqual([q["axis"] for q in got], ["arc.agency", "theme.controlling_idea"])
 
     def test_attach_skips_minor_foreign_axis_and_own_story(self):
