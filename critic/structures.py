@@ -40,9 +40,23 @@ def fit_axes(labels):
     return list(fd.get("fit") or [])
 
 
-def criteria_axes(labels, structure):
-    fd = (labels.get("facets") or {}).get("architecture") or {}
-    return list((fd.get("criteria") or {}).get(structure) or [])
+def _crit_axes(v):
+    """Значение criteria: список осей ИЛИ {genres: [...], axes: [...]}."""
+    return list((v.get("axes") if isinstance(v, dict) else v) or [])
+
+
+def _crit_genres(v):
+    return list((v.get("genres") if isinstance(v, dict) else []) or [])
+
+
+def criteria_axes(labels, facet, group):
+    fd = (labels.get("facets") or {}).get(facet) or {}
+    return _crit_axes((fd.get("criteria") or {}).get(group))
+
+
+def groups(labels, facet):
+    fd = (labels.get("facets") or {}).get(facet) or {}
+    return list((fd.get("criteria") or {}).keys())
 
 
 def axis_index(labels):
@@ -53,19 +67,33 @@ def axis_index(labels):
             idx[(f, ax["id"])] = ax
         for ax in (fd.get("fit") or []):
             idx[(f, ax["id"])] = ax
-        for axes in (fd.get("criteria") or {}).values():
-            for ax in (axes or []):
+        for v in (fd.get("criteria") or {}).values():
+            for ax in _crit_axes(v):
                 idx[(f, ax["id"])] = ax
     return idx
 
 
-def structure_of_axis(labels, facet, axis):
-    """Каркас, к которому относится ось критериев (иначе None)."""
+def group_of_axis(labels, facet, axis):
+    """Группа критериев (каркас или жанровая группа), к которой относится ось (иначе None)."""
     fd = (labels.get("facets") or {}).get(facet) or {}
-    for st, axes in (fd.get("criteria") or {}).items():
-        if any(a.get("id") == axis for a in (axes or [])):
-            return st
+    for gname, v in (fd.get("criteria") or {}).items():
+        if any(a.get("id") == axis for a in _crit_axes(v)):
+            return gname
     return None
+
+
+structure_of_axis = group_of_axis        # обратная совместимость
+
+
+def active_genres(labels, genres):
+    """Активные жанровые группы по распознанному списку жанров (для per-genre критериев)."""
+    fd = (labels.get("facets") or {}).get("genre-contract") or {}
+    gs = {str(g) for g in (genres or [])}
+    out = []
+    for name, v in (fd.get("criteria") or {}).items():
+        if {str(x) for x in _crit_genres(v)} & gs:
+            out.append(name)
+    return out
 
 
 def fit_map(labels, sig):

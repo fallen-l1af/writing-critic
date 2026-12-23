@@ -4,6 +4,22 @@
 
 ---
 
+## 2026-12-23 (172) — Per-genre критерии + прогон устойчивости судьи
+
+**Сделано**
+- `genre-contract`: общие оси (`genre` multi, `promises_met`) + `criteria` по группам жанров
+  (crime/horror/speculative/romance/comedy/literary) со своими осями (`literary_conventions`,
+  `crime_fairplay`…). Активные группы — из распознанных жанров; находки неактивных отброшены. D-192.
+- `tools/stability_report.py --runs 3` на эталонах: нашли «дрожащие» оси; уточнили определения
+  fit-осей каркасов и `turn_reframe`/`ten_change`/`kisho_parts`/`act_stakes`/`midpoint_turn`/
+  `narrative_form`. Метрика отчёта учитывает прогоны без оси («(нет)»). D-193.
+- Итог: на «Хамелеоне» дрожание упало (9 осей 50% → большинство ≥67%); пограничные `fit_three-act`,
+  `midpoint_turn` остаются — текст объективно на грани.
+- Тесты 39/39; прогон «Киты летят»: `literary_conventions=yes`, `crime_conventions` не оценивалась.
+
+**Дальше**
+- Few-shot на каркасы и примеры по «дрожащим» осям; полный прогон `stability_report` по 56 эталонам.
+
 ## 2026-12-23 (171) — Мультизначные оси (жанр, форма, юмор, регистр)
 
 **Сделано**

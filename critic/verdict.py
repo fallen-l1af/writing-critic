@@ -28,13 +28,15 @@ def build(consensus_items, labels, rubric, local=None, threshold=None,
         pol = _polarity(labels, it["facet"], it["axis"], it["value"])
         if pol is None:
             continue
-        st = st_mod.structure_of_axis(labels, it["facet"], it["axis"])
+        grp = st_mod.group_of_axis(labels, it["facet"], it["axis"])
+        st = grp if it["facet"] == "architecture" else None
         w = float(weights.get(it["facet"], 0.5))
         if st:
             w *= float(wstruct.get(st, 1.0))
         sev = round(w * (1.0 if it["confidence"] == "high" else 0.5), 3)
         entry = {"facet": it["facet"], "axis": it["axis"], "value": it["value"],
                  "evidence": it["evidence"], "severity": sev, "structure": st,
+                 "group": grp,
                  "level": "significant" if sev >= threshold else "minor"}
         (praise if pol == "ok" else critique).append(entry)
 

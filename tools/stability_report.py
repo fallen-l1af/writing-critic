@@ -11,7 +11,7 @@
 import argparse
 import os
 import sys
-from collections import Counter, defaultdict
+from collections import Counter
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -61,24 +61,25 @@ def main():
         fs = judge.few_shot_text(examples_for(entries, ctx["concepts"], ctx["facets"],
                                               limit=fl, preferred=preferred_folders()))
         ap_structs = structures.applicable(ctx["labels"], ctx["concepts"], ctx["form"])
-        vals = defaultdict(list)
-        fits = []
+        genres = [g for g in (ctx["form"].get("genre") or []) if g and g != "unclear"]
+        groups = ap_structs + structures.active_genres(ctx["labels"], genres)
+        sigs, fits = [], []
         for _ in range(max(1, args.runs)):
             items = judge.judge_once(p, jm, ctx["labels"], ctx["facets"], ctx["norm"],
                                      temperature=0.0, norm_text=ctx["norm"], few_shot=fs,
-                                     structures=ap_structs)
+                                     active_groups=groups)
             sig = {(i["facet"], i["axis"]): i["value"] for i in items}
-            for k, v in sig.items():
-                vals[k].append(v)
+            sigs.append(sig)
             fits.append(tuple(sorted(structures.active(structures.fit_map(ctx["labels"], sig)))))
         print(f"\n=== {os.path.basename(path)}  (прогонов: {args.runs}) ===")
         wob = []
-        for k, vs in vals.items():
-            share = Counter(vs).most_common(1)[0][1] / len(vs)
+        for k in sorted(set().union(*sigs) if sigs else set()):
+            dist = Counter(s.get(k, "(нет)") for s in sigs)     # «(нет)» = ось не вернулась в прогоне
+            share = dist.most_common(1)[0][1] / len(sigs)
             if share < args.threshold:
-                wob.append((share, k, Counter(vs).most_common()))
+                wob.append((share, k, dist.most_common()))
         wob.sort()
-        for share, k, dist in wob[:20]:
+        for share, k, dist in wob[:25]:
             print(f"  {share:4.0%}  {k[0]}.{k[1]}  {dist}")
         if not wob:
             print("  все оси согласованы")

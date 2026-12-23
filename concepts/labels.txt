@@ -67,7 +67,7 @@ facets:
         polarity: {ok: [complete], bad: [no-payoff, no-setup]}
         concepts: [TEN-008, STR-011]
       - id: turn_reframe
-        question: "Перелом/«тэн» меняет мировоззрение героя или переосмысляет ситуацию?"
+        question: "Перелом/«тэн» меняет взгляд героя? yes=после перелома иначе видит/поступает (видно делом); weak=намёк; no=взгляд не меняется; n/a=перелома нет."
         values: [yes, weak, no, n/a, unclear]
         evidence: required
         polarity: {ok: [yes], bad: [no]}
@@ -76,57 +76,57 @@ facets:
     fit:
       - id: fit_three-act
         structure: three-act
-        question: "Насколько рассказ работает как трёхактная история?"
+        question: "Трёхактная история? strong=три акта и перелом; partial=начало/финал есть, середина провисает; weak=намёк; none=нет."
         values: [strong, partial, weak, none, unclear]
         evidence: helpful
       - id: fit_five-act
         structure: five-act
-        question: "Насколько это пятиактная история (с отдельным 4-м актом-спадом)?"
+        question: "Пятиактная история? strong=пять отчётливых актов; partial=угадываются; weak=намёк; none=нет."
         values: [strong, partial, weak, none, unclear]
         evidence: helpful
         applies: {scale: [novella, novel, feature, play]}
       - id: fit_freytag
         structure: freytag
-        question: "Насколько читается пирамида Фрейтага?"
+        question: "Пирамида Фрейтага? strong=ясная кульминация и спад; partial=частично; weak=намёк; none=нет."
         values: [strong, partial, weak, none, unclear]
         evidence: helpful
       - id: fit_kishotenketsu
         structure: kishotenketsu
-        question: "Насколько это ки-сё-тэн-кэцу?"
+        question: "Ки-сё-тэн-кэцу? strong=ки/сё/тэн/кэцу на месте и тэн переворачивает; partial=часть; weak=намёк; none=нет."
         values: [strong, partial, weak, none, unclear]
         evidence: helpful
         applies: {scale: [micro-fiction, flash, short]}
       - id: fit_story-circle
         structure: story-circle
-        question: "Насколько это сюжетный круг (8 шагов)?"
+        question: "Сюжетный круг? strong=8 шагов и есть изменение; partial=часть шагов; weak=намёк; none=нет."
         values: [strong, partial, weak, none, unclear]
         evidence: helpful
       - id: fit_hero-journey
         structure: hero-journey
-        question: "Насколько это путь героя?"
+        question: "Путь героя? strong=зов/порог/испытания/возвращение; partial=часть; weak=намёк; none=нет."
         values: [strong, partial, weak, none, unclear]
         evidence: helpful
       - id: fit_mice
         structure: mice
-        question: "Насколько это MICE-квота (среда/идея/герой/событие)?"
+        question: "MICE-квота? strong=ясный тип и его вопрос закрыт; partial=тип угадывается; weak=намёк; none=нет."
         values: [strong, partial, weak, none, unclear]
         evidence: helpful
       - id: fit_story-spine
         structure: story-spine
-        question: "Насколько это «хребет» на одной линии?"
+        question: "«Хребет»? strong=одна линия цель→конфликт→развязка; partial=линия рвётся; weak=намёк; none=нет."
         values: [strong, partial, weak, none, unclear]
         evidence: helpful
     # ОСИ КРИТЕРИЕВ ПО КАРКАСАМ — оцениваются только для отобранных каркасов (иначе n/a)
     criteria:
       three-act:
         - id: midpoint_turn
-          question: "Есть ли переворот в середине?"
+          question: "Переворот в середине? yes=явный; weak=намёк; no=нет; n/a=не применимо."
           values: [yes, weak, no, n/a, unclear]
           evidence: required
           polarity: {ok: [yes], bad: [no]}
           concepts: [STR-006, STR-002]
         - id: act_stakes
-          question: "Растут ли ставки от акта к акту?"
+          question: "Растут ли ставки? rising=каждый акт повышает цену; flat=ровно; dropping=падают."
           values: [rising, flat, dropping, unclear]
           evidence: required
           polarity: {ok: [rising], bad: [flat, dropping]}
@@ -147,13 +147,13 @@ facets:
           concepts: [STR-001]
       kishotenketsu:
         - id: kisho_parts
-          question: "Держатся ли четыре части ки/сё/тэн/кэцу?"
+          question: "Четыре части ки/сё/тэн/кэцу? complete=все; missing-ten=нет переворота; missing-ketsu=нет завершения/вывода; unclear=не разобрать."
           values: [complete, missing-ten, missing-ketsu, unclear]
           evidence: required
           polarity: {ok: [complete], bad: [missing-ten, missing-ketsu]}
           concepts: [STR-008]
         - id: ten_change
-          question: "«Тэн» переворачивает ожидание/мировоззрение (переоценка)?"
+          question: "«Тэн» переворачивает ожидание? yes=смена взгляда показана; weak=намёк; no=нет."
           values: [yes, weak, no, unclear]
           evidence: required
           polarity: {ok: [yes], bad: [no]}
@@ -404,6 +404,7 @@ facets:
 
   genre-contract:
     families: [genre-promise, romance-beats, detective-fairplay, horror-dread, sanderson-laws]
+    # ОБЩИЕ оси (всегда)
     axes:
       - id: genre
         question: "Какой жанр(ы) задаёт текст?"
@@ -413,37 +414,86 @@ facets:
         multi: true
         note: "Полный список жанров — concepts.txt tag_dictionary.genre; здесь зеркало для судьи."
         concepts: [HOK-002]
-      - id: conventions_met
-        question: "Выполнены ли ключевые конвенции распознанного жанра?"
-        values: [yes, partial, no, n/a, unclear]
-        evidence: required
-        polarity: {ok: [yes, partial], bad: [no]}
-        note: "Сверяется с жанровыми концепциями (GEN/ROM/HOR/MYS/THR/SFR/FAN/APO/SPO…)."
-        concepts: [HOK-002, STR-011]
       - id: promises_met
         question: "Выполнены ли жанровые обещания?"
         values: [yes, partial, no, n/a]
         evidence: required
         polarity: {ok: [yes], bad: [no]}
         concepts: [STR-011]
-      - id: fairplay
-        question: "Детектив: честна ли игра (улики даны до разгадки)?"
-        values: [fair, loose, cheating, n/a, unclear]
-        evidence: required
-        polarity: {ok: [fair], bad: [cheating]}
-        concepts: [GEN-002]
-      - id: dread_vs_shock
-        question: "Хоррор: нагнетание предчувствия или только внезапные пугалки?"
-        values: [dread-led, shock-led, mixed, n/a]
-        evidence: helpful
-        polarity: {ok: [dread-led, mixed], bad: [shock-led]}
-        concepts: [GEN-003]
-      - id: world_rules
-        question: "Фэнтези/НФ: держатся ли правила мира?"
-        values: [held, soft, broken, n/a, unclear]
-        evidence: required
-        polarity: {ok: [held, soft], bad: [broken]}
-        concepts: [GEN-004]
+    # КРИТЕРИИ ПО ГРУППАМ ЖАНРОВ — оцениваются только для распознанных групп (иначе n/a)
+    criteria:
+      crime:
+        genres: [mystery, crime, noir, thriller, cozy-mystery, hardboiled, procedural, spy, heist]
+        axes:
+          - id: crime_conventions
+            question: "Криминал/детектив: выполнены ли конвенции жанра?"
+            values: [yes, partial, no, n/a, unclear]
+            evidence: required
+            polarity: {ok: [yes, partial], bad: [no]}
+            concepts: [HOK-002, GEN-002]
+          - id: fairplay
+            question: "Детектив: честна ли игра (улики даны до разгадки)?"
+            values: [fair, loose, cheating, n/a, unclear]
+            evidence: required
+            polarity: {ok: [fair], bad: [cheating]}
+            concepts: [GEN-002]
+      horror:
+        genres: [horror, gothic, weird]
+        axes:
+          - id: horror_conventions
+            question: "Хоррор: выполнены ли конвенции жанра?"
+            values: [yes, partial, no, n/a, unclear]
+            evidence: required
+            polarity: {ok: [yes, partial], bad: [no]}
+            concepts: [HOK-002, GEN-003]
+          - id: dread_vs_shock
+            question: "Хоррор: нагнетание предчувствия или только внезапные пугалки?"
+            values: [dread-led, shock-led, mixed, n/a]
+            evidence: helpful
+            polarity: {ok: [dread-led, mixed], bad: [shock-led]}
+            concepts: [GEN-003]
+      speculative:
+        genres: [fantasy, urban-fantasy, sf, hard-sf, space-opera, time-travel, dystopia, post-apocalyptic, cyberpunk, alternate-history]
+        axes:
+          - id: spec_conventions
+            question: "Фэнтези/НФ: выполнены ли конвенции жанра?"
+            values: [yes, partial, no, n/a, unclear]
+            evidence: required
+            polarity: {ok: [yes, partial], bad: [no]}
+            concepts: [HOK-002, GEN-004]
+          - id: world_rules
+            question: "Фэнтези/НФ: держатся ли правила мира?"
+            values: [held, soft, broken, n/a, unclear]
+            evidence: required
+            polarity: {ok: [held, soft], bad: [broken]}
+            concepts: [GEN-004]
+      romance:
+        genres: [romance, romcom]
+        axes:
+          - id: romance_conventions
+            question: "Романтика: выполнены ли конвенции жанра?"
+            values: [yes, partial, no, n/a, unclear]
+            evidence: required
+            polarity: {ok: [yes, partial], bad: [no]}
+            concepts: [HOK-002, GEN-001]
+      comedy:
+        genres: [comedy, satire]
+        axes:
+          - id: comedy_conventions
+            question: "Комедия/сатира: выполнены ли конвенции жанра?"
+            values: [yes, partial, no, n/a, unclear]
+            evidence: required
+            polarity: {ok: [yes, partial], bad: [no]}
+            concepts: [HOK-002]
+      literary:
+        genres: [literary, magical-realism, slice-of-life, coming-of-age, drama, tragedy, melodrama, surreal, slipstream, myth, fable, folk-tale, parable, historical, war, survival, western]
+        axes:
+          - id: literary_conventions
+            question: "Литературная проза: держатся ли ожидания (тема, образность, тон)?"
+            values: [yes, partial, no, n/a, unclear]
+            evidence: required
+            polarity: {ok: [yes, partial], bad: [no]}
+            concepts: [HOK-002, STR-011]
 
   immersion:
     families: [verisimilitude, orientation, white-room, pov-consistency, sensory-detail]
@@ -558,7 +608,7 @@ facets:
         polarity: {ok: [], bad: [non-linear-confusing]}
         concepts: [NAR-003]
       - id: narrative_form
-        question: "Особая форма(ы) повествования?"
+        question: "Особая форма(ы)? vignette=сцена-настроение без единого причинного сюжета; frame=рассказ в рассказе; epistolary=письма/дневник; stream-of-consciousness=поток сознания."
         values: [standard, epistolary, frame, vignette, stream-of-consciousness]
         multi: true
         evidence: helpful

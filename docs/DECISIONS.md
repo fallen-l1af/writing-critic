@@ -1956,3 +1956,28 @@
 - **Последствия.** `concepts/labels.txt`, `critic/judge.py`, `critic/consensus.py` (проброс `hint`),
   `critic/verdict.py`, `critic/pipeline.py`, тесты (`TestMultiAxes`); CONVENTIONS, README,
   docs/README, ARCHITECTURE.
+
+### D-192. Per-genre критерии: contract-оси по группам жанров
+
+- **Выбор.** У `genre-contract` теперь **общие** оси (`genre` — multi, `promises_met`) и `criteria` —
+  критерии по **группам жанров** (`crime`, `horror`, `speculative`, `romance`, `comedy`, `literary`),
+  у каждой группы список жанров (`genres`) и свои оси (`crime_conventions`/`fairplay`,
+  `horror_conventions`/`dread_vs_shock`, `spec_conventions`/`world_rules`, `romance_conventions`,
+  `comedy_conventions`, `literary_conventions`). Активные группы — из распознанных жанров
+  (`genre.detect` + большинство оси `genre`); находки неактивных групп отбрасываются. Единая
+  `conventions_met` заменена на жанрово-именованные оси.
+- **Почему.** Одна `conventions_met` теряла смысл для мультижанрового текста: непонятно, чьи конвенции.
+- **Последствия.** `concepts/labels.txt`, `critic/structures.py` (`criteria_axes`/`group_of_axis`/
+  `active_genres`), `judge`/`consensus`/`pipeline`/`verdict` (параметр `active_groups` вместо
+  `structures`), тесты; CONVENTIONS, README, ARCHITECTURE.
+
+### D-193. Прогон устойчивости судьи и уточнение «дрожащих» осей
+
+- **Выбор.** Прогнали `tools/stability_report.py --runs 3` на эталонах, нашли «дрожащие» оси и
+  уточнили их определения в `question`: у fit-осей каркасов прописали, что значит
+  `strong/partial/weak/none`; уточнили `turn_reframe`, `ten_change`, `kisho_parts`, `act_stakes`,
+  `midpoint_turn`, `narrative_form`. Метрика отчёта считает и прогоны, где ось не вернулась («(нет)»).
+- **Почему.** До уточнения на «Хамелеоне» дрожало 9 осей (50%), а набор активных каркасов гулял.
+- **Итог.** После уточнения большинство осей ≥67%; остаются пограничные (`fit_three-act`,
+  `midpoint_turn` — текст объективно на грани). Дальше — few-shot на каркасы и примеры по осям.
+- **Последствия.** `concepts/labels.txt`, `tools/stability_report.py`.

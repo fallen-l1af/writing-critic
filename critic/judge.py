@@ -17,12 +17,11 @@ SYSTEM = (
 )
 
 STRUCT_HINT = (
-    "КАРКАСЫ (важно): оси fit_* — это УРОВЕНЬ, насколько рассказ подходит каждому каркасу "
-    "(strong/partial/weak/none/unclear); их оцени ВСЕ. Оси-критерии каркаса (midpoint_turn, "
-    "act_stakes, kisho_parts, ten_change, circle_beats, journey_stages, mice_quota, spine_line, "
-    "act_five, freytag_pyramid) заполняй ТОЛЬКО для каркасов с fit=strong/partial — не больше "
-    "трёх; для остальных ставь value=\"n/a\". Так критик сможет сказать, что не работает "
-    "для разных каркасов."
+    "ОСИ-КРИТЕРИИ (помечены [группа] — каркас или жанровая группа). Оси fit_* — это УРОВЕНЬ, "
+    "насколько рассказ подходит каждому каркасу (strong/partial/weak/none/unclear); оцени их все. "
+    "Оси-критерии заполняй ТОЛЬКО для отобранных групп: для каркасов — где fit=strong/partial "
+    "(не больше трёх), для жанровых групп — которые реально есть в тексте; для остальных ставь "
+    "value=\"n/a\". Так критик скажет, что не работает для разных каркасов и жанров."
 )
 
 MULTI_HINT = (
@@ -52,7 +51,7 @@ def _ax_line(ax, tag=None):
             f"  // {ax.get('question','')}")
 
 
-def menu_text(labels, facets, structures=None):
+def menu_text(labels, facets, active_groups=None):
     out = []
     for f in facets:
         fd = labels["facets"].get(f)
@@ -65,16 +64,16 @@ def menu_text(labels, facets, structures=None):
         if fit:
             out.append("  (подбор каркаса — уровень strong/partial/weak/none/unclear)")
             for ax in fit:
-                if structures and ax.get("structure") not in structures:
+                if active_groups and ax.get("structure") not in active_groups:
                     continue
                 out.append(_ax_line(ax))
         crit = fd.get("criteria") or {}
-        act = [s for s in crit if not structures or s in structures]
+        act = [g for g in crit if not active_groups or g in active_groups]
         if act:
-            out.append("  (критерии каркасов — только для отобранных, иначе n/a)")
-            for st in act:
-                for ax in crit[st]:
-                    out.append(_ax_line(ax, tag=st))
+            out.append("  (оси-критерии — только для отобранных групп, иначе n/a)")
+            for g in act:
+                for ax in st_mod._crit_axes(crit[g]):
+                    out.append(_ax_line(ax, tag=g))
     return "\n".join(out)
 
 
@@ -173,9 +172,9 @@ def few_shot_text(examples):
 
 
 def judge_once(provider, model, labels, facets, text, temperature=0.0, norm_text=None,
-               few_shot="", structures=None, hint=""):
-    menu = menu_text(labels, facets, structures)
-    sh = f"\n\n{STRUCT_HINT}" if structures else ""
+               few_shot="", active_groups=None, hint=""):
+    menu = menu_text(labels, facets, active_groups)
+    sh = f"\n\n{STRUCT_HINT}" if active_groups else ""
     ctx = f"\n\n{hint}" if hint else ""
     fs = f"\n\n{few_shot}" if few_shot else ""
     user = (f"МЕНЮ ОСЕЙ:\n{menu}{sh}{ctx}{fs}\n\n{MULTI_HINT}\n\nТЕКСТ:\n\"\"\"\n{text}\n\"\"\"")

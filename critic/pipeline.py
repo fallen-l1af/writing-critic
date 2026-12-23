@@ -88,9 +88,10 @@ def review(text, cfg=None, use_llm=True, temperature=0.0, judge_fn=None, tone=No
     fl = few_shot_limit(params, len(ctx.get("facets") or []))
     fs = judge.few_shot_text(examples_for(entries, ctx["concepts"], ctx["facets"],
                                           limit=fl, preferred=preferred_folders()))
-    # мультивыбор каркаса (D-190): применимые структуры → судье; активные → после голосования
+    # мультивыбор каркаса (D-190) + per-genre критерии (D-192)
     structs = structures.applicable(ctx["labels"], ctx["concepts"], ctx["form"])
     genres = [g for g in (ctx["form"].get("genre") or []) if g and g != "unclear"]
+    gg_pre = structures.active_genres(ctx["labels"], genres)
     hint = (f"РАСПОЗНАННЫЕ ЖАНРЫ (genre.detect): {', '.join(genres)}. "
             "Ось genre — мультизначная: перечисли все подходящие жанры.") if genres else ""
     items, meta = consensus.run_adaptive(
@@ -99,18 +100,21 @@ def review(text, cfg=None, use_llm=True, temperature=0.0, judge_fn=None, tone=No
         temperature=temperature, judge_fn=judge_fn, norm_text=ctx["norm"], few_shot=fs,
         parallel_first=params.get("judge_parallel_first", 2),
         similarity=params.get("vote_similarity", 0.9), progress=progress,
-        structures=structs, hint=hint)
+        active_groups=structs + gg_pre, hint=hint)
     sig = {(i["facet"], i["axis"]): i["value"] for i in items}
     fit = structures.fit_map(ctx["labels"], sig)
     active = structures.active(fit, margin=int(params.get("structure_margin", 1) or 1),
                                k=int(params.get("structure_k", 3) or 3))
+    gval = str(sig.get(("genre-contract", "genre"), "") or "")
+    gg = structures.active_genres(ctx["labels"], [g.strip() for g in gval.split(",") if g.strip()])
+    keep = set(active) | set(gg) | {""}
     items = [it for it in items
-             if (structures.structure_of_axis(ctx["labels"], it["facet"], it["axis"]) or "")
-             in (active + [""])]
+             if (structures.group_of_axis(ctx["labels"], it["facet"], it["axis"]) or "") in keep]
     script = verdict.build(items, ctx["labels"], ctx["rubric"], local=ctx["analysis"],
                            structures=active, fit=fit)
     out["structures"] = active
     out["fit"] = fit
+    out["genres"] = gg
     # точечно: разделы методички по топ-находкам → голосу (D-85)
     top_facets = []
     for key in ("critique_significant", "praise_significant", "critique_minor", "praise_minor"):

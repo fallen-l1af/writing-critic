@@ -61,6 +61,18 @@ class TestStructures(unittest.TestCase):
                ("architecture", "climax"): "clear"}
         self.assertEqual(structures.fit_map(self.L, sig), {"kishotenketsu": "strong"})
 
+    def test_active_genres(self):
+        self.assertEqual(structures.active_genres(self.L, ["literary", "magical-realism"]),
+                         ["literary"])
+        self.assertEqual(structures.active_genres(self.L, ["mystery", "horror"]),
+                         ["crime", "horror"])
+        self.assertEqual(structures.active_genres(self.L, ["unclear"]), [])
+
+    def test_genre_criteria_menu(self):
+        m = judge.menu_text(self.L, ["genre-contract"], ["literary"])
+        self.assertIn("literary_conventions", m)
+        self.assertNotIn("crime_conventions", m)
+
 
 class TestJudgeMenu(unittest.TestCase):
     def test_menu_has_fit_and_criteria(self):

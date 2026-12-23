@@ -88,6 +88,11 @@ facet'а — список осей; у оси — `id`, `question`, `values` (м
 Активные каркасы отбираются детерминированно из вектора большинства `fit` (лучший + близкие
 по уровню, `critic/structures.py`); находки неактивных каркасов отбрасываются.
 
+Тот же `criteria`-паттерн у `genre-contract` (D-192): группы жанров (`crime`, `horror`,
+`speculative`, `romance`, `comedy`, `literary`) со списком `genres` и своими осями
+(`literary_conventions`, `crime_conventions`/`fairplay`…). Активные группы берутся из распознанных
+жанров; находки неактивных групп отбрасываются.
+
 Правило синхронизации (DECISIONS D-38): **каждый LLM-оцениваемый facet** из
 `concepts.txt` обязан иметь оси здесь. Facet'ы без меню (`repetition/continuity/
 economy/branching`) перечислены в `meta.coverage_note` и `local_facets`.
