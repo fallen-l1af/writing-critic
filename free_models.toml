@@ -23,7 +23,7 @@ label = "Cloudflare"
 base_url = "https://api.cloudflare.com/client/v4/accounts/{account}/ai/v1"
 key_url = "https://dash.cloudflare.com/?to=/:account/ai/workers-ai"
 about = "Бесплатная норма обновляется каждый день в 3:00 по Москве, карта не нужна."
-steps = "Войдите по почте, откройте Workers AI → Use REST API, создайте токен и скопируйте его вместе с Account ID."
+steps = "Войдите по почте, откройте Workers AI → Use REST API и создайте токен. Account ID — 32 символа в адресной строке сразу после dash.cloudflare.com/, он же есть рядом с токеном: Get Account ID."
 privacy = "Рассказ отправляется в Cloudflare. Сервис обещает не хранить тексты и не учить на них модели."
 timeout = 300
 judge = ["@cf/openai/gpt-oss-120b", "@cf/zai-org/glm-4.7-flash", "@cf/google/gemma-4-26b-a4b-it"]
