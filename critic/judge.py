@@ -3,6 +3,7 @@
 
 import json
 import re
+import unicodedata
 
 from . import structures as st_mod
 
@@ -12,6 +13,8 @@ SYSTEM = (
     "\"confidence\":\"high|low\",\"evidence\":\"короткая цитата или пусто\"}]}. "
     "value бери СТРОГО из меню оси. Если не определить — value=\"unclear\", "
     "confidence=\"low\". Где evidence обязательна — приведи точную цитату из текста. "
+    "Цитату копируй дословно: ярлык с цитатой, которой в тексте нет, или без обязательной "
+    "цитаты отбрасывается. Если вывод — «чего-то не хватает», процитируй место, где это видно. "
     "Оцени ВСЕ перечисленные оси — по одному ярлыку на каждую, ничего не пропускай. "
     "Никаких пояснений вне JSON."
 )
@@ -149,13 +152,51 @@ def _in_menu(labels, facet, axis, value):
     return value in ax["values"]
 
 
-def _evidence_ok(labels, facet, axis, ev, norm_text):
-    ax = st_mod.axis_index(labels).get((facet, axis))
-    if not ax:
+_QUOTE_SEP = re.compile(r'[»"”]\s*[,;/]?\s*[«"“„]|\s/\s|\n')     # несколько цитат в одной улике
+_SKIP = re.compile(r"\[?\(?(?:…|\.{2,})\)?\]?")                   # пропуск внутри цитаты
+
+
+def _plain(s):
+    """Только слова: регистр, ё/е, пунктуация и вид кавычек для сверки цитаты не важны."""
+    s = unicodedata.normalize("NFC", s).lower().replace("ё", "е")
+    return " ".join(re.findall(r"[^\W_]+", re.sub("[\u0301\u00ad]", "", s)))
+
+
+def quote_in_text(ev, plain_text):
+    """Есть ли улика в рассказе целиком (`plain_text` — рассказ после `_plain`).
+
+    Допустимы несколько цитат подряд и пропуски «…»: тогда в тексте обязан найтись каждый
+    кусок, а куски одной цитаты — по порядку и не короче двух слов. У цитаты от четырёх слов
+    последнее может быть обрезано («…в белой кофт»)."""
+    hay = f" {plain_text} "
+
+    def find(p, pos=0):
+        return hay.find(f" {p}" + ("" if p.count(" ") >= 3 else " "), pos)
+
+    whole = _plain(ev)
+    if not whole:
         return False
-    if ax.get("evidence") != "required":
+    if find(whole) >= 0:
         return True
-    return bool(ev) and ev.strip()[:40] in norm_text
+    for quote in filter(_plain, _QUOTE_SEP.split(ev)):
+        parts = [p for p in map(_plain, _SKIP.split(quote)) if p]
+        pos = 0
+        for p in parts:
+            pos = find(p, pos)
+            if pos < 0 or (len(parts) > 1 and " " not in p):
+                return False
+            pos += len(p)
+    return True
+
+
+def _check_evidence(ax, facet, value, ev, plain_text):
+    """(оставить ли ярлык, улика) — I6: вывод без настоящей цитаты недействителен (D-210)."""
+    real = quote_in_text(ev, plain_text)
+    if value in ("unclear", "n/a") or ax.get("structure") or (facet, ax["id"]) == ("genre-contract", "genre"):
+        return True, ev if real else ""      # не замечание, а «нет ответа» или выбор каркаса/жанра
+    if _plain(ev):
+        return real, ev
+    return ax.get("evidence") != "required", ""
 
 
 def few_shot_text(examples):
@@ -184,15 +225,13 @@ def judge_once(provider, model, labels, facets, text, temperature=0.0, norm_text
         temperature=temperature, json_mode=True)
     data = parse_json(raw)
     items = []
-    norm_text = norm_text or text
+    plain_text = _plain(norm_text or text)
     idx = st_mod.axis_index(labels)
     for it in data.get("labels", []):
         f, a = it.get("facet"), it.get("axis")
         ax = idx.get((f, a))
         v = it.get("value")
         ev = (it.get("evidence") or "").strip()
-        if '", "' in ev:                         # «опустился", "приходил» → «опустился, приходил»
-            ev = ev.replace('", "', ", ").strip('"')
         conf = it.get("confidence", "low")
         if ax and ax.get("multi"):
             v = _canon_multi(ax["values"], v)
@@ -200,8 +239,12 @@ def judge_once(provider, model, labels, facets, text, temperature=0.0, norm_text
                 v, conf = "unclear", "low"
         if not _in_menu(labels, f, a, v):
             v, conf = "unclear", "low"
-        elif not _evidence_ok(labels, f, a, ev, norm_text):
-            conf = "low"
+        if ax:
+            keep, ev = _check_evidence(ax, f, v, ev, plain_text)
+            if not keep:
+                continue
+        if '", "' in ev:                         # «опустился", "приходил» → «опустился, приходил»
+            ev = ev.replace('", "', ", ").strip('"')
         items.append({"facet": f, "axis": a, "value": v,
                       "confidence": conf, "evidence": ev})
     return items

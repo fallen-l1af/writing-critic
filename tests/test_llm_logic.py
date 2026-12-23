@@ -1,9 +1,11 @@
 # -*- coding: utf-8 -*-
 """Тесты LLM-логики без сети (консенсус, вердикт, провайдер)."""
 
+import json
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -501,6 +503,90 @@ class TestJudgeParsing(unittest.TestCase):
         ok = ('{"labels":[{"facet":"a","axis":"b","value":"c",'
               '"evidence":"одна цитата"}]}')
         self.assertEqual(judge.parse_json(ok)["labels"][0]["evidence"], "одна цитата")
+
+
+class TestInventedEvidence(unittest.TestCase):
+    """I6 / D-210: ярлык с цитатой, которой нет в рассказе, не доходит до отзыва."""
+
+    STORY = ("Стояло утро. Анна вошла в тёмный дом и зажгла лампу.\n\n"
+             "— Кто здесь? — спросила она. Никто не ответил, только скрипнула дверь.")
+
+    class Judge:
+        def __init__(self, *runs):
+            self.runs = list(runs)
+
+        def chat(self, *a, **k):
+            run = self.runs.pop(0) if len(self.runs) > 1 else self.runs[0]
+            return json.dumps({"labels": [
+                {"facet": f, "axis": a, "value": v, "confidence": "high", "evidence": e}
+                for f, a, v, e in run]}, ensure_ascii=False)
+
+    def setUp(self):
+        self.labels = load_labels()
+
+    def _once(self, *run):
+        items = judge.judge_once(self.Judge(run), "m", self.labels, ["hook"], self.STORY)
+        return {(i["facet"], i["axis"]): i for i in items}
+
+    def _vote(self, *runs):
+        items, _ = consensus.run_adaptive(
+            self.Judge(*runs), "m", self.labels, ["hook"], self.STORY,
+            min_runs=len(runs), max_runs=len(runs), parallel_first=1)
+        return {(i["facet"], i["axis"]): i for i in items}
+
+    def test_quote_matching(self):
+        text = judge._plain(self.STORY)
+        for ok in ("Анна вошла в темный дом", "«анна вошла в тёмный дом»", "Кто здесь?» - спросила она",
+                   "Анна вошла… зажгла лампу", "Анна вошла в тёмный дом и заж", "Стояло утро [...] скрипнула дверь.",
+                   'вошла", "зажгла", "спросила', "«Стояло утро» / «скрипнула дверь»"):
+            self.assertTrue(judge.quote_in_text(ok, text), ok)
+        for bad in ("", "…", "Анна убила мужа", "Анна вошла в тёмный дом и закричала от ужаса",
+                    "зажгла лампу … Анна вошла", "Анна … она … дверь", "вошла\", \"убила", "тояло утро", "Анна вош"):
+            self.assertFalse(judge.quote_in_text(bad, text), bad)
+
+    def test_judge_drops_invented_and_missing(self):
+        d = self._once(("hook", "opening_line", "weak", "Был пасмурный вторник"),
+                       ("hook", "orientation_speed", "confusing", ""),
+                       ("hook", "genre_promise", "misleading", "Дракон расправил крылья"),
+                       ("ending", "final_image", "no", ""),
+                       ("theme", "on_the_nose", "n/a", "Дракон расправил крылья"),
+                       ("ending", "ending_type", "abrupt", "только скрипнула дверь"))
+        self.assertEqual(set(d), {("ending", "final_image"), ("theme", "on_the_nose"),
+                                  ("ending", "ending_type")})
+        self.assertEqual(d[("theme", "on_the_nose")]["evidence"], "")
+
+    def test_structure_and_genre_choice_survive_without_fake_quote(self):
+        d = self._once(("architecture", "fit_three-act", "strong", "Дракон расправил крылья"),
+                       ("genre-contract", "genre", "horror", "Дракон расправил крылья"))
+        self.assertEqual([i["evidence"] for i in d.values()], ["", ""])
+        self.assertEqual(d[("architecture", "fit_three-act")]["value"], "strong")
+
+    def test_votes_do_not_restore_confidence(self):
+        fake = ("hook", "opening_line", "weak", "Был пасмурный вторник")
+        real = ("hook", "opening_line", "weak", "Стояло утро")
+        self.assertEqual(self._vote([fake], [fake]), {})
+        it = self._vote([fake], [real])[("hook", "opening_line")]
+        self.assertEqual((it["confidence"], it["evidence"]), ("low", "Стояло утро"))
+        it = self._vote([real], [real])[("hook", "opening_line")]
+        self.assertEqual(it["confidence"], "high")
+
+    def test_review_never_sees_invented_quote(self):
+        run = [("hook", "opening_line", "weak", "Был пасмурный вторник"),
+               ("ending", "ending_type", "abrupt", "только скрипнула дверь")]
+        seen = []
+
+        def compose(_p, _m, script, **k):
+            seen.append(json.dumps([script, k["chunks"], k["intents"]], ensure_ascii=False, default=str))
+            return "отзыв"
+
+        cfg = pipeline.config.load_config()
+        cfg["params"]["genre_autodetect"] = False
+        with mock.patch.object(pipeline.config, "provider_for", return_value=self.Judge(run)), \
+                mock.patch.object(pipeline.voice, "compose", compose):
+            out = pipeline.review(self.STORY, cfg=cfg)
+        self.assertIn("скрипнула дверь", seen[0])
+        self.assertNotIn("вторник", seen[0] + out["chunk_brief"])
+        self.assertNotIn("opening_line", seen[0])
 
 
 class TestPipelineFacets(unittest.TestCase):

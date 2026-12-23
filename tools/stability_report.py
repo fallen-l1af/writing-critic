@@ -74,7 +74,7 @@ def main():
         print(f"\n=== {os.path.basename(path)}  (прогонов: {args.runs}) ===")
         wob = []
         for k in sorted(set().union(*sigs) if sigs else set()):
-            dist = Counter(s.get(k, "(нет)") for s in sigs)     # «(нет)» = ось не вернулась в прогоне
+            dist = Counter(s.get(k, "(нет)") for s in sigs)     # «(нет)» = ось не вернулась или улика не прошла (D-210)
             share = dist.most_common(1)[0][1] / len(sigs)
             if share < args.threshold:
                 wob.append((share, k, dist.most_common()))
