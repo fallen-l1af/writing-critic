@@ -5,6 +5,7 @@
 # Первый сервис и первая модель каждой роли — рекомендованные: их получает новичок,
 # пока не введён ключ провайдера 1 или 2. Подбор моделей меняется здесь, без кода.
 #   {account} в base_url подставляется из secrets.toml; timeout — секунд на запрос.
+#   browser = false — сервис не пускает запросы со страницы, в веб-версии его нет (D-225).
 # =====================================================================
 
 [services.requesty]
@@ -21,6 +22,7 @@ voice = ["google/gemma-4-31b-it"]
 
 [services.cloudflare]
 label = "Cloudflare"
+browser = false
 base_url = "https://api.cloudflare.com/client/v4/accounts/{account}/ai/v1"
 # форма токена с уже отмеченными правами: a92d… — Workers AI Read, bacc… — Workers AI Edit
 key_url = "https://dash.cloudflare.com/?to=/:account/api-tokens&permissionGroupKeys=%5B%7B%22key%22%3A%22a92d2450e05d4e7bb7d0a64968f83d11%22%2C%22type%22%3A%22read%22%7D%2C%7B%22key%22%3A%22bacc64e0f6c34fc0883a1223f938a104%22%2C%22type%22%3A%22edit%22%7D%5D&name=Writing%20Critic"

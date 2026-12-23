@@ -2,8 +2,8 @@
 """Адаптивное голосование с ранней остановкой (DECISIONS D-20, предупреждение D-27)."""
 
 from collections import Counter, defaultdict
-from concurrent.futures import ThreadPoolExecutor
 
+from . import provider as prov
 from .judge import judge_once
 
 
@@ -62,9 +62,7 @@ def run_adaptive(provider, model, labels, facets, text,
     n0 = max(1, min(int(parallel_first or 1), int(max_runs)))
     if n0 > 1:
         note(f"судья: {n0} прогона параллельно")
-        with ThreadPoolExecutor(max_workers=n0) as ex:
-            for items in ex.map(lambda _i: judge_fn(), range(n0)):
-                runs.append(items)
+        runs += prov.parallel(judge_fn, n0)
     else:
         note("судья: 1 прогон")
         runs.append(judge_fn())

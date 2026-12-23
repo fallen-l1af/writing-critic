@@ -24,7 +24,7 @@
 
 ## Проверочный контур (перед каждым коммитом)
 ```sh
-./.venv/bin/python -m py_compile ui/*.py critic/*.py tools/*.py
+./.venv/bin/python -m py_compile ui/*.py critic/*.py tools/*.py web/*.py
 ./.venv/bin/python tools/lint_concepts.py          # ждём errors=0 warnings=0
 ./.venv/bin/python -m unittest discover -s tests    # ждём OK
 ```
@@ -39,8 +39,9 @@
 ## Карта кода
 - `critic/`: `config`, `lang`, `normalize`, `knowledge`, `analyzer`, `forms`, `selector`, `structures`, `provider`,
   `judge`, `consensus`, `verdict`, `voice`, `advisor`, `genre`, `pipeline`, `motifs`, `chunks`,
-  `persona`, `petnames`, `quotes`, `waiting`, `guide`, `cli`, `__main__`.
+  `persona`, `petnames`, `quotes`, `waiting`, `guide`, `session`, `cli`, `__main__`.
 - `ui/`: `app.py` (окно tkinter), `face.py`/`face2.py` (лица), `sheets*.py` + `sheets/`, `bubble.py` (облачко ожидания), `backdrop.py` (чат под облачком), `text_size.py` (размеры текста между запусками, D-219), `make_stickers.py`.
+- `web/`: страница для браузера (D-225): `app.js`, `worker.js`, `bridge.py`, `build.py`; выкладывает `.github/workflows/pages.yml`.
 - `concepts/`: `concepts.txt` (≈173), `labels.txt` (оси/каркасы/жанры, меню ярлыков), `rubric.txt`
   (веса, формула, порог), `examples.txt` (few-shot), `quotes.txt` (литературные цитаты для голоса, D-208), `waiting.txt` (запасные реплики облачка, D-212), `guide_terms.txt` (термины → статьи методички, D-214), `fixtures/` (PD-эталоны).
 - `docs/`: `VISION`, `ARCHITECTURE`, `CONVENTIONS`, `GLOSSARY`, `WRITING_GUIDE`, `DECISIONS`, `JOURNAL`,
@@ -98,6 +99,10 @@ per-genre критерии — **D-192**; куски/полный бриф/бю�
   пишем свои в `advice` этой оси в `labels.txt` (D-215). Судья `advice` не видит.
 - Величину удачи (большая, средняя, малая) считает `verdict.win_size` по `praise` оси и порогам из `rubric.txt`;
   «лучшую» не выбираем: в теме может быть несколько больших удач или ни одной (D-217).
+- Веб-версия выполняет `critic/` **повтором** (D-225): код между запросами к моделям проходит несколько раз. Поэтому в
+  `pipeline.review` и `advisor.chat` нельзя добавлять случайность, время, запись в файлы и свои потоки: запросы — через
+  `provider`, одновременные — через `provider.parallel`. Новый файл данных, который читает `critic/`, добавить в список
+  `web/build.py`. На страницу попадает только этот список; секретам и локальным цитатам там не место.
 - Не выдумывать факты: суть отзыва приходит из скрипта разбора (улики), не из модели.
 
 ## Инструменты

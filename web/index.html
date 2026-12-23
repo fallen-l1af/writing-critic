@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://router.requesty.ai; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Writing Critic</title>
+<link rel="icon" href="faces/0.svg?v=__VERSION__">
+<link rel="stylesheet" href="style.css?v=__VERSION__">
+</head>
+<body>
+<aside>
+  <button id="face" type="button" aria-label="Поли"><img alt=""></button>
+  <div class="who">
+    <p id="mood"></p>
+    <p id="motifs"></p>
+    <button id="open-setup" type="button">Ключ и обращение</button>
+  </div>
+</aside>
+
+<main>
+  <header>
+    <h1>Чат с критиком</h1>
+    <button id="clear" type="button">Очистить чат</button>
+  </header>
+  <div id="chat" role="log" aria-live="polite"></div>
+  <div class="input">
+    <label for="text">Вставьте рассказ и нажмите «Разобрать рассказ» или напишите что угодно и нажмите «Поболтать».
+      <span id="where"></span></label>
+    <textarea id="text" rows="6"></textarea>
+    <div class="bar">
+      <button id="open-file" type="button">Открыть файл .txt</button>
+      <button id="open-guide" type="button">Методичка</button>
+      <input id="file" type="file" accept=".txt,.md,text/plain" hidden>
+      <span class="gap"></span>
+      <button id="analyze" type="button" disabled>Разобрать рассказ</button>
+      <button id="send" type="button" disabled>Поболтать</button>
+    </div>
+  </div>
+</main>
+
+<svg id="tail" aria-hidden="true" hidden><path></path></svg>
+<div id="bubble" hidden>
+  <button type="button" aria-label="Закрыть облачко">×</button>
+  <p class="quote"></p><p class="source"></p><p class="remark"></p>
+</div>
+
+<dialog id="setup">
+  <form method="dialog">
+    <h2>Бесплатный ключ</h2>
+    <p>Критик думает с помощью модели на сервисе <b data-label></b>. Нужен свой ключ, он бесплатный.</p>
+    <p data-about></p>
+    <p><span data-steps></span> <a data-link target="_blank" rel="noopener noreferrer">Получить ключ</a></p>
+    <label>Ключ <input id="key" type="password" autocomplete="off" spellcheck="false"></label>
+    <p class="note"><span data-privacy></span> Больше никуда: своего сервера у страницы нет. Ключ хранится только в этом
+      браузере, поэтому на чужом компьютере сотрите его из поля, когда закончите.</p>
+    <h2>Как к вам обращаться</h2>
+    <label>Имя <input id="name" type="text" autocomplete="off" maxlength="40" placeholder="можно не указывать"></label>
+    <label>Пол <select id="gender">
+      <option value="n">не указывать</option><option value="f">женский</option><option value="m">мужской</option>
+    </select></label>
+    <button class="main">Готово</button>
+  </form>
+</dialog>
+
+<dialog id="guide">
+  <header><h2>Методичка: как писать, чтобы работало</h2><button type="button">Закрыть</button></header>
+  <article></article>
+</dialog>
+
+<script type="module" src="app.js?v=__VERSION__"></script>
+</body>
+</html>

@@ -36,7 +36,7 @@ import face  # noqa: E402  (ui/face.py)
 import sheets as sheets_mod  # noqa: E402  (ui/sheets.py)
 import text_size  # noqa: E402  (ui/text_size.py)
 from bubble import Bubble  # noqa: E402  (ui/bubble.py)
-from critic import config, guide, petnames, pipeline  # noqa: E402
+from critic import config, guide, petnames, pipeline, session  # noqa: E402
 from critic import motifs as motifs_mod  # noqa: E402
 from critic.provider import Provider, ProviderError  # noqa: E402
 
@@ -59,9 +59,6 @@ COPY_SCALE = 3          # значок «копировать»: во сколь
 COPY_DONE_MS = 1500     # мс: сколько после нажатия видна зелёная галочка
 COPY_DONE = "#2f7d4f"
 FACE_ASPECT = 152.0 / 168.0     # соотношение сторон лица (ширина / высота), если контент не найден
-# ссылка на методичку: код концепции (§STR-001) или название раздела (§Структура: каркасы)
-_REF_RE = re.compile(r"§\s*([A-Z]{2,4}-[0-9]{3}|[0-9]{0,2}\.?\s*[А-ЯЁ][А-Яа-яЁё0-9 :,\-]{2,60})")
-_ID_RE = re.compile(r"(?<![A-Za-z0-9\-])([A-Z]{2,4}-[0-9]{3})(?![0-9])")   # голый код: [концепции: PRS-007, …]
 _EMO_TAG_RE = re.compile(r"\[\s*([а-яёА-ЯЁ]+)\s*\]")   # метка эмоции в отзыве: [восторг]
 
 MODELS = ["google/gemini-3.1-pro-preview", "openai/gpt-5.5",
@@ -2271,13 +2268,13 @@ class App(tk.Tk):
         self._refresh_typing()
         self._user(text)
         self._chat_log.append("Пользователь: " + text[:300])
-        self._chat_log = self._chat_log[-100:]
+        self._chat_log = self._chat_log[-session.LOG_MAX:]
         self._begin()
         chat_model = self.m_voice.get() or self.pc["models"].get("chat")
         self._sys("Диалог…")
         ctx = {"role": "voice", "chat_model": chat_model,
                "temperature": max(0.3, self.temperature.get()),
-               "brief": self._analysis_brief, "history": self._chat_context(),
+               "brief": self._analysis_brief, "history": session.recent(self._chat_log),
                "persona": self._persona_text(), "motifs": self._motifs}
         threading.Thread(target=self._worker_chat, args=(text, ctx), daemon=True).start()
 
@@ -2311,74 +2308,6 @@ class App(tk.Tk):
     def _tone(self):
         return {"enthusiasm": self.t_ent.get(), "offense": self.t_off.get(),
                 "sass": self.t_sas.get()}
-
-    def _build_brief(self, res, meta):
-        """Развёрнутый конспект разбора для дальнейшего обсуждения лёгкой моделью."""
-        a = res.get("analysis", {}) or {}
-        form = res.get("form", {}) or {}
-        out = []
-        genre = ", ".join(form.get("genre") or []) or "—"
-        out.append(f"ФОРМА И МЕТРИКИ: {form.get('scale','?')} ({genre}); {a.get('word_count','?')} слов, "
-                   f"{a.get('paragraphs','?')} абзацев, POV={a.get('pov','?')}, время={a.get('tense','?')}, "
-                   f"диалог≈{a.get('dialogue_ratio', 0):.0%}, пик напряжения Q{(a.get('tension_peak') or {}).get('quartile','?')}")
-        fit = res.get("fit") or {}
-        if fit:
-            st = res.get("structures") or []
-            order = list(st) + [s for s in fit if s not in st]
-            out.append("КАРКАСЫ (насколько подходит рассказ): "
-                       + "; ".join(f"{s} — {fit.get(s, '?')}" for s in order)
-                       + (f"; подробно разобраны: {', '.join(st)}" if st else ""))
-
-        def ev(e):
-            s = ""
-            if e.get("confidence"):
-                s += f" (уверенность {e['confidence']})"
-            if (e.get("evidence") or "").strip():
-                s += f"; улика: «{e['evidence'].strip()[:180]}»"
-            return s
-
-        cons = res.get("consensus") or []
-        if cons:
-            rows = [f"- {i.get('facet')}.{i.get('axis')} = {i.get('value')}{ev(i)}" for i in cons[:24]]
-            out.append("РЕШЕНИЯ ПО ОСЯМ:\n" + "\n".join(rows))
-
-        sc = res.get("script") or {}
-        for title, key in (("СИЛЬНОЕ (значимое)", "praise_significant"),
-                           ("СЛАБОЕ (значимое)", "critique_significant"),
-                           ("СИЛЬНОЕ (мелкое)", "praise_minor"),
-                           ("СЛАБОЕ (мелкое)", "critique_minor")):
-            arr = sc.get(key) or []
-            if arr:
-                rows = [f"- {e.get('facet')}.{e.get('axis')} = {e.get('value')}{ev(e)}" for e in arr[:8]]
-                out.append(title + ":\n" + "\n".join(rows))
-        if sc.get("task"):
-            out.append("ЗАДАЧА ДЛЯ ПРАВКИ: " + str(sc["task"]))
-
-        loc = []
-        for label, key in (("повторы", "repeats"), ("слова-паразиты", "crutch"), ("клише", "cliche")):
-            seq = a.get(key) or []
-            if seq:
-                loc.append(f"{label}: " + ", ".join(f"{w}×{c}" for w, c in seq[:8]))
-        if loc:
-            out.append("ЛОКАЛЬНЫЕ НАХОДКИ:\n- " + "\n- ".join(loc))
-
-        if res.get("review"):
-            out.append("ОТЗЫВ КРИТИКА:\n" + res["review"][:3000])
-        cb = res.get("chunk_brief")
-        if cb:                                  # полный бриф: вкл. незначимые — обсуждаемо в диалоге (D-197)
-            out.append("ПОЛНЫЙ БРИФ ПО ТЕМАМ (все находки критика, в т.ч. незначимые —\n"
-                       "об этом можно спрашивать и обсуждать):\n" + cb)
-        return "\n\n".join(out) or meta
-
-    def _chat_context(self, budget=3500):
-        """Недавний диалог до ~budget символов (из хвоста журнала ≤100 реплик)."""
-        picked, total = [], 0
-        for line in reversed(self._chat_log):
-            if total + len(line) + 1 > budget:
-                break
-            picked.append(line)
-            total += len(line) + 1
-        return list(reversed(picked))
 
     def _refresh_typing(self, _ev=None):
         """«Набор» = в поле есть НЕпробельный текст (одни пробелы/переводы строк не считаются)."""
@@ -2596,21 +2525,18 @@ class App(tk.Tk):
             txt += f"\n\n[концепции: {', '.join(res['ids'])}]"
         self._critic(txt, indent=True)
         self._chat_log.append("Критик: " + (txt or "")[:300])
-        self._chat_log = self._chat_log[-100:]
+        self._chat_log = self._chat_log[-session.LOG_MAX:]
         if res.get("suggest"):
             self._show_story_hint()
         self._finish()
 
     def _done_analysis(self, res):
         self.bubble.stop()
-        a = res.get("analysis", {})
-        form = res.get("form", {})
-        meta = (f"форма: {form.get('scale','?')}  |  слов: {a.get('word_count','?')}  |  "
-                f"POV: {a.get('pov','?')}  |  пик: Q{(a.get('tension_peak') or {}).get('quartile','?')}")
+        meta = session.meta_line(res)
         self._sys(meta)
-        self._analysis_brief = self._build_brief(res, meta)   # развёрнутый конспект разбора
+        self._analysis_brief = session.brief(res, meta)   # развёрнутый конспект разбора
         self._chat_log.append("Разбор рассказа: " + meta)
-        self._chat_log = self._chat_log[-100:]
+        self._chat_log = self._chat_log[-session.LOG_MAX:]
         self._animate_critic(res["review"], res.get("script"), res.get("vote"))
         self._finish()
 
@@ -2636,22 +2562,10 @@ class App(tk.Tk):
             chunk = self.chat.get(start, end)
         except Exception:
             return
-        spans = []
-        for m in _REF_RE.finditer(chunk):
-            raw = m.group(1) or ""
-            trimmed = raw.rstrip(".,;:—- ")
-            cid = trimmed.strip()
-            if not cid:
-                continue
-            self._ref_tag(start, m.start(), m.start(1) + len(trimmed), cid)
-            spans.append((m.start(), m.end()))
-        for m in _ID_RE.finditer(chunk):
-            if any(a <= m.start() < b for a, b in spans):
-                continue                              # уже внутри «§ID»
-            self._ref_tag(start, m.start(), m.end(), m.group(1))
+        self._tag_links(start, guide.refs(chunk))
 
     def _tag_links(self, start, links):
-        """Термины методички → ссылки на её статьи (D-214)."""
+        """Места в тексте → ссылки на статьи методички (D-214)."""
         for a, b, cid in links:
             self._ref_tag(start, a, b, cid)
 
@@ -2664,28 +2578,10 @@ class App(tk.Tk):
         self.chat.see("end")
         self._gutter_redraw()
 
-    @staticmethod
-    def _split_emotions(text, default="внимательна"):
-        """Блоки (эмоция, текст) по меткам [эмоция]; одинаковые подряд склеиваются."""
-        from critic.voice import split_emotions
-        return split_emotions(text, default=default, allowed=set(face.MOODS))
-
     def _animate_critic(self, text, script, vote):
         """Отзыв по мыслям: у каждой мысли своя эмоция (метки [эмоция]); одинаковые подряд —
         одна картинка и одна «плашка» без нового абзаца."""
-        runs = self._split_emotions(text)
-        seq = []                                   # (эмоция, предложение, начало_блока, ссылки)
-        seen = set()                               # статья методички — одна ссылка на отзыв
-        for emo, block in runs:
-            block = block.strip()
-            links = guide.links(block, seen)       # по блоку: цитата может занять два предложения
-            pos = 0
-            for i, sent in enumerate(s for s in re.split(r"(?<=[.!?…])\s+", block) if s):
-                pos = block.index(sent, pos)
-                end = pos + len(sent)
-                seq.append((emo, sent, i == 0,
-                            [(a - pos, b - pos, c) for a, b, c in links if pos <= a and b <= end]))
-                pos = end
+        seq = session.pieces(text, allowed=set(face.MOODS))
         n = max(1, len(seq))
 
         def step(i):

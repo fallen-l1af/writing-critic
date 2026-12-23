@@ -11,6 +11,7 @@ import json
 import time
 import urllib.error
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 
 
 class ProviderError(Exception):
@@ -39,6 +40,12 @@ def _post(url, headers, body, timeout, retries):
                 continue
             raise last
     raise last or ProviderError("Сбой запроса")
+
+
+def parallel(fn, n):
+    """Вызвать fn() n раз одновременно. В браузере потоков нет: там своя замена (web/bridge.py)."""
+    with ThreadPoolExecutor(max_workers=n) as ex:
+        return list(ex.map(lambda _i: fn(), range(n)))
 
 
 class OpenAIProvider:

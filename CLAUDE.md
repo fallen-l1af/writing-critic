@@ -20,7 +20,7 @@
 
 ## Проверочный контур (перед коммитом)
 ```sh
-./.venv/bin/python -m py_compile ui/*.py critic/*.py tools/*.py
+./.venv/bin/python -m py_compile ui/*.py critic/*.py tools/*.py web/*.py
 ./.venv/bin/python tools/lint_concepts.py          # ждём errors=0 warnings=0
 ./.venv/bin/python -m unittest discover -s tests    # ждём OK
 ```

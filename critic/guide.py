@@ -9,6 +9,8 @@ from .knowledge import load_guide_terms
 _WORD = r"[а-яёa-z]*"
 _DASH = r"\s*[-–—‑→]\s*"
 _OPEN, _CLOSE = "«„“\"", "»“”\""
+_REF = re.compile(r"§\s*([A-Z]{2,4}-[0-9]{3}|[0-9]{0,2}\.?\s*[А-ЯЁ][А-Яа-яЁё0-9 :,\-]{2,60})")
+_ID = re.compile(r"(?<![A-Za-z0-9\-])([A-Z]{2,4}-[0-9]{3})(?![0-9])")   # голый код: [концепции: PRS-007, …]
 _QUOTED = re.compile(r"«[^»]*»|„[^“”]*[“”]|“[^”]*”|\"[^\"\n]*\"")
 
 
@@ -47,4 +49,18 @@ def links(text, seen=None):
             continue
         seen.add(cid)
         out.append((a, b, cid))
+    return out
+
+
+def refs(text):
+    """[(начало, конец, статья)] для явных ссылок: «§STR-001», «§Раздел» и голых кодов."""
+    out, taken = [], []
+    for m in _REF.finditer(text or ""):
+        cid = m.group(1).rstrip(".,;:—- ")
+        if cid.strip():
+            out.append((m.start(), m.start(1) + len(cid), cid.strip()))
+            taken.append(m.span())
+    for m in _ID.finditer(text or ""):
+        if not any(a <= m.start() < b for a, b in taken):
+            out.append((m.start(), m.end(), m.group(1)))
     return out

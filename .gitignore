@@ -35,3 +35,6 @@ venv/
 .idea/
 .vscode/
 .DS_Store
+
+# Собранная веб-версия (D-225).
+web/dist/
