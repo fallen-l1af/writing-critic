@@ -39,10 +39,10 @@
 ## Карта кода
 - `critic/`: `config`, `lang`, `normalize`, `knowledge`, `analyzer`, `forms`, `selector`, `structures`, `provider`,
   `judge`, `consensus`, `verdict`, `voice`, `advisor`, `genre`, `pipeline`, `motifs`, `chunks`,
-  `persona`, `petnames`, `quotes`, `waiting`, `cli`, `__main__`.
+  `persona`, `petnames`, `quotes`, `waiting`, `guide`, `cli`, `__main__`.
 - `ui/`: `app.py` (окно tkinter), `face.py`/`face2.py` (лица), `sheets*.py` + `sheets/`, `bubble.py` (облачко ожидания), `make_stickers.py`.
 - `concepts/`: `concepts.txt` (≈173), `labels.txt` (оси/каркасы/жанры, меню ярлыков), `rubric.txt`
-  (веса, формула, порог), `examples.txt` (few-shot), `quotes.txt` (литературные цитаты для голоса, D-208), `waiting.txt` (запасные реплики облачка, D-212), `fixtures/` (PD-эталоны).
+  (веса, формула, порог), `examples.txt` (few-shot), `quotes.txt` (литературные цитаты для голоса, D-208), `waiting.txt` (запасные реплики облачка, D-212), `guide_terms.txt` (термины → статьи методички, D-214), `fixtures/` (PD-эталоны).
 - `docs/`: `VISION`, `ARCHITECTURE`, `CONVENTIONS`, `GLOSSARY`, `WRITING_GUIDE`, `DECISIONS`, `JOURNAL`,
   `PERSONA`, `MOTIFS`, `EMOTIONS`, `TAGS`, `STICKERS`.
 
@@ -81,6 +81,8 @@ per-genre критерии — **D-192**; куски/полный бриф/бю�
 - Поведение меняем **данными** (`concepts/`) там, где возможно; код — только механика.
 - Литературную цитату в отзыв вставляет **код** (`critic/quotes.py`, метка `[Ц1]`): голос пишет только
   подводку и связь с рассказом (D-208).
+- Ссылки на методичку в отзыве ставит **код** (`critic/guide.py`) по терминам из `concepts/guide_terms.txt`; коды
+  `§STR-001` от модели необязательны. Новая статья методички → добавить её термины (D-214).
 - Улику судьи сверяет с рассказом **код** (`judge.quote_in_text`): ярлык с выдуманной цитатой или без
   обязательной отбрасывается **до голосования** и уверенность не поднимает (D-210). Исключение — значения
   `absence` («этого в рассказе нет»): без цитаты остаются с низкой уверенностью (D-213).

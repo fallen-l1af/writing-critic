@@ -34,7 +34,7 @@ sys.path.insert(0, HERE)
 import face  # noqa: E402  (ui/face.py)
 import sheets as sheets_mod  # noqa: E402  (ui/sheets.py)
 from bubble import Bubble  # noqa: E402  (ui/bubble.py)
-from critic import config, petnames, pipeline  # noqa: E402
+from critic import config, guide, petnames, pipeline  # noqa: E402
 from critic import motifs as motifs_mod  # noqa: E402
 from critic.provider import Provider, ProviderError  # noqa: E402
 
@@ -48,6 +48,7 @@ SYS = "#2a2114"
 WHITE = "#eef2f8"
 MUTED = "#9fb0c8"
 ACCENT = "#3a7b8f"
+LINK = "#7fcfe3"            # ссылка на методичку: светлее ACCENT, чтобы читалась на фоне сообщения
 
 FACET_RU = {
     "architecture": "Структура", "worldbuilding": "Мир", "character-appeal": "Персонажи",
@@ -1078,6 +1079,8 @@ class App(tk.Tk):
         i0 = self.chat.index("end-1c")
         self.chat.insert("end", text.strip(), tag)
         self._tag_refs(i0, "end-1c")
+        if tag.startswith("critic"):
+            self._tag_links(i0, guide.links(text.strip()))
         if copy:
             self._copy_mark(text.strip(), tag)
         self.chat.insert("end", "\n\n", tag)
@@ -1860,53 +1863,40 @@ class App(tk.Tk):
         t.tag_configure("hit", background="#3a3050")
         if anchor:
             try:
-                idx = None
-                if re.fullmatch(r"[A-Z]{2,4}-\d{3}", (anchor or "").strip()):
-                    idx = t.search(f"[{anchor}]", "1.0", stopindex="end")
-                if not idx:                       # §Название раздела (диалог цитирует раздел)
-                    idx = self._guide_anchor(t, anchor)
+                idx = self._guide_anchor(t, anchor)
                 if idx:
-                    end = t.index(f"{idx} lineend")
-                    t.tag_add("hit", idx, end)
-                    t.see(idx)
-                    t.see(f"{idx} +8 lines")
+                    t.tag_add("hit", idx, f"{idx} lineend")
+                    t.update_idletasks()          # без раскладки yview промахнётся
+                    t.yview(idx)                  # статья — с верхней строки окна
             except Exception:
                 pass
         t.configure(state="disabled")
-
-    @staticmethod
-    def _guide_anchor(t, name):
-        """Место в методичке по названию раздела: заголовок, содержащий `name` (без учёта регистра)."""
-        nm = (name or "").strip().lstrip("# ").strip()
-        if not nm:
-            return None
-        cands = [nm] + [nm[:k].rstrip() for k in (24, 16, 10) if len(nm) > k]
-        for c in cands:                           # сначала — строка-заголовок
-            try:
-                pos = t.search(c, "1.0", stopindex="end", nocase=True)
-            except Exception:
-                pos = None
-            if not pos:
-                continue
-            try:
-                line = t.get(f"{pos} linestart", f"{pos} lineend").lstrip()
-            except Exception:
-                line = ""
-            if line.startswith("#"):
-                return f"{pos} linestart"
-        for c in cands:                           # запасной путь — любое вхождение
-            try:
-                pos = t.search(c, "1.0", stopindex="end", nocase=True)
-            except Exception:
-                pos = None
-            if pos:
-                return pos
-        return None
         try:
             w.lift()                    # показать поверх главного окна и забрать фокус
             w.focus_force()
         except Exception:
             pass
+
+    @staticmethod
+    def _guide_anchor(t, name):
+        """Место в методичке по коду статьи или названию раздела: сначала — среди заголовков."""
+        nm = (name or "").strip().lstrip("# ").strip()
+        if not nm:
+            return None
+        cands = [nm] + [nm[:k].rstrip() for k in (24, 16, 10) if len(nm) > k]
+        heads = []
+        for tag in ("h3", "h2", "h1"):
+            r = t.tag_ranges(tag)
+            heads += [(str(a), t.get(a, b).lower()) for a, b in zip(r[::2], r[1::2])]
+        for c in cands:
+            for idx, title in heads:
+                if c.lower() in title:
+                    return idx
+        for c in cands:                           # запасной путь — любое вхождение
+            pos = t.search(c, "1.0", stopindex="end", nocase=True)
+            if pos:
+                return pos
+        return None
 
     # ---- размеры (независимо): интерфейс+переписка / текст методички
     def _style(self, bold, italic):
@@ -2399,7 +2389,7 @@ class App(tk.Tk):
             return
         tag = "ref_" + re.sub(r"\W+", "_", cid)[:48]
         self.chat.tag_add(tag, i0, i1)
-        self.chat.tag_configure(tag, foreground=ACCENT, underline=True)
+        self.chat.tag_configure(tag, foreground=LINK, underline=True)
         self.chat.tag_bind(tag, "<Button-1>", lambda _e, c=cid: self.open_guide(c))
         self.chat.tag_bind(tag, "<Enter>", lambda _e: self.chat.configure(cursor="hand2"))
         self.chat.tag_bind(tag, "<Leave>", lambda _e: self.chat.configure(cursor=""))
@@ -2424,11 +2414,17 @@ class App(tk.Tk):
                 continue                              # уже внутри «§ID»
             self._ref_tag(start, m.start(), m.end(), m.group(1))
 
-    def _insert(self, text, tag):
+    def _tag_links(self, start, links):
+        """Термины методички → ссылки на её статьи (D-214)."""
+        for a, b, cid in links:
+            self._ref_tag(start, a, b, cid)
+
+    def _insert(self, text, tag, links=()):
         self.chat.configure(state="normal")
         i0 = self.chat.index("end-1c")
         self.chat.insert("end", text, tag)
         self._tag_refs(i0, "end-1c")
+        self._tag_links(i0, links)
         self.chat.see("end")
         self._gutter_redraw()
 
@@ -2442,11 +2438,18 @@ class App(tk.Tk):
         """Отзыв по мыслям: у каждой мысли своя эмоция (метки [эмоция]); одинаковые подряд —
         одна картинка и одна «плашка» без нового абзаца."""
         runs = self._split_emotions(text)
-        seq = []                                   # (эмоция, предложение, начало_блока)
+        seq = []                                   # (эмоция, предложение, начало_блока, ссылки)
+        seen = set()                               # статья методички — одна ссылка на отзыв
         for emo, block in runs:
-            sents = [s for s in re.split(r"(?<=[.!?…])\s+", block.strip()) if s]
-            for i, sent in enumerate(sents):
-                seq.append((emo, sent, i == 0))
+            block = block.strip()
+            links = guide.links(block, seen)       # по блоку: цитата может занять два предложения
+            pos = 0
+            for i, sent in enumerate(s for s in re.split(r"(?<=[.!?…])\s+", block) if s):
+                pos = block.index(sent, pos)
+                end = pos + len(sent)
+                seq.append((emo, sent, i == 0,
+                            [(a - pos, b - pos, c) for a, b, c in links if pos <= a and b <= end]))
+                pos = end
         n = max(1, len(seq))
 
         def step(i):
@@ -2464,14 +2467,14 @@ class App(tk.Tk):
                 self._face_from_script(script, None)
                 self._finish()
                 return
-            emo, sent, start = seq[i]
+            emo, sent, start, links = seq[i]
             if start:
                 if i > 0:
                     self._insert("\n", "criticind")   # разрыв строки между блоками
                     self._flush_face()                # закрыть предыдущий блок (паддинг + лицо)
                 self._put_face(emo, inline=True)   # новое поле с лицом этой мысли
                 self._set_face_named(emo)          # и лицо слева сверху
-            self._insert(sent + " ", "criticind")
+            self._insert(sent + " ", "criticind", links)
             self.after(150, step, i + 1)
 
         step(0)

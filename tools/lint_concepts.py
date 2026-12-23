@@ -14,6 +14,7 @@ lint_concepts.py — линтер базы знаний (concepts.txt, labels.tx
     - facet'ы labels.txt ∈ словарю facet'ов;
     - значения polarity в labels ∈ values оси;
     - цитаты голоса (quotes.txt) — дословные, с осями из labels.txt;
+    - термины guide_terms.txt ведут на существующие статьи методички, без повторов;
     - facet_families в rubric: ключи ∈ facet'ам словаря, семейства ∈ family.
   warnings:
     - yaml-only наблюдения (неточные ссылки и т.п.)
@@ -221,6 +222,20 @@ def main():
                 errors.append(f"{qid}: цитата не найдена дословно в {fx}")
             if fn == "quotes.txt" and fx not in fixtures:
                 errors.append(f"{qid}: {fx} нет в manifest.txt (нужны автор и название)")
+
+    # --- guide_terms.txt: термины → статьи методички (D-214)
+    with open(os.path.join(ROOT, "docs", "WRITING_GUIDE.md"), encoding="utf-8") as f:
+        articles = set(_re.findall(r"[A-Z]{2,4}-\d{3}", " ".join(
+            ln for ln in f if ln.startswith("### "))))
+    owner = {}
+    for cid, terms in (load("guide_terms.txt").get("terms") or {}).items():
+        if cid not in articles:
+            errors.append(f"guide_terms:{cid}: в методичке нет статьи с таким кодом")
+        for t in terms or [None]:
+            if not isinstance(t, str) or not t.strip(" *"):
+                errors.append(f"guide_terms:{cid}: пустой термин")
+            elif owner.setdefault(t.lower().replace("ё", "е"), cid) != cid:
+                errors.append(f"guide_terms:{cid}: «{t}» уже ведёт на {owner[t.lower().replace('ё', 'е')]}")
 
     # --- отчёт
     for w in warnings:

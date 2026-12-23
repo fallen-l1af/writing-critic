@@ -51,6 +51,12 @@ def load_quotes(path=None):
     return out
 
 
+def load_guide_terms(path=None):
+    """{код статьи методички: [термины]} — слова, по которым отзыв на неё ссылается (D-214)."""
+    with open(path or C / "guide_terms.txt", encoding="utf-8") as f:
+        return (yaml.safe_load(f) or {}).get("terms") or {}
+
+
 def load_manifest(path=None):
     with open(path or C / "fixtures" / "manifest.txt", encoding="utf-8") as f:
         return yaml.safe_load(f)

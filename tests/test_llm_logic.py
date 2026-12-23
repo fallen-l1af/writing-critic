@@ -824,6 +824,28 @@ class TestGuideRefs(unittest.TestCase):
         for cid in ("STR-001", "TEN-001", "PRS-001", "END-003"):
             self.assertIn(f"[{cid}]", g)
 
+    def _found(self, text, seen=None):
+        from critic import guide
+        return [(text[a:b], cid) for a, b, cid in guide.links(text, seen)]
+
+    def test_terms_become_links(self):
+        self.assertEqual(self._found("Похоже на Ки-сё-тэн-кэцу, а не на обещания с расплатой."),
+                         [("Ки-сё-тэн-кэцу", "STR-008"), ("обещания с расплатой", "TEN-008")])
+        self.assertEqual(self._found("Пирамиду Фрейтага и трехактную структуру не трогай."),
+                         [("Пирамиду Фрейтага", "STR-001"), ("трехактную структуру", "STR-002")])
+
+    def test_one_link_per_article(self):
+        seen = set()
+        self.assertEqual(self._found("Подтекст есть. Подтекста много.", seen), [("Подтекст", "DIA-001")])
+        self.assertEqual(self._found("И снова подтекст.", seen), [])
+
+    def test_no_links_inside_quotes(self):
+        self.assertEqual(self._found("Вот: «Старый наставник молчал. Темп падал» — и всё."), [])
+        self.assertEqual(self._found("Держится на «и потом», а не на причинах."), [("«и потом»", "TEN-006")])
+
+    def test_everyday_words_are_not_terms(self):
+        self.assertEqual(self._found("Он ушёл, и потом стало тихо. Поэтому я ставлю плюс, темпераментно!"), [])
+
 
 class TestFewShotLimit(unittest.TestCase):
     def test_auto_rule(self):
