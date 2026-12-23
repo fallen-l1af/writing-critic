@@ -115,6 +115,11 @@ def main():
                 for v in ax.get("polarity", {}).get(pk, []):
                     if v not in vals:
                         errors.append(f"labels:{fname}.{ax.get('id')}: polarity.{pk} «{v}» не в values")
+        crit = [g.get("axes", []) if isinstance(g, dict) else g for g in (fdata.get("criteria") or {}).values()]
+        for ax in sum(crit, fdata.get("axes", [])):
+            for v in ax.get("absence", []):
+                if v not in ax.get("values", []):
+                    errors.append(f"labels:{fname}.{ax.get('id')}: absence «{v}» не в values")
 
     # --- rubric facet_families
     rubric = load("rubric.txt")

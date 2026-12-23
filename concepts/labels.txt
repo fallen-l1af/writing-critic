@@ -27,6 +27,7 @@ principles:
   - "Оси с `multi: true` (жанр, форма повествования, типы юмора, регистр) допускают НЕСКОЛЬКО значений: судья возвращает список, порядок неважен."
   - "Никаких процентов и чисел: позиции — квартили Q1..Q4; прочее — категории."
   - "evidence=required ⇒ вердикт по этой оси недействителен без цитаты (подстрока в тексте)."
+  - "absence: [...] ⇒ значения «этого в рассказе нет»: цитата желательна, без неё ярлык остаётся с низкой уверенностью (D-213)."
   - "Каждый ярлык несёт confidence: high/low (влияет на severity и на вердикт)."
   - "polarity.ok ⇒ вклад в похвалу; polarity.bad ⇒ вклад в критику; вне списков — нейтрально."
   - "Применимость оси к форме/жанру: берётся из concepts.txt (scale/genre/fit)."
@@ -46,12 +47,14 @@ facets:
         question: "Есть ли событие-толчок и когда оно?"
         values: [early, on-time, late, missing, unclear]
         evidence: required
+        absence: [missing]
         polarity: {ok: [early, on-time], bad: [late, missing]}
         concepts: [HOK-003]
       - id: climax
         question: "Насколько ясна и сильна кульминация?"
         values: [clear, weak, missing, unclear]
         evidence: required
+        absence: [missing]
         polarity: {ok: [clear], bad: [weak, missing]}
         concepts: [STR-001, TEN-001]
       - id: causal_chain
@@ -64,12 +67,14 @@ facets:
         question: "Соблюдён ли цикл обещание→прогресс→расплата?"
         values: [complete, no-payoff, no-setup, n/a]
         evidence: required
+        absence: [no-payoff, no-setup]
         polarity: {ok: [complete], bad: [no-payoff, no-setup]}
         concepts: [TEN-008, STR-011]
       - id: turn_reframe
         question: "Перелом/«тэн» меняет взгляд героя? yes=после перелома иначе видит/поступает (видно делом); weak=намёк; no=взгляд не меняется; n/a=перелома нет."
         values: [yes, weak, no, n/a, unclear]
         evidence: required
+        absence: [no]
         polarity: {ok: [yes], bad: [no]}
         concepts: [STR-008, STR-005, STR-002]
     # ПОДБОР КАРКАСА: насколько рассказ подходит каждой структуре (уровень, не проценты)
@@ -123,6 +128,7 @@ facets:
           question: "Переворот в середине? yes=явный; weak=намёк; no=нет; n/a=не применимо."
           values: [yes, weak, no, n/a, unclear]
           evidence: required
+          absence: [no]
           polarity: {ok: [yes], bad: [no]}
           concepts: [STR-006, STR-002]
         - id: act_stakes
@@ -143,6 +149,7 @@ facets:
           question: "Читается ли пирамида: экспозиция→нарастание→кульминация→спад→развязка?"
           values: [clear, partial, no-falling, unclear]
           evidence: required
+          absence: [no-falling]
           polarity: {ok: [clear], bad: [no-falling]}
           concepts: [STR-001]
       kishotenketsu:
@@ -150,12 +157,14 @@ facets:
           question: "Четыре части ки/сё/тэн/кэцу? complete=все; missing-ten=нет переворота; missing-ketsu=нет завершения/вывода; unclear=не разобрать."
           values: [complete, missing-ten, missing-ketsu, unclear]
           evidence: required
+          absence: [missing-ten, missing-ketsu]
           polarity: {ok: [complete], bad: [missing-ten, missing-ketsu]}
           concepts: [STR-008]
         - id: ten_change
           question: "«Тэн» переворачивает ожидание? yes=смена взгляда показана; weak=намёк; no=нет."
           values: [yes, weak, no, unclear]
           evidence: required
+          absence: [no]
           polarity: {ok: [yes], bad: [no]}
           concepts: [STR-008]
       story-circle:
@@ -163,6 +172,7 @@ facets:
           question: "Пройдены 8 шагов круга (зона комфорта→…→изменение)?"
           values: [complete, partial, missing-change, unclear]
           evidence: required
+          absence: [missing-change]
           polarity: {ok: [complete], bad: [missing-change]}
           concepts: [STR-005]
       hero-journey:
@@ -170,6 +180,7 @@ facets:
           question: "Есть ли ключевые стадии пути героя (зов, порог, испытания, возвращение)?"
           values: [complete, partial, missing-return, unclear]
           evidence: required
+          absence: [missing-return]
           polarity: {ok: [complete], bad: [missing-return]}
           concepts: [STR-004]
       mice:
@@ -235,24 +246,28 @@ facets:
         question: "Тип дуги центрального героя?"
         values: [positive, negative, flat, disillusionment, none, unclear]
         evidence: required
+        absence: [none]
         polarity: {ok: [positive, negative, flat, disillusionment], bad: [none]}
         concepts: [CHR-001]
       - id: want_need_gap
         question: "Есть ли разрыв между осознанным желанием и нуждой?"
         values: [clear, partial, none, unclear]
         evidence: required
+        absence: [none]
         polarity: {ok: [clear, partial], bad: [none]}
         concepts: [CHR-003]
       - id: lie_believed
         question: "Есть ли ложное убеждение героя и его перелом?"
         values: [present, implied, none, unclear]
         evidence: required
+        absence: [none]
         polarity: {ok: [present], bad: [none]}
         concepts: [CHR-002]
       - id: change_evidence
         question: "Изменение героя показано поступком или только названо?"
         values: [shown, stated-only, no-change, n/a]
         evidence: required
+        absence: [no-change]
         polarity: {ok: [shown], bad: [stated-only]}
         concepts: [CHR-001, PRS-001]
       - id: agency
@@ -269,12 +284,14 @@ facets:
         question: "Есть ли ранний повод за героя болеть?"
         values: [early, late, none, unclear]
         evidence: required
+        absence: [none]
         polarity: {ok: [early], bad: [none]}
         concepts: [CHR-008]
       - id: gmc
         question: "Полны ли цель/мотивация/конфликт у ключевых лиц?"
         values: [complete, partial, missing, unclear]
         evidence: required
+        absence: [missing]
         polarity: {ok: [complete, partial], bad: [missing]}
         concepts: [CHR-004]
       - id: competence
@@ -287,6 +304,7 @@ facets:
         question: "Есть ли изъян, из-за которого герой дорожится?"
         values: [present, implied, none, unclear]
         evidence: required
+        absence: [none]
         polarity: {ok: [present], bad: [none]}
         concepts: [CHR-011]
       - id: roundness
@@ -303,24 +321,28 @@ facets:
         question: "Тема показана событиями или объявлена словами?"
         values: [shown, stated-only, absent, unclear]
         evidence: required
+        absence: [absent]
         polarity: {ok: [shown], bad: [stated-only, absent]}
         concepts: [THM-002, THM-001]
       - id: controlling_idea
         question: "Считывается ли главная идея (о цене/выводе)?"
         values: [clear, vague, absent, unclear]
         evidence: required
+        absence: [absent]
         polarity: {ok: [clear], bad: [absent]}
         concepts: [THM-001]
       - id: position_opposition
         question: "Разложена ли тема на позиции персонажей?"
         values: [none, two, three-plus, unclear]
         evidence: required
+        absence: [none]
         polarity: {ok: [two, three-plus], bad: [none]}
         concepts: [THM-003]
       - id: on_the_nose
         question: "Не слишком ли тема лобовая?"
         values: [no, somewhat, heavy, n/a]
         evidence: required
+        absence: [no]
         polarity: {ok: [no], bad: [heavy]}
         concepts: [THM-005]
 
@@ -418,6 +440,7 @@ facets:
         question: "Выполнены ли жанровые обещания?"
         values: [yes, partial, no, n/a]
         evidence: required
+        absence: [no]
         polarity: {ok: [yes], bad: [no]}
         concepts: [STR-011]
     # КРИТЕРИИ ПО ГРУППАМ ЖАНРОВ — оцениваются только для распознанных групп (иначе n/a)
@@ -429,6 +452,7 @@ facets:
             question: "Криминал/детектив: выполнены ли конвенции жанра?"
             values: [yes, partial, no, n/a, unclear]
             evidence: required
+            absence: [no]
             polarity: {ok: [yes, partial], bad: [no]}
             concepts: [HOK-002, GEN-002]
           - id: fairplay
@@ -444,6 +468,7 @@ facets:
             question: "Хоррор: выполнены ли конвенции жанра?"
             values: [yes, partial, no, n/a, unclear]
             evidence: required
+            absence: [no]
             polarity: {ok: [yes, partial], bad: [no]}
             concepts: [HOK-002, GEN-003]
           - id: dread_vs_shock
@@ -459,6 +484,7 @@ facets:
             question: "Фэнтези/НФ: выполнены ли конвенции жанра?"
             values: [yes, partial, no, n/a, unclear]
             evidence: required
+            absence: [no]
             polarity: {ok: [yes, partial], bad: [no]}
             concepts: [HOK-002, GEN-004]
           - id: world_rules
@@ -474,6 +500,7 @@ facets:
             question: "Романтика: выполнены ли конвенции жанра?"
             values: [yes, partial, no, n/a, unclear]
             evidence: required
+            absence: [no]
             polarity: {ok: [yes, partial], bad: [no]}
             concepts: [HOK-002, GEN-001]
       comedy:
@@ -483,6 +510,7 @@ facets:
             question: "Комедия/сатира: выполнены ли конвенции жанра?"
             values: [yes, partial, no, n/a, unclear]
             evidence: required
+            absence: [no]
             polarity: {ok: [yes, partial], bad: [no]}
             concepts: [HOK-002]
       literary:
@@ -492,6 +520,7 @@ facets:
             question: "Литературная проза: держатся ли ожидания (тема, образность, тон)?"
             values: [yes, partial, no, n/a, unclear]
             evidence: required
+            absence: [no]
             polarity: {ok: [yes, partial], bad: [no]}
             concepts: [HOK-002, STR-011]
 
@@ -577,6 +606,7 @@ facets:
         question: "Есть ли выстроенная механика шутки (setup/правило трёх/колбэк)?"
         values: [built, basic, absent, n/a]
         evidence: required
+        absence: [absent]
         polarity: {ok: [built, basic], bad: [absent]}
         concepts: [HUM-001, HUM-002, HUM-003]
 
@@ -628,6 +658,7 @@ facets:
         question: "Есть ли провисание?"
         values: [none, minor, sagging-middle, pervasive, unclear]
         evidence: required
+        absence: [none]
         polarity: {ok: [none, minor], bad: [sagging-middle, pervasive]}
         concepts: [PAC-002]
       - id: pace_matches_form
@@ -719,6 +750,7 @@ facets:
         question: "Насколько органична символика?"
         values: [organic, on-the-nose, none, unclear]
         evidence: required
+        absence: [none]
         polarity: {ok: [organic], bad: [on-the-nose, none]}
         concepts: [THM-007, IMG-001]
 

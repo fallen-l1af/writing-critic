@@ -691,6 +691,19 @@ class TestInventedEvidence(unittest.TestCase):
         it = self._vote([real], [real])[("hook", "opening_line")]
         self.assertEqual(it["confidence"], "high")
 
+    def test_absence_without_quote_stays_with_low_confidence(self):
+        key = ("theme", "position_opposition")
+        none, fake = (*key, "none", ""), (*key, "none", "Был пасмурный вторник")
+        it = self._vote([none], [none], [none])[key]
+        self.assertEqual((it["value"], it["confidence"], it["evidence"]), ("none", "low", ""))
+        self.assertEqual(self._vote([none], [(*key, "none", "Никто не ответил")])[key]["confidence"], "high")
+        self.assertEqual(self._vote([fake], [fake]), {})             # выдумка отбрасывается и здесь
+        self.assertEqual(self._vote([(*key, "two", "")]), {})        # «есть» без цитаты — тоже
+        self.assertEqual(self._once(("genre-contract", "promises_met", "no", ""))[
+            ("genre-contract", "promises_met")]["confidence"], "low")     # no в YAML — bool (D-42)
+        script = verdict.build([it], self.labels, load_rubric())
+        self.assertEqual([e["axis"] for e in script["critique_minor"]][:1], ["position_opposition"])
+
     def test_review_never_sees_invented_quote(self):
         run = [("hook", "opening_line", "weak", "Был пасмурный вторник"),
                ("ending", "ending_type", "abrupt", "только скрипнула дверь")]

@@ -14,7 +14,8 @@ SYSTEM = (
     "value бери СТРОГО из меню оси. Если не определить — value=\"unclear\", "
     "confidence=\"low\". Где evidence обязательна — приведи точную цитату из текста. "
     "Цитату копируй дословно: ярлык с цитатой, которой в тексте нет, или без обязательной "
-    "цитаты отбрасывается. Если вывод — «чего-то не хватает», процитируй место, где это видно. "
+    "цитаты отбрасывается. Если вывод — «этого в рассказе нет», процитируй место, где это видно, "
+    "а если такого нет — оставь evidence пустым, не выдумывай. "
     "Оцени ВСЕ перечисленные оси — по одному ярлыку на каждую, ничего не пропускай. "
     "Никаких пояснений вне JSON."
 )
@@ -196,7 +197,7 @@ def _check_evidence(ax, facet, value, ev, plain_text):
         return True, ev if real else ""      # не замечание, а «нет ответа» или выбор каркаса/жанра
     if _plain(ev):
         return real, ev
-    return ax.get("evidence") != "required", ""
+    return ax.get("evidence") != "required" or value in ax.get("absence", []), ""
 
 
 def few_shot_text(examples):
@@ -243,8 +244,11 @@ def judge_once(provider, model, labels, facets, text, temperature=0.0, norm_text
             keep, ev = _check_evidence(ax, f, v, ev, plain_text)
             if not keep:
                 continue
+        unproven = bool(ax) and not ev and ax.get("evidence") == "required" and v in ax.get("absence", [])
+        if unproven:                             # «этого в рассказе нет» без цитаты (D-213)
+            conf = "low"
         if '", "' in ev:                         # «опустился", "приходил» → «опустился, приходил»
             ev = ev.replace('", "', ", ").strip('"')
         items.append({"facet": f, "axis": a, "value": v,
-                      "confidence": conf, "evidence": ev})
+                      "confidence": conf, "evidence": ev, "unproven": unproven})
     return items

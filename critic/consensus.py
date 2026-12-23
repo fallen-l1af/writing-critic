@@ -87,15 +87,13 @@ def run_adaptive(provider, model, labels, facets, text,
     out = []
     for (facet, axis), vs in vals.items():
         v, n = Counter(vs).most_common(1)[0]
-        conf = "high" if n / len(runs) >= 0.6 else "low"
-        ev = ""
+        ev, unproven = "", False
         for items in runs:
             for it in items:
-                if _key(it) == (facet, axis) and it["value"] == v and it.get("evidence"):
-                    ev = it["evidence"]
-                    break
-            if ev:
-                break
+                if _key(it) == (facet, axis) and it["value"] == v:
+                    unproven = unproven or it.get("unproven", False)
+                    ev = ev or it.get("evidence") or ""
+        conf = "high" if n / len(runs) >= 0.6 and (ev or not unproven) else "low"
         out.append({"facet": facet, "axis": axis, "value": v,
                     "confidence": conf, "evidence": ev})
 
