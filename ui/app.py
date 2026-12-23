@@ -1737,6 +1737,9 @@ class App(tk.Tk):
         model = {"judge": tk.StringVar(value=self.m_judge.get()),
                  "voice": tk.StringVar(value=self.m_voice.get())}
         role_cb, model_cb = {}, {}
+        good = {r: (roles[r], model[r].get()) for r in ("judge", "voice")}    # на чём роли работают сейчас
+        known = set(pv)
+        st = {"job": None, "saved": False}
         for s, p in pv.items():
             for role in ("judge", "voice"):
                 if p.get(role + "_model"):
@@ -1831,28 +1834,28 @@ class App(tk.Tk):
                 size += f"+{x}+{max(0, min(y, w.winfo_screenheight() - 60 - ht))}"
             w.geometry(size)
 
-        def say(text=""):
-            err.config(text=text)
+        def say(text, warn=False):
+            err.config(text=text, fg="#ffb86b" if warn else MUTED)
             fit()
 
         def toggle(slot):
             text = ""
             if not active():
                 on[slot].set(True)
-                text = "Хотя бы один провайдер должен быть включён."
+                text = st["note"] = "Хотя бы один провайдер должен быть включён."
             moved = [r for r in ("judge", "voice") if not on[roles[r]].get()]
             for role in moved:
                 set_role(role, active()[0])
             if moved:
                 who = " и ".join({"judge": "судья", "voice": "голос"}[r] for r in moved)
-                text = f"Теперь на провайдере «{caption(active()[0])}»: {who}."
+                text = st["note"] = f"Теперь на провайдере «{caption(active()[0])}»: {who}."
             for s in slots:
                 if on[s].get():
                     bodies[s].pack(fill="x", padx=(24, 0), pady=(0, 4))
                 else:
                     bodies[s].pack_forget()
             refresh()
-            say(text)
+            say(text, warn=True) if text else fit()
 
         # --- роли
         lab(box, "Кто на каком провайдере и модели", bold=True)
@@ -1912,7 +1915,7 @@ class App(tk.Tk):
                     ent(info, f"free_{s}_account", "Account ID")
                 ent(info, f"free_{s}", "api_key — ключ (хранится в secrets.toml)", show="*")
                 refresh()
-                say()
+                fit()
 
             scb.bind("<<ComboboxSelected>>", show_service)
 
@@ -1945,61 +1948,87 @@ class App(tk.Tk):
             var[slot + ".url"].trace_add("write", refresh)
 
         def save():
-            out = {}
+            """Записать всё введённое. Недописанное не ломает работу: роль остаётся на прежней модели."""
+            st["job"] = None
+            hint = ""
+            for role, name in (("judge", "Судья"), ("voice", "Голос")):
+                slot, mod = roles[role], model[role].get().strip()
+                if slot != config.FREE and not var[slot + ".url"].get().strip():
+                    hint = f"Впишите base_url провайдера {slot[-1]}: пока его нет, модели работают по-прежнему."
+                elif not mod:
+                    hint = f"{name} пока на прежней модели: впишите новую."
+                else:
+                    chosen[memo(role)] = mod
+                    good[role] = (slot, mod)
+            out, used = {}, {slot for slot, _m in good.values()}
             for slot in slots:
+                if on[slot].get():
+                    known.add(slot)
                 if slot == config.FREE:
-                    if on[slot].get() or slot in pv:
-                        out[slot] = {"service": service(), "on": on[slot].get()}
+                    if slot in known:
+                        out[slot] = {"service": service(), "on": on[slot].get() or slot in used}
                     continue
-                d = {k: var[f"{slot}.{k}"].get().strip() for k in ("label", "kind", "url", "key")}
+                d = {k: var[f"{slot}.{k}"].get().strip() for k in ("label", "kind", "url")}
                 if on[slot].get() and not d["url"]:
-                    say(f"Впишите base_url провайдера {slot[-1]} или снимите с него галочку.")
-                    return
-                if slot in pv or d["url"] or d["label"]:
+                    hint = hint or f"Провайдер {slot[-1]} включится, когда впишете base_url."
+                if slot in known or d["url"] or d["label"]:
                     out[slot] = {"label": d["label"] or f"провайдер {slot[-1]}", "kind": d["kind"],
-                                 "base_url": d["url"], "on": on[slot].get(),
+                                 "base_url": d["url"], "on": bool(on[slot].get() and d["url"]) or slot in used,
                                  "key_name": pv.get(slot, {}).get("key_name") or slot}
-            for role, name in (("judge", "судьи"), ("voice", "голоса")):
-                chosen[memo(role)] = model[role].get().strip()
-                if not model[role].get().strip():
-                    say(f"Впишите модель для {name}.")
-                    return
-                for slot, d in out.items():
+            for slot, d in out.items():
+                for role in good:
                     d[role + "_model"] = chosen.get((role, slot, d.get("service", "")), "")
-            keys = {k: var[k].get().strip() for k in key_was if k not in ("slot1", "slot2")}
-            for slot in ("slot1", "slot2"):
-                keys[slot] = var[slot + ".key"].get().strip()
+            judge, voice = good["judge"], good["voice"]
             try:
-                config.save_providers(out, roles)
-                config.save_models(self.cfg, judge=model["judge"].get().strip(),
-                                   voice=model["voice"].get().strip())
-                for k, v in keys.items():
+                config.save_providers(out, {"judge": judge[0], "voice": voice[0]})
+                config.save_models(self.cfg, judge=judge[1], voice=voice[1])
+                for k in key_was:
+                    v = var[k if k in var else k + ".key"].get().strip()
                     if v != key_was[k]:
                         config.save_key(self.cfg, pv.get(k, {}).get("key_name") or k, v)
+                        key_was[k] = v
             except Exception as e:
                 say(f"Не удалось сохранить: {e}")
                 return
             self.cfg = config.load_config()
             self.pc = config.provider_conf(self.cfg)
-            self.m_judge.set(model["judge"].get().strip())
-            self.m_voice.set(model["voice"].get().strip())
+            self.m_judge.set(judge[1])
+            self.m_voice.set(voice[1])
             self._update_models_label()
-            self._sys(f"Сохранено: судья — {caption(roles['judge'])}, "
-                      f"голос/диалог — {caption(roles['voice'])}.")
+            st["saved"] = True
+            note = st.pop("note", "")
+            hint = hint or note
+            say(hint or "Сохранено.", warn=bool(hint))
+
+        def changed(*_a):
+            """Сохраняем сами, чуть подождав, пока допишут."""
+            if st["job"]:
+                w.after_cancel(st["job"])
+            st["job"] = w.after(700, save)
+
+        def close():
+            if st["job"]:
+                w.after_cancel(st["job"])
+                save()
+            if st["saved"]:
+                self._sys(f"Судья — {caption(good['judge'][0])}, {good['judge'][1]}; "
+                          f"голос/диалог — {caption(good['voice'][0])}, {good['voice'][1]}.")
             w.destroy()
 
         row = self._dialog_bar(w)
-        tk.Button(row, text="Сохранить", command=save, bg="#20503a", fg=WHITE,
-                  relief="flat", padx=14, pady=4).pack(side="left")
-        tk.Button(row, text="Закрыть", command=w.destroy, bg="#2a2f40", fg=WHITE,
+        tk.Button(row, text="Закрыть", command=close, bg="#2a2f40", fg=WHITE,
                   relief="flat", padx=10, pady=4).pack(side="right")
-        err = tk.Label(w, text="", bg=PANEL, fg="#ffb86b", anchor="w", justify="left", wraplength=wrap)
-        err.pack(side="bottom", fill="x", padx=14, before=sf)
+        w.protocol("WM_DELETE_WINDOW", close)
+        err = tk.Label(row, text="Изменения сохраняются сами.", bg=PANEL, fg=MUTED, anchor="w",
+                       justify="left", wraplength=wrap - 60)
+        err.pack(side="left", fill="x")
         for seq in WHEEL:
             w.bind(seq, sf.wheel)
         if services:
             show_service()
         toggle(roles["judge"])
+        for v in list(var.values()) + list(model.values()) + list(on.values()):
+            v.trace_add("write", changed)
         try: w.transient(self)
         except Exception: pass
         w.deiconify()

@@ -139,7 +139,7 @@ voice = "slot1"         # голос и диалог
   первая модель — рекомендованная). Ключ — `[keys] free_<имя>`; `{account}` в адресе берётся из `free_<имя>_account`.
 - Ключи — только в `secrets.toml` (не в git): `[keys] slot1 = "…"` (старый одиночный `api_key` = слот 1).
 - `config.provider_for(cfg, role)` собирает клиент роли; адаптер выбирается по `kind`.
-- Правка через окно «Модели и провайдеры» (`config.save_providers`/`save_models`/`save_key`).
+- Правка через окно «Модели и провайдеры» (`config.save_providers`/`save_models`/`save_key`); оно сохраняет само (D-222).
 
 ### Ловушка YAML (важно)
 
