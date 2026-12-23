@@ -33,6 +33,7 @@ sys.path.insert(0, HERE)
 
 import face  # noqa: E402  (ui/face.py)
 import sheets as sheets_mod  # noqa: E402  (ui/sheets.py)
+import text_size  # noqa: E402  (ui/text_size.py)
 from bubble import Bubble  # noqa: E402  (ui/bubble.py)
 from critic import config, guide, petnames, pipeline  # noqa: E402
 from critic import motifs as motifs_mod  # noqa: E402
@@ -168,10 +169,11 @@ class App(tk.Tk):
         self._load_dots = 0
         self._motifs = motifs_mod.pick()         # «образы»: 1 главный + 1 вспомогательный
         self._msg_seq = 0
-        self._ui_size = 12                      # размер интерфейса и переписки (независимо)
+        sizes = text_size.load()                # размеры прошлого запуска (D-219)
+        self._ui_size = sizes["ui"]             # размер интерфейса и переписки (независимо)
         self._face_w, self._face_h = 152, 168   # размер картинки лица (обновится по шрифту)
         self._gutter_w = GUTTER_W               # ширина поля картинок слева от текста
-        self._guide_size = 12                   # размер текста методички (независимо)
+        self._guide_size = sizes["guide"]       # размер текста методички (независимо)
         self._ui_widgets = []                   # (widget, base, bold, family, italic)
         self._hand_family = "Sans"              # «рукописный» шрифт (если есть в системе)
 
@@ -309,7 +311,7 @@ class App(tk.Tk):
         self.chat.tag_configure("uwho", foreground=ACCENT, font=("Sans", 10, "bold"),
                                 lmargin1=28, lmargin2=28)
 
-        self._apply_face_metrics()      # размер картинки лица — по шрифту чата (4 строки)
+        self._apply_ui_font()           # сохранённый размер — и подписям, и картинке лица (D-177, D-219)
         self._sys("Если написал что-то крутое, жми «Разобрать рассказ». Если хочешь просто "
                   "поговорить или обсудить разобранное, не стесняйся — кнопка «Поболтать» "
                   "для этого и создана.")
@@ -321,7 +323,7 @@ class App(tk.Tk):
         self.bind_all("<Control-plus>", lambda e: self._change_ui_font(+1))
         self.bind_all("<Control-equal>", lambda e: self._change_ui_font(+1))
         self.bind_all("<Control-minus>", lambda e: self._change_ui_font(-1))
-        self.bind_all("<Control-Key-0>", lambda e: self._change_ui_font(12 - self._ui_size))
+        self.bind_all("<Control-Key-0>", lambda e: self._change_ui_font(text_size.DEFAULT - self._ui_size))
         self.bind("<Configure>", self._on_root_resize)   # ширина левой панели по размеру окна
         self._update_motifs_label()
         self._start_idle()
@@ -1943,7 +1945,8 @@ class App(tk.Tk):
         return w
 
     def _change_ui_font(self, d):
-        self._ui_size = max(9, min(24, self._ui_size + d))
+        self._ui_size = text_size.clamp("ui", self._ui_size + d)
+        text_size.save(self._ui_size, self._guide_size)
         self._apply_ui_font()
 
     def _apply_ui_font(self):
@@ -1970,7 +1973,8 @@ class App(tk.Tk):
             pass
 
     def _change_guide_font(self, d):
-        self._guide_size = max(9, min(28, self._guide_size + d))
+        self._guide_size = text_size.clamp("guide", self._guide_size + d)
+        text_size.save(self._ui_size, self._guide_size)
         self._apply_guide_font()
 
     def _apply_guide_font(self):

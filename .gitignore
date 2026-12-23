@@ -20,6 +20,9 @@ concepts/examples_local.txt
 # Настройка окна: выбранный лист эмоций (локальная).
 ui/current_sheet.txt
 
+# Размер текста, выбранный A+/A− (локальный, D-219).
+ui/text_size.txt
+
 # Python
 __pycache__/
 *.pyc

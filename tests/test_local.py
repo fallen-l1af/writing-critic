@@ -3,15 +3,18 @@
 
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "ui"))
 
 from critic import analyzer, forms, lang, normalize  # noqa: E402
 from critic.knowledge import load_concepts  # noqa: E402
 from critic.selector import select  # noqa: E402
+import text_size  # noqa: E402  (ui/text_size.py)
 
 SAMPLE = (
     "В один прекрасный вечер сидел чиновник в кресле и глядел в бинокль.\n\n"
@@ -67,6 +70,17 @@ class TestSelector(unittest.TestCase):
         flat = {i for ids in micro.values() for i in ids}
         self.assertNotIn("STR-006", flat)   # scale=novel,feature → не для micro
         self.assertIn("PRS-001", flat)      # scale=any, universal
+
+
+class TestTextSize(unittest.TestCase):
+    def test_saved_size_survives_restart_and_bad_file(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "text_size.txt"
+            self.assertEqual(text_size.load(p), {"ui": 12, "guide": 12})
+            text_size.save(17, 20, p)
+            self.assertEqual(text_size.load(p), {"ui": 17, "guide": 20})
+            p.write_text("ui = 900\nguide = много\nчто-то ещё\n", encoding="utf-8")
+            self.assertEqual(text_size.load(p), {"ui": 24, "guide": 12})
 
 
 class TestLinter(unittest.TestCase):

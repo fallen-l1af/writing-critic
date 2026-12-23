@@ -197,6 +197,7 @@ ui/
   app.py                # окно-приложение tkinter (чат + лицо + настройки)
   sheets.py             # листы эмоций (загрузка, даунскейлер)
   bubble.py             # облачко ожидания: рисунок (Pillow) и показ (D-212)
+  text_size.py          # размеры текста A+/A− между запусками (D-219)
   sheet_layout.py       # общая раскладка листов (шаблон = рендеры)
   render_png.py         # PNG-предпросмотр (classic)
   render_face2.py       # PNG-галерея (cartoonish_2)
