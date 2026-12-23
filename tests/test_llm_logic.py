@@ -706,13 +706,16 @@ class TestUserConfig(unittest.TestCase):
 
     def test_defaults(self):
         from critic import config
-        for u in (config.load_user({}), config.load_user(config.load_config())):
+        for u in (config.load_user({}),
+                  config.load_user(config.load_config(user_path=ROOT / "нет-такого.toml"))):
             self.assertEqual((u["name"], u["gender"], u["pet_names_on"]), ("Даша", "f", True))
             self.assertEqual(u["pet_names"], ["Даш", "Дашенька", "Дашуля"])
         self.assertEqual(config.load_user({"user": {"name": "", "gender": "n"}})["name"], "")
 
     def test_save_touches_only_user_section(self):
-        src = (ROOT / "config.toml").read_text(encoding="utf-8")
+        src = ('[provider]\nname = "requesty"\n\n[user]\nname = "Даша"   # имя\n'
+               'gender = "f"   # m | f | n\npet_names_on = true\npet_names = ["Даш"]\n'
+               'pet_names_for = "Даша"\n\n[output]\nx = 1\n')
         out, d = self._save(src, "Маша", "f", pet_names=["Маш", "Машуля"], pet_names_for="Маша")
         self.assertEqual(d["user"]["name"], "Маша")
         self.assertEqual(d["user"]["pet_names"], ["Маш", "Машуля"])
@@ -723,6 +726,24 @@ class TestUserConfig(unittest.TestCase):
         changed = [y for x, y in zip(a, b) if x != y]
         self.assertEqual(len(changed), 3)
         self.assertIn("# m | f | n", out)                         # комментарии на месте
+
+    def test_name_lives_outside_git(self):
+        import tempfile
+        from critic import config
+        self.assertEqual(config.USER_FILE, ROOT / "user.toml")
+        self.assertIn("user.toml", (ROOT / ".gitignore").read_text(encoding="utf-8").split())
+        self.assertNotIn("[user]", (ROOT / "config.toml").read_text(encoding="utf-8"))
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "user.toml"
+            config.save_user({}, "Маша", "f", pet_names=["Маш"], pet_names_for="Маша", path=p)
+            cfg = config.load_config(user_path=p)
+            u = config.load_user(cfg)
+            self.assertEqual((u["name"], u["pet_names"]), ("Маша", ["Маш"]))
+            self.assertEqual(cfg["provider"]["name"], "requesty")
+            old = Path(d) / "config.toml"                 # имя из старого config.toml не теряется
+            old.write_text('[user]\nname = "Оля"\ngender = "f"\n', encoding="utf-8")
+            self.assertEqual(config.load_user(config.load_config(old, Path(d) / "x"))["name"], "Оля")
+            self.assertEqual(config.load_user(config.load_config(old, p))["name"], "Маша")
 
     def test_save_adds_missing_keys_and_section(self):
         old = '[provider]\nname = "requesty"\n\n[user]\nname = ""\ngender = ""   # пол\n\n[output]\nx = 1\n'

@@ -61,7 +61,7 @@ per-genre критерии — **D-192**; куски/полный бриф/бю�
 
 ## Конфиг и секреты
 - `config.toml`: `[providers.slot1|slot2]` (`label/kind/base_url/key`), `[roles]` (`judge`/`voice`),
-  `[models]`, `[params]`, `[user]`, `[output]`.
+  `[models]`, `[params]`, `[output]`. Личное обращение к автору — `user.toml` `[user]` (в `.gitignore`, D-209).
 - Ключи — только в `secrets.toml` (в `.gitignore`), секция `[keys]`; порядок поиска:
   `[secrets].path` → env `WC_SECRETS` → env `REQUESTY_API_KEY`.
 - Провайдер по роли: `config.provider_for(cfg, role)`; адаптеры `openai` (по умолчанию) и `anthropic` (D-195).
@@ -86,6 +86,6 @@ per-genre критерии — **D-192**; куски/полный бриф/бю�
 `calibrate_labels` (сверка с ожиданиями), `stability_report` (согласие по осям за N прогонов).
 
 ## Персонаж (не ломать)
-- Обращение к автору — из `config.toml [user]` (пол/имя/ласковые обращения, D-207); имя/роль персонажа — в `persona.txt`
+- Обращение к автору — из `user.toml [user]` (пол/имя/ласковые обращения, D-207/D-209); имя/роль персонажа — в `persona.txt`
   (раздел «## Имя и роль»; сейчас: **Поли**, **драматург**).
 - Одна модель для голоса и диалога; эмоции — одна на смысловой кусок; рассуждение, а не «справка».

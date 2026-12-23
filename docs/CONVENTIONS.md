@@ -411,19 +411,22 @@ temperature = 0.0
 n_runs_min = 2
 n_runs_max = 5
 
+[output]
+soft_target_sentences = [4, 8]
+```
+
+Личное — **файл `./user.toml`** (в `.gitignore`, D-209): создаётся окном «Как к вам обращаться»;
+пока его нет, действует `config.DEFAULT_USER` (Даша, женский). `load_config` накладывает его
+секцию `[user]` поверх `config.toml`.
+
+```toml
 [user]                       # обращение к автору (D-204/D-207)
 name = "Даша"                # пусто = без имени
 gender = "f"                 # m | f | n
 pet_names_on = true          # ласковые обращения
 pet_names = ["Даш", "Дашенька", "Дашуля"]
 pet_names_for = "Даша"       # для какого имени составлен список (служебное)
-
-[output]
-soft_target_sentences = [4, 8]
 ```
-
-Запись из окна — только внутри своей секции (`config._set_in_section`): ключ `name` есть и в
-`[provider]`, поэтому искать его по всему файлу нельзя.
 
 Секреты — **файл `./secrets.toml` в корне проекта** (в `.gitignore`), путь
 переопределяется `config.toml [secrets].path` / env `WC_SECRETS`:
@@ -439,7 +442,7 @@ api_key = "…"
 ## 8.1. Git: коммит и пуш в main
 
 - После внесения изменений **коммитим и пушим в основную ветку `main`** (если не сказано иначе).
-- Секреты (`secrets.toml`) и локальные не-PD материалы (`sources/local/`, `concepts/examples_local.txt`)
+- Секреты (`secrets.toml`), имя автора (`user.toml`) и локальные не-PD материалы (`sources/local/`, `concepts/examples_local.txt`)
   в репозиторий не попадают (см. `.gitignore`).
 - Публичный репозиторий: `writing-critic` (GitHub).
 

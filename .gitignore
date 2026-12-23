@@ -8,6 +8,9 @@ secrets.local.toml
 *.secret.toml
 .env
 
+# Имя автора и обращения к нему (личное, D-209).
+user.toml
+
 # Не-PD тексты (например, купленный Азимов) — держим только локально.
 concepts/fixtures/sources/local/
 

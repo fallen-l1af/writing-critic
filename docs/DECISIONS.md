@@ -2194,3 +2194,15 @@
 - **Последствия.** `critic/quotes.py`, `concepts/quotes.txt` (новые), `critic/voice.py`,
   `critic/chunks.py`, `critic/pipeline.py`, `critic/knowledge.py`, линтер, `.gitignore`, тесты;
   README, docs/README, ARCHITECTURE, CONVENTIONS §3.6, GLOSSARY, PERSONA, AGENTS.
+
+### D-209. Имя автора и обращения — в `user.toml` вне git
+
+- **Выбор.** Секция `[user]` убрана из `config.toml`; имя, пол и ласковые обращения пишутся в
+  `./user.toml` (в `.gitignore`). `config.load_config` накладывает его поверх `config.toml`; файла
+  нет — действует `DEFAULT_USER` (Даша). Старый `[user]` в `config.toml` ещё читается. Уточняет
+  место хранения из D-204/D-207.
+- **Почему.** Репозиторий публичный, а по D-120 всё изменённое коммитится: введённое имя попало бы
+  в открытый доступ. Заодно смена имени больше не мешает `git pull`.
+- **Последствия.** `critic/config.py` (`USER_FILE`, `load_config`, `save_user`), `config.toml`,
+  `.gitignore`, `ui/app.py` (подпись), тесты; README, docs/README, ARCHITECTURE, CONVENTIONS,
+  PERSONA, AGENTS.

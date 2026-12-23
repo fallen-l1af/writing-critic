@@ -156,6 +156,7 @@ python -m unittest discover -s tests
 | `tests/` | тесты (unittest) | код |
 | `config.toml` | провайдер, модели, параметры | конфиг |
 | `secrets.toml` | ключ API (в `.gitignore`) | конфиг |
+| `user.toml` | имя автора и обращения к нему (в `.gitignore`; создаётся окном, D-209) | конфиг |
 | `run.sh` | запуск окна из хост-терминала | скрипт |
 
 ## Как обновлять доки

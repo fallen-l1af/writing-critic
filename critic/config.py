@@ -9,15 +9,21 @@ from pathlib import Path
 from . import provider as prov
 
 ROOT = Path(__file__).resolve().parent.parent
+USER_FILE = ROOT / "user.toml"          # имя автора и обращения — личное, в .gitignore
 
 
-def load_config(path=None):
+def load_config(path=None, user_path=None):
+    """config.toml + личная секция [user] из user.toml (вне git, D-209)."""
     p = Path(path) if path else ROOT / "config.toml"
     with open(p, "rb") as f:
-        return tomllib.load(f)
+        cfg = tomllib.load(f)
+    own = _read_toml(Path(user_path) if user_path else USER_FILE).get("user")
+    if isinstance(own, dict):
+        cfg["user"] = {**(cfg.get("user") or {}), **own}
+    return cfg
 
 
-def _read_secrets(path):
+def _read_toml(path):
     try:
         with open(path, "rb") as f:
             return tomllib.load(f)
@@ -32,11 +38,11 @@ def load_key(cfg, name="slot1"):
     rel = (cfg.get("secrets", {}) or {}).get("path")
     if rel:
         p = Path(rel)
-        d = _read_secrets(p if p.is_absolute() else ROOT / p)
+        d = _read_toml(p if p.is_absolute() else ROOT / p)
     if not d:
         env_path = os.environ.get("WC_SECRETS")
         if env_path:
-            d = _read_secrets(env_path)
+            d = _read_toml(env_path)
     keys = d.get("keys") or {}
     k = str(keys.get(name) or "").strip()
     if k:
@@ -101,7 +107,7 @@ DEFAULT_USER = {"name": "Даша", "gender": "f", "pet_names_on": True,
 def load_user(cfg):
     """Обращение к автору: {name, gender (m|f|n), pet_names_on, pet_names, pet_names_for}.
 
-    Нет секции [user] → DEFAULT_USER; пустое имя в конфиге — осознанное «без имени».
+    Нет секции [user] → DEFAULT_USER; пустое имя в файле — осознанное «без имени».
     `pet_names_for` — имя, для которого составлен список (сменилось имя — нужен новый).
     """
     u = (cfg or {}).get("user") or DEFAULT_USER
@@ -144,14 +150,16 @@ def _set_in_section(txt, section, values):
 
 def save_user(cfg, name="", gender="", pet_names_on=None, pet_names=None,
               pet_names_for=None, path=None):
-    """Записать [user] в config.toml. Поля обращений со значением None не трогаем."""
-    p = Path(path) if path else ROOT / "config.toml"
+    """Записать [user] в user.toml (создать при отсутствии). Поля обращений со значением None не трогаем."""
+    p = Path(path) if path else USER_FILE
     values = {"name": str(name or ""), "gender": str(gender or "")}
     for k, v in (("pet_names_on", pet_names_on), ("pet_names", pet_names),
                  ("pet_names_for", pet_names_for)):
         if v is not None:
             values[k] = v
-    p.write_text(_set_in_section(p.read_text(encoding="utf-8"), "user", values),
+    txt = p.read_text(encoding="utf-8") if p.exists() else \
+        "# Как критик обращается к автору (в .gitignore). Правка: «Как к вам обращаться».\n"
+    p.write_text(_set_in_section(txt, "user", values),
                  encoding="utf-8")
     return p
 

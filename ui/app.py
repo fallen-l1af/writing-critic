@@ -1329,7 +1329,7 @@ class App(tk.Tk):
         return persona_mod.for_prompt(user=config.load_user(self.cfg), limit=limit)
 
     def open_user_dialog(self):
-        """Как обращаться к автору: пол, имя, ласковые обращения (config.toml [user]; D-204/D-207)."""
+        """Как обращаться к автору: пол, имя, ласковые обращения (user.toml; D-204/D-207/D-209)."""
         w = tk.Toplevel(self)
         try: w.transient(self)
         except Exception: pass
