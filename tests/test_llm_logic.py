@@ -140,6 +140,34 @@ class TestChunks(unittest.TestCase):
               "fit": {}, "structures": []}
         self.assertEqual(chunks.build(sc)[0]["cluster"], "Форма и структура")
 
+    def test_no_facet_in_other_cluster(self):
+        from critic import chunks
+        L = load_labels()
+        bad = [f for f in L["facets"]
+               if chunks._cluster({"kind": "facet", "facets": {f}, "digest": False,
+                                   "sev": 0})[0] == 8]
+        self.assertEqual(bad, [])                    # «Прочее» пусто (кроме branching)
+
+    def test_axis_order_covers_all_axes(self):
+        from critic import chunks
+        L = load_labels()
+        miss = [(f, a["id"]) for f, d in L["facets"].items()
+                for a in d.get("axes", []) if a["id"] not in chunks.AXIS_ORDER.get(f, [])]
+        self.assertEqual(miss, [])
+
+    def test_axis_order_sorts_findings(self):
+        from critic import chunks
+        sc = self._script()
+        sc["critique_significant"] = [
+            {"facet": "tension-rhythm", "axis": "stakes", "value": "flat", "evidence": "",
+             "severity": 0.9, "level": "significant", "structure": None, "group": None,
+             "concepts": []},
+            {"facet": "tension-rhythm", "axis": "wave", "value": "weak", "evidence": "",
+             "severity": 0.9, "level": "significant", "structure": None, "group": None,
+             "concepts": []}]
+        c = [x for x in chunks.build(sc) if x["key"] == "facet:tension-rhythm"][0]
+        self.assertEqual([e["axis"] for e in c["critique"]], ["wave", "stakes"])
+
     def test_brief_has_levels_budget_and_refs(self):
         from critic import chunks
         sc = self._script()

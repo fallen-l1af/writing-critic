@@ -37,39 +37,85 @@ DIGEST_FALLBACK = "Мелочи"
 _SIGN_KEYS = (("praise_significant", "+"), ("praise_minor", "+"),
               ("critique_significant", "-"), ("critique_minor", "-"))
 
-# План тем (D-201): порядок кластеров, а severity — только внутри кластера.
-CLUSTERS = ["Форма и структура", "Динамика", "Вовлечение", "Смысл", "Стиль и погружение",
-            "Прочее", "Мелочи"]
+# План тем (D-201/D-202): порядок кластеров, а severity — только внутри кластера.
+CLUSTERS = ["О чём и ради чего", "Форма и структура", "Динамика", "Вовлечение", "Смысл",
+            "Мир", "Стиль, тон и юмор", "Техника", "Прочее", "Мелочи"]
+
+# порядок подтем (осей) ВНУТРИ темы (D-202)
+AXIS_ORDER = {
+    "arc": ["want_need_gap", "lie_believed", "arc_type", "change_evidence", "agency"],
+    "architecture": ["inciting_incident", "causal_chain", "climax", "promise_payoff", "turn_reframe",
+                     "midpoint_turn", "act_stakes", "kisho_parts", "ten_change", "circle_beats",
+                     "journey_stages", "mice_quota", "spine_line", "freytag_pyramid", "act_five"],
+    "form": ["scale"],
+    "genre-contract": ["genre", "crime_conventions", "fairplay", "horror_conventions", "dread_vs_shock",
+                       "spec_conventions", "world_rules", "romance_conventions", "comedy_conventions",
+                       "literary_conventions", "promises_met"],
+    "audience": ["age_band", "appropriateness", "language_complexity"],
+    "hook": ["opening_line", "orientation_speed", "genre_promise"],
+    "tension-rhythm": ["wave", "peak_position", "peak_matches_target", "scene_sequel",
+                       "scene_goal_outcome", "stakes"],
+    "pacing": ["pace", "pace_matches_form", "drag", "event_density"],
+    "ending": ["ending_type", "setup_payoff", "final_image", "emotional_landing"],
+    "character-appeal": ["likeability_hook", "gmc", "flaw", "competence", "roundness"],
+    "theme": ["controlling_idea", "theme_delivery", "on_the_nose", "position_opposition"],
+    "worldbuilding": ["world_delivery", "world_consistency", "specificity", "exposition_load"],
+    "prose": ["show_tell", "psychic_distance", "density", "rhythm", "authorial_voice", "cliche", "crutch"],
+    "narration": ["person", "tense", "reliability", "chronology", "narrative_form"],
+    "imagery": ["imagery_system", "motif", "symbolism"],
+    "tone": ["register", "tone_consistency", "register_matches_genre", "emotional_temperature"],
+    "immersion": ["grounding", "world_specificity", "sensory_channels", "pov_consistency"],
+    "dialogue": ["presence", "subtext", "dialogue_function", "distinct_voices"],
+    "humor": ["joke_density", "humor_type", "laugh_lands", "comedy_mechanics"],
+    "repetition": ["repeats", "crutch"],
+    "continuity": [], "economy": [],
+}
+
+# порядок facet'ов внутри кластера (для склеенных тем вроде «Завязка и финал»)
+FACET_SUB = {"arc": 0, "architecture": 10, "form": 50, "genre-contract": 60, "audience": 70,
+             "hook": 0, "pacing": 5, "tension-rhythm": 10, "ending": 20,
+             "character-appeal": 0, "theme": 0, "worldbuilding": 0,
+             "prose": 0, "narration": 10, "imagery": 20, "tone": 30, "immersion": 40,
+             "dialogue": 50, "humor": 60,
+             "repetition": 0, "continuity": 10, "economy": 20}
 # внутри «Формы»: дуга → конфликтные формы → безконфликтные/прочие → форма → жанр
 STRUCT_ORDER = ["three-act", "five-act", "freytag",
                 "kishotenketsu", "story-circle", "hero-journey", "mice", "story-spine"]
 
 
 def _cluster(c):
-    """(индекс кластера, подпорядок) по плану тем."""
+    """(индекс кластера, подпорядок) по плану тем (D-201/D-202)."""
     fac = {f for f in (c.get("facets") or set()) if f}
     if c.get("digest") or c.get("kind") == "minor":
-        return (6, 0)
+        return (9, 0)                                   # Мелочи — внизу
     if c.get("kind") == "structure":
         sub = 1 + (STRUCT_ORDER.index(c["structure"]) if c.get("structure") in STRUCT_ORDER else 50)
-        return (0, sub)
+        return (1, sub)                                 # Форма и структура
     if c.get("kind") == "genre":
-        return (0, 70)
+        return (1, 70)
     if fac & {"arc"}:
-        return (0, 0)                                   # дуга — раньше каркасов
+        return (1, 0)                                   # дуга — раньше каркасов
     if fac & {"architecture"}:
-        return (0, 50)                                  # общие оси структуры (толчок, кульминация…)
+        return (1, 50)                                  # общие оси структуры
     if fac & {"form"}:
-        return (0, 60)
+        return (1, 60)
+    if fac & {"genre-contract"}:
+        return (1, 80)                                  # жанровые обещания
+    if fac & {"audience"}:
+        return (1, 90)
     if fac & {"tension-rhythm", "pacing", "ending", "hook"}:
-        return (1, 0)
+        return (2, 0)                                   # Динамика
     if fac & {"character-appeal"}:
-        return (2, 0)                                   # симпатия — рядом с напряжением
+        return (3, 0)                                   # Вовлечение
     if fac & {"theme"}:
-        return (3, 0)
-    if fac & {"prose", "immersion", "tone", "imagery", "narration", "dialogue"}:
-        return (4, 0)
-    return (5, 0)
+        return (4, 0)                                   # Смысл
+    if fac & {"worldbuilding"}:
+        return (5, 0)                                   # Мир
+    if fac & {"prose", "immersion", "tone", "imagery", "narration", "dialogue", "humor"}:
+        return (6, 0)                                   # Стиль, тон и юмор
+    if fac & {"repetition", "continuity", "economy"}:
+        return (7, 0)                                   # Техника
+    return (8, 0)                                       # Прочее (branching и пр.)
 
 
 def _order_key(c):
@@ -180,8 +226,14 @@ def build(script, labels=None, local=None, concept_names=None):
         d["sev"] = max([float(e.get("severity") or 0) for e in d["praise"] + d["critique"]] or [0.0])
         d["budget"] = _minor_budget(n)
 
+    for c in chunks + list(digest.values()):
+        for key in ("praise", "critique"):
+            c[key].sort(key=lambda e: (FACET_SUB.get(e["facet"], 99),
+                                       (AXIS_ORDER.get(e["facet"]) or []).index(e["axis"])
+                                       if e["axis"] in (AXIS_ORDER.get(e["facet"]) or []) else 99,
+                                       e["axis"]))
     allc = [c for c in chunks if c["significant"]] + list(digest.values())
-    allc.sort(key=_order_key)                               # план тем (D-201)
+    allc.sort(key=_order_key)                               # план тем (D-201/D-202)
     fit = script.get("fit") or {}
     for c in allc:
         c["cluster"] = CLUSTERS[_cluster(c)[0]]
