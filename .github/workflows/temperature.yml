@@ -1,0 +1,54 @@
+# Замер температуры судьи на бесплатной модели (D-235): запускается вручную, идёт часами, поэтому не на компьютере автора.
+# Ответы складываются в ветку gemma-temperature; следующий запуск продолжает с того же места. Только рассказы из
+# concepts/fixtures (public domain): ветка видна всем.
+name: Замер температуры
+
+on:
+  workflow_dispatch:
+    inputs:
+      stories:
+        description: Рассказы из concepts/fixtures/sources/pd, через пробел
+        required: true
+      first:
+        description: Сколько первых рассказов прогнать раньше остальных
+        default: "0"
+
+permissions:
+  contents: write
+
+concurrency: temperature
+
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      - run: pip install PyYAML
+      - name: Ветка с ответами
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git fetch origin gemma-temperature; then
+            git worktree add -B gemma-temperature out FETCH_HEAD
+          else
+            git worktree add --orphan -b gemma-temperature out
+          fi
+      - name: Замер
+        env:
+          REQUESTY_FREE_KEY: ${{ secrets.REQUESTY_FREE_KEY }}
+          STORIES: ${{ inputs.stories }}
+          FIRST: ${{ inputs.first }}
+        run: |
+          save() {
+            python tools/temperature_report.py report --out out > out/report.md || true
+            git -C out add -A && git -C out commit -qm "Ответы модели" && git -C out push -q origin gemma-temperature || true
+          }
+          (cd concepts/fixtures/sources/pd && for s in $STORIES; do test -f "$s" || { echo "нет $s"; exit 1; }; done)
+          python tools/temperature_report.py run --out out --hours 5.5 --first "$FIRST" \
+            $(for s in $STORIES; do echo "concepts/fixtures/sources/pd/$s"; done) & job=$!
+          while kill -0 $job 2>/dev/null; do sleep 300; save; done
+          code=0; wait $job || code=$?; save; exit $code

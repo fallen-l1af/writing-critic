@@ -114,7 +114,8 @@ per-genre критерии — **D-192**; куски/полный бриф/бю�
 
 ## Инструменты
 `tools/`: `gen_tags_doc`, `coverage_report`, `gen_bibliography` (генераторы артефактов),
-`calibrate_labels` (сверка с ожиданиями), `stability_report` (согласие по осям за N прогонов).
+`calibrate_labels` (сверка с ожиданиями), `stability_report` (согласие по осям за N прогонов), `temperature_report` (температура судьи: круги, согласие, отзывы;
+в облаке — `.github/workflows/temperature.yml`, D-235).
 
 ## Персонаж (не ломать)
 - Обращение к автору — из `user.toml [user]` (пол/имя/ласковые обращения, D-207/D-209); имя/роль персонажа — в `persona.txt`
