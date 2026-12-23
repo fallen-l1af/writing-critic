@@ -62,6 +62,9 @@ FACET_RU = {
 GUTTER_W = 156          # ширина поля картинок (стартовое значение; дальше — по размеру шрифта)
 FACE_LINES = 3          # высота картинки эмоции = 3 строки текста (D-179)
 FACE_SCALE = 0.9        # ...чуть меньше (≈10%), чтобы точно не выше трёх строк (D-183)
+COPY_SCALE = 3          # значок «копировать»: во сколько раз крупнее базового рисунка 18×16
+COPY_DONE_MS = 1500     # мс: сколько после нажатия видна зелёная галочка
+COPY_DONE = "#2f7d4f"
 FACE_ASPECT = 152.0 / 168.0     # соотношение сторон лица (ширина / высота), если контент не найден
 # ссылка на методичку: код концепции (§STR-001) или название раздела (§Структура: каркасы)
 _REF_RE = re.compile(r"§\s*([A-Z]{2,4}-[0-9]{3}|[0-9]{0,2}\.?\s*[А-ЯЁ][А-Яа-яЁё0-9 :,\-]{2,60})")
@@ -1076,8 +1079,7 @@ class App(tk.Tk):
         self.chat.insert("end", text.strip(), tag)
         self._tag_refs(i0, "end-1c")
         if copy:
-            bg = CRITIC if tag.startswith("critic") else CHAT
-            self._copy_mark(text.strip(), bg=bg)
+            self._copy_mark(text.strip(), tag)
         self.chat.insert("end", "\n\n", tag)
         self.chat.see("end")
         self._gutter_redraw()
@@ -1128,24 +1130,60 @@ class App(tk.Tk):
             pass
 
     def _copy_text(self, text):
-        """Положить текст в буфер обмена (тихо, без сообщений)."""
+        """Положить текст в буфер обмена; True — получилось."""
         try:
             self.clipboard_clear()
             self.clipboard_append(text or "")
+            return True
         except Exception:
-            pass
+            return False
 
-    def _copy_mark(self, text, bg=CHAT):
-        """Значок «копировать» (два квадрата) в конце сообщения: клик кладёт текст в буфер."""
+    @staticmethod
+    def _copy_draw(cv, bg, done=False):
+        """Рисунок значка: два квадрата или, сразу после копирования, галочка на зелёном."""
+        k = COPY_SCALE
+        cv.delete("all")
+        cv.configure(bg=COPY_DONE if done else bg)
+        if done:
+            cv.create_line(4 * k, 8 * k, 8 * k, 12 * k, 14 * k, 4 * k, fill=WHITE, width=2 * k,
+                           capstyle="round", joinstyle="round")
+            return
+        cv.create_rectangle(2 * k, 2 * k, 10 * k, 10 * k, outline=MUTED, width=k)
+        cv.create_rectangle(7 * k, 6 * k, 15 * k, 14 * k, outline=ACCENT, width=k)
+
+    def _copy_click(self, cv, text, bg):
+        """Скопировать и показать галочку; повторный клик продлевает её."""
+        if not self._copy_text(text):
+            return
+        if getattr(cv, "done_job", None):
+            cv.after_cancel(cv.done_job)
+
+        def restore():
+            cv.done_job = None
+            if cv.winfo_exists():                  # чат могли очистить раньше
+                self._copy_draw(cv, bg)
+
+        self._copy_draw(cv, bg, done=True)
+        cv.done_job = self.after(COPY_DONE_MS, restore)
+
+    def _copy_mark(self, text, tag):
+        """Значок «копировать» (два квадрата) в конце сообщения: клик кладёт текст в буфер.
+
+        `tag` — тег сообщения: без него значок встаёт у левого края, под картинку эмоции.
+        """
+        bg = USER if tag == "user" else CRITIC
         try:
             self.chat.configure(state="normal")
-            cv = tk.Canvas(self.chat, width=18, height=16, bg=bg, highlightthickness=0,
-                           cursor="hand2")
-            cv.create_rectangle(2, 2, 10, 10, outline=MUTED, width=1)
-            cv.create_rectangle(7, 6, 15, 14, outline=ACCENT, width=1)
-            cv.bind("<Button-1>", lambda _e, t=text: self._copy_text(t))
-            self.chat.insert("end", " ")
+            cv = tk.Canvas(self.chat, width=18 * COPY_SCALE, height=16 * COPY_SCALE, bg=bg,
+                           highlightthickness=0, cursor="hand2")
+            self._copy_draw(cv, bg)
+            cv.bind("<Button-1>", lambda _e: self._copy_click(cv, text, bg))
+            for seq in ("<MouseWheel>", "<Button-4>", "<Button-5>"):   # над значком чат тоже листается
+                cv.bind(seq, lambda e, s=seq: self.chat.event_generate(
+                    s, **({"delta": e.delta} if s == "<MouseWheel>" else {})))
+            self.chat.insert("end", " ", tag)
             self.chat.window_create("end", window=cv)
+            self.chat.tag_add(tag, "end-2c", "end-1c")
             return cv
         except Exception:
             return None
@@ -1184,7 +1222,7 @@ class App(tk.Tk):
         self.chat.insert("end", "Я\n", ("who", "uwho"))
         if len(t) <= LIMIT and t.count("\n") < 10:   # короткое и без «полотна» строк
             self.chat.insert("end", t, "user")
-            self._copy_mark(t, bg=USER)
+            self._copy_mark(t, "user")
             self.chat.insert("end", "\n\n", "user")
             self.chat.see("end")
             return
@@ -1192,7 +1230,9 @@ class App(tk.Tk):
         short = t[:LIMIT].rstrip() + " …"
         self.chat.insert("end", short, ("user", tag))
         self._msg_toggle(tag, t, short)
-        self._copy_mark(t, bg=USER)
+        self._copy_mark(t, "user")
+        self.chat.insert("end", "\n", "user")
+        self.chat.insert("end", "\n")
         self.chat.see("end")
 
     def _msg_toggle(self, tag, full, short):
@@ -1203,7 +1243,7 @@ class App(tk.Tk):
         btn.pack()
         self.chat.insert("end", "\n", "user")          # строка кнопки — у левого края
         self.chat.window_create("end", window=fr)
-        self.chat.insert("end", "\n\n")
+        self.chat.tag_add("user", "end-2c", "end-1c")
         self._collapsed[tag] = {"full": full, "short": short, "btn": btn, "expanded": False}
 
     def _toggle_msg(self, tag):
@@ -2411,8 +2451,10 @@ class App(tk.Tk):
 
         def step(i):
             if i >= n:
+                self._copy_mark(text.strip(), "criticind")   # копировать весь отзыв
+                self._insert("\n", "criticind")
                 self._flush_face()                 # последнее поле
-                self._copy_mark(text.strip(), bg=CRITIC)   # копировать весь отзыв
+                self.chat.see("end")
                 if vote:
                     self._sys(f"прогонов судьи: {vote.get('runs', '?')}"
                               + ("  ⚠ достигнут максимум" if vote.get("maxed") else ""))
