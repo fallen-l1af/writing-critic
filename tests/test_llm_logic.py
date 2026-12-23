@@ -368,6 +368,105 @@ class TestQuotes(unittest.TestCase):
         self.assertIn("Не цитируй писателей по памяти", p.prompt)
 
 
+class TestWaitingBubble(unittest.TestCase):
+    """Облачко ожидания (D-212)."""
+
+    class P:
+        def __init__(self, *says):
+            self.says, self.asked = list(says), []
+
+        def chat(self, model, messages, **k):
+            self.asked.append(messages)
+            s = self.says.pop(0)
+            if isinstance(s, Exception):
+                raise s
+            return s
+
+    def test_reserve_is_stable_and_leaves_every_axis(self):
+        from critic import quotes
+        from critic.knowledge import preferred_folders
+        pool, pref = quotes.pool(), preferred_folders()
+        a = quotes.reserve(pool, "seed", pref)
+        self.assertEqual(a, quotes.reserve(pool, "seed", pref))
+        self.assertNotEqual(a, quotes.reserve(pool, "другой", pref))
+        self.assertGreaterEqual(len(a), 5)
+        self.assertTrue(all(q["folder"] in pref for q in a))
+        axes = lambda qs: {x for q in qs if q["folder"] in pref for x in q["axes"]}  # noqa: E731
+        self.assertEqual(axes(pool), axes([q for q in pool if q not in a]))
+
+    def test_review_never_repeats_bubble_quotes(self):
+        from unittest import mock
+        from critic import normalize, pipeline, quotes, voice
+        story = "Старик вышел к морю. Море молчало, и он молчал. Потом он ушёл домой."
+        seen = {}
+
+        def attach(chunks, bank, **k):
+            seen["bank"] = {q["text"] for q in bank}
+            return []
+
+        with mock.patch.object(pipeline.config, "provider_for", return_value=None), \
+                mock.patch.object(pipeline.genre, "detect", return_value=[]), \
+                mock.patch.object(quotes, "attach", side_effect=attach), \
+                mock.patch.object(voice, "compose", return_value="ок"):
+            pipeline.review(story, judge_fn=lambda: [])
+        spare = {q["text"] for q in quotes.reserve(quotes.pool(), normalize.content_hash(story))}
+        self.assertTrue(spare and seen["bank"])
+        self.assertFalse(spare & seen["bank"])
+
+    def test_talk_real_quotes_no_repeats_and_work_lines(self):
+        from critic import quotes, waiting
+        p = self.P(*[f"Ого, номер {i}!" for i in range(40)])
+        t = waiting.Talk("Рассказ.", p, "m")
+        got = [t.next() for _ in range(14)]
+        qs = [g["quote"]["text"] for g in got if g["quote"]]
+        self.assertEqual(len(qs), len(set(qs)))
+        self.assertLessEqual(set(qs), {q["text"] for q in quotes.pool()})
+        self.assertIsNone(got[2]["quote"])                       # каждое третье — о работе
+        self.assertIn(qs[0].rstrip("."), p.asked[0][1]["content"].replace("„", "«"))
+        self.assertIn("Ого, номер 0!", p.asked[1][1]["content"])     # просим не повторяться
+
+    def test_talk_without_voice(self):
+        from critic import waiting
+        t = waiting.Talk("Рассказ.", self.P(*[RuntimeError("429")] * 60), "m")
+        got = [t.next() for _ in range(3)]
+        self.assertTrue(got[0]["quote"] and got[0]["remark"] == "")
+        self.assertIn(got[2]["remark"], waiting.work_lines())
+        rest = [t.next() for _ in range(40)]
+        self.assertIsNone(rest[-1])                              # всё сказано — молчим
+
+    def test_clean_remark(self):
+        from critic import waiting
+        q = {"text": "Минутная стрелка на часах двигалась скорее, чем моя рука."}
+        self.assertEqual(waiting.clean("[восторг] «Ой, мурашки!»"), "Ой, мурашки!")
+        self.assertEqual(waiting.clean("Поли: Ой!\nСтрашно."), "Ой! Страшно.")
+        self.assertIn("рука", waiting.clean("Ага, «скорее, чем моя рука», как я утром.", q))
+        for bad in ("", "[озорство]", "Как писал Чехов: «в человеке должно быть всё прекрасно»."):
+            with self.assertRaises(ValueError):
+                waiting.clean(bad, q)
+        long = "Раз предложение подлиннее для проверки. " * 8
+        self.assertLessEqual(len(waiting.clean(long)), waiting.REMARK_MAX)
+
+    def test_schedule_and_fade(self):
+        from critic import waiting
+        s = waiting.Schedule(100.0)
+        self.assertTrue(s.want(100.0))                           # реплику просим сразу
+        self.assertFalse(s.show(119.9, True, False))
+        self.assertFalse(s.show(121.0, None, False))             # голос опаздывает — ждём
+        self.assertTrue(s.show(123.0, True, False))
+        self.assertFalse(s.show(179.0, True, False))
+        self.assertTrue(s.show(180.0, True, False))              # отсчёт от начала разбора
+        self.assertFalse(s.show(240.0, True, True))              # прошлое ещё под курсором
+        self.assertFalse(s.show(299.0, True, False))
+        self.assertTrue(s.show(300.0, True, False))
+        self.assertEqual([waiting.alpha(x) for x in (0, 15, 17.5, 20)], [1, 1, 0.5, 0])
+        c = waiting.Clock(0.0)
+        self.assertEqual(c.tick(18.0), 18.0)
+        c.hover = True
+        self.assertEqual(c.tick(60.0), waiting.FADE_FROM)        # под курсором снова целое
+        c.hover = False
+        self.assertEqual(c.tick(62.0), waiting.FADE_FROM + 2)
+
+
 class TestPersonaUser(unittest.TestCase):
     def test_meta_and_user_line(self):
         from critic import persona

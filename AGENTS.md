@@ -39,10 +39,10 @@
 ## Карта кода
 - `critic/`: `config`, `lang`, `normalize`, `knowledge`, `analyzer`, `forms`, `selector`, `provider`,
   `judge`, `consensus`, `verdict`, `voice`, `advisor`, `genre`, `pipeline`, `motifs`, `chunks`,
-  `persona`, `petnames`, `quotes`, `cli`, `__main__`.
-- `ui/`: `app.py` (окно tkinter), `face.py`/`face2.py` (лица), `sheets*.py` + `sheets/`, `make_stickers.py`.
+  `persona`, `petnames`, `quotes`, `waiting`, `cli`, `__main__`.
+- `ui/`: `app.py` (окно tkinter), `face.py`/`face2.py` (лица), `sheets*.py` + `sheets/`, `bubble.py` (облачко ожидания), `make_stickers.py`.
 - `concepts/`: `concepts.txt` (≈173), `labels.txt` (оси/каркасы/жанры, меню ярлыков), `rubric.txt`
-  (веса, формула, порог), `examples.txt` (few-shot), `quotes.txt` (литературные цитаты для голоса, D-208), `fixtures/` (PD-эталоны).
+  (веса, формула, порог), `examples.txt` (few-shot), `quotes.txt` (литературные цитаты для голоса, D-208), `waiting.txt` (запасные реплики облачка, D-212), `fixtures/` (PD-эталоны).
 - `docs/`: `VISION`, `ARCHITECTURE`, `CONVENTIONS`, `GLOSSARY`, `WRITING_GUIDE`, `DECISIONS`, `JOURNAL`,
   `PERSONA`, `MOTIFS`, `EMOTIONS`, `TAGS`, `STICKERS`.
 
@@ -81,6 +81,8 @@ per-genre критерии — **D-192**; куски/полный бриф/бю�
   подводку и связь с рассказом (D-208).
 - Улику судьи сверяет с рассказом **код** (`judge.quote_in_text`): ярлык с выдуманной цитатой или без
   обязательной отбрасывается **до голосования** и уверенность не поднимает (D-210).
+- Облачко ожидания берёт цитаты из `quotes.reserve` (запас по хешу текста), а отзыв их обходит **всегда**, и
+  в CLI тоже: иначе цитаты отзыва зависели бы от того, что успело показаться (I1, D-212).
 - Не выдумывать факты: суть отзыва приходит из скрипта разбора (улики), не из модели.
 
 ## Инструменты

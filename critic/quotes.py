@@ -7,6 +7,7 @@
 
 import hashlib
 import re
+from collections import Counter
 
 from .knowledge import (author_folder, load_examples, load_examples_local, load_labels,
                         load_literature, load_manifest, load_quotes, preferred_folders)
@@ -15,6 +16,7 @@ QUOTES_MAX = 2           # цитат на отзыв
 QUOTES_ONE_BELOW = 4     # значимых тем меньше — хватит одной
 QUOTE_BONUS = 2          # предложений теме сверх бюджета: подводка + связь с рассказом
 LEN_MIN, LEN_MAX = 20, 220
+RESERVE_MAX = 8          # цитат, отложенных для облачка ожидания (D-212)
 
 _MARK = re.compile(r"[«„“\"]?\[\s*Ц\s*(\d+)\s*\][»“”\"]?", re.I)
 
@@ -66,6 +68,25 @@ def pool(labels=None):
             key = (lab.get("facet"), lab.get("axis"))
             if e.get("kind") == "example" and str(lab.get("value")) in ok.get(key, ()):
                 add(e, {key}, 1)
+    return out
+
+
+def reserve(quotes, seed="", preferred=None, limit=RESERVE_MAX):
+    """Цитаты для облачка ожидания (D-212): отзыв их не берёт, поэтому повторов не бывает.
+
+    Пока идёт разбор, цитаты отзыва ещё неизвестны, а менять их из-за показанного облачка нельзя
+    (I1). Поэтому запас зависит только от текста (`seed`) и банка. Берём лишь те, без которых у
+    каждой оси остаётся другая цитата приоритетного автора; примеры судьи (обрывки) не берём.
+    """
+    preferred = set(preferred if preferred is not None else preferred_folders())
+    bank = [q for q in quotes if q["folder"] in preferred] or list(quotes)
+    left = Counter(a for q in bank for a in q["axes"])
+    out = []
+    for q in sorted((q for q in bank if q["rank"] == 0),
+                    key=lambda q: hashlib.md5((seed + q["text"]).encode("utf-8")).hexdigest()):
+        if len(out) < limit and all(left[a] > 1 for a in q["axes"]):
+            left.subtract(q["axes"])
+            out.append(q)
     return out
 
 
@@ -136,12 +157,21 @@ def _collapse(text, quotes):
     return text or ""
 
 
-def _signed(q):
+def quoted(q):
+    """Дословный текст в «ёлочках», без подписи."""
     body = q["text"].replace("«", "„").replace("»", "“")
     body = ("…" if body[0].islower() else "") + body      # обрывок фразы — с многоточием
     body = body[:-1] if body.endswith(".") else body + ("" if body[-1] in "!?…“" else "…")
-    title = f", «{q['title']}»" if q.get("title") else ""
-    return f"«{body}» ({q['author']}{title})"
+    return f"«{body}»"
+
+
+def source(q):
+    """Подпись: автор и, если известно, название."""
+    return q["author"] + (f", «{q['title']}»" if q.get("title") else "")
+
+
+def _signed(q):
+    return f"{quoted(q)} ({source(q)})"
 
 
 def render(text, quotes):

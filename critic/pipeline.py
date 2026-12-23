@@ -83,9 +83,10 @@ def review(text, cfg=None, use_llm=True, temperature=0.0, judge_fn=None, tone=No
             pass
     entries = list((load_examples() or {}).get("examples", [])) \
         + list((load_examples_local() or {}).get("examples", []))
+    pref = preferred_folders()
     fl = few_shot_limit(params, len(ctx.get("facets") or []))
     fs = judge.few_shot_text(examples_for(entries, ctx["concepts"], ctx["facets"],
-                                          limit=fl, preferred=preferred_folders()))
+                                          limit=fl, preferred=pref))
     # мультивыбор каркаса (D-190) + per-genre критерии (D-192)
     structs = structures.applicable(ctx["labels"], ctx["concepts"], ctx["form"])
     genres = [g for g in (ctx["form"].get("genre") or []) if g and g != "unclear"]
@@ -134,8 +135,10 @@ def review(text, cfg=None, use_llm=True, temperature=0.0, judge_fn=None, tone=No
     out["chunk_brief"] = chunks.brief(script, cchunks, concept_names=cnames, intents=ints)
     # цитаты — после chunk_brief: в диалог метки [Ц1] не нужны (D-208)
     try:
-        out["quotes"] = quotes.attach(cchunks, quotes.pool(ctx["labels"]),
-                                      story=ctx["norm"], seed=ctx["hash"])
+        bank = quotes.pool(ctx["labels"])
+        spare = {q["text"] for q in quotes.reserve(bank, ctx["hash"], pref)}   # облачко (D-212)
+        out["quotes"] = quotes.attach(cchunks, [q for q in bank if q["text"] not in spare],
+                                      preferred=pref, story=ctx["norm"], seed=ctx["hash"])
     except Exception as e:                       # битый файл цитат не должен ронять отзыв
         out["quotes"] = []
         if progress:

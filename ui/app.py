@@ -33,6 +33,7 @@ sys.path.insert(0, HERE)
 
 import face  # noqa: E402  (ui/face.py)
 import sheets as sheets_mod  # noqa: E402  (ui/sheets.py)
+from bubble import Bubble  # noqa: E402  (ui/bubble.py)
 from critic import config, petnames, pipeline  # noqa: E402
 from critic import motifs as motifs_mod  # noqa: E402
 from critic.provider import Provider, ProviderError  # noqa: E402
@@ -284,6 +285,10 @@ class App(tk.Tk):
         self.chat.bind("<Configure>", lambda e: self._gutter_redraw(), add="+")
         for seq in ("<MouseWheel>", "<Button-4>", "<Button-5>"):   # колесо/тачпад — переставить поля
             self.chat.bind(seq, lambda e: self.after_idle(self._gutter_redraw), add="+")
+        # облачко Поли, пока идёт разбор: полоса над чатом + хвостик на лице (D-212)
+        self.bubble = Bubble(self, self.face_canvas,
+                             tk.Canvas(right, bg=CHAT, highlightthickness=0, height=1),
+                             chatwrap, inp, CHAT)
         self.chat.tag_configure("user", background=USER, foreground=WHITE,
                                 lmargin1=28, lmargin2=28, rmargin=40, justify="left")
         self.chat.tag_configure("critic", background=CRITIC, foreground=WHITE,
@@ -915,6 +920,19 @@ class App(tk.Tk):
             img = self._sheet_photo(name, w, h, blink=self._blink_on)
             if img:
                 c.create_image(w / 2.0, h / 2.0, image=img)
+        if getattr(self, "bubble", None):
+            self.bubble.redraw_tail()
+
+    # ---- облачко ожидания (ui/bubble.py)
+    def bubble_font(self):
+        """Кегль облачка в пикселях — от строки чата: растёт вместе с A+/A−."""
+        return max(14, int(tkfont.Font(font=self.chat["font"]).metrics("linespace") * 1.1))
+
+    def on_bubble(self, item):
+        """Лицо на время реплики; облачка нет — снова задумчивое, как весь разбор."""
+        if self._busy:
+            self._set_face_named("задумчива" if item is None else
+                                 "умилена" if item.get("quote") else "внимательна")
 
     # ---- «живое» лицо: планировщик эмоций с правилами (см. docs/EMOTIONS.md)
     def _start_idle(self):
@@ -1996,6 +2014,8 @@ class App(tk.Tk):
         ctx = {"cfg": cfg, "use_llm": not self.local_only.get(),
                "temperature": self.temperature.get(), "tone": self._tone(),
                "motifs": self._motifs}
+        if ctx["use_llm"]:
+            self.bubble.start(text, cfg)
         threading.Thread(target=self._worker_analysis, args=(text, ctx), daemon=True).start()
 
     def _tone(self):
@@ -2292,6 +2312,7 @@ class App(tk.Tk):
         self._finish()
 
     def _done_analysis(self, res):
+        self.bubble.stop()
         a = res.get("analysis", {})
         form = res.get("form", {})
         meta = (f"форма: {form.get('scale','?')}  |  слов: {a.get('word_count','?')}  |  "
@@ -2426,6 +2447,7 @@ class App(tk.Tk):
                       self.t_sas.get())
 
     def _err(self, msg):
+        self.bubble.stop()
         self._stop_loading()
         self._sys(msg)
         self.set_face(0.3, 0.8, 0.5)
