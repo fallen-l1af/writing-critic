@@ -1,0 +1,84 @@
+# Сравнение вариантов промпта судьи на бесплатной модели (D-238): запускается вручную, идёт часами.
+# Ответы и report.md складываются в ветку gemma-prompts; следующий запуск продолжает с того же места. Ветка видна всем,
+# поэтому рассказы — только из concepts/fixtures (public domain).
+name: Варианты промпта
+
+on:
+  workflow_dispatch:
+    inputs:
+      variants:
+        description: имя=коммит через пробел; первый — с чем сравниваем
+        required: true
+      longest:
+        description: Целиком — рассказы не длиннее стольких знаков, от остальных — начало
+        default: "26000"
+      first:
+        description: Рассказы, с которых начать (имена файлов без .txt, через запятую)
+        default: ""
+      probe:
+        description: вариант:сколько — пробы ответа по готовым раздумьям
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency: temperature
+
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 358
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      - run: pip install PyYAML
+      - name: Ветка с ответами
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git fetch origin gemma-prompts; then
+            git worktree add -B gemma-prompts out FETCH_HEAD
+          else
+            git worktree add --orphan -b gemma-prompts out
+          fi
+      - name: Запросы
+        env:
+          VARIANTS: ${{ inputs.variants }}
+          LONGEST: ${{ inputs.longest }}
+        run: |
+          whole=(); long=()
+          while read -r f; do
+            if [ "$(python -c 'import sys; print(len(open(sys.argv[1], encoding="utf-8").read()))' "$f")" -le "$LONGEST" ]
+            then whole+=("$f"); else long+=("$f"); fi
+          done < <(find concepts/fixtures/sources/pd -name '*.txt' | sort)
+          for v in $VARIANTS; do
+            name="${v%%=*}"
+            git worktree add --detach "$RUNNER_TEMP/$name" "${v#*=}"
+            build="python tools/prompt_report.py build --code $RUNNER_TEMP/$name --name $name --out out --work $RUNNER_TEMP/work"
+            $build "${whole[@]}"
+            $build --start 3000 "${long[@]}"
+          done
+          ls "$RUNNER_TEMP/work" | wc -l
+      - name: Замер
+        env:
+          REQUESTY_FREE_KEY: ${{ secrets.REQUESTY_FREE_KEY }}
+          VARIANTS: ${{ inputs.variants }}
+          FIRST: ${{ inputs.first }}
+          PROBE: ${{ inputs.probe }}
+        run: |
+          names=$(for v in $VARIANTS; do printf '%s,' "${v%%=*}"; done); names="${names%,}"
+          save() {
+            for v in $VARIANTS; do
+              python tools/prompt_report.py read --code "$RUNNER_TEMP/${v%%=*}" --name "${v%%=*}" --out out --work "$RUNNER_TEMP/work" || true
+            done
+            python tools/prompt_report.py report --out out --names "$names" > "$RUNNER_TEMP/report.md" && mv "$RUNNER_TEMP/report.md" out/report.md || true
+            git -C out add -A && git -C out commit -qm "Ответы модели" && git -C out push -q origin gemma-prompts || true
+          }
+          python tools/prompt_report.py run --out out --work "$RUNNER_TEMP/work" --names "$names" --hours 5.6 \
+            --first "$FIRST" --probe "$PROBE" & job=$!
+          while kill -0 $job 2>/dev/null; do sleep 300; save; done
+          code=0; wait $job || code=$?; save; exit $code
