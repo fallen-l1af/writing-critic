@@ -1,27 +1,27 @@
 # Варианты промпта судьи, температура 0
 
-Ответов: 116. Рассказов, где ответили все варианты: 18; сводка — только по ним.
+Ответов: 120. Рассказов, где ответили все варианты: 19; сводка — только по ним.
 
 | вариант | ответов | кругов | рассказов с кругом | не разобрано | секунд | раздумий, зн. | первый проход без цитат, зн. | ярлыков по делу | с цитатой | выдумано цитат | без нужной цитаты | важных находок | прогоны совпали |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| old | 36 | 0 | 0 | 0 | 206 | 10654 | 6466 | 50 | 20 | 1.3 | 19.9 | 20 | 100% |
-| v3 | 36 | 0 | 0 | 0 | 164 | 10961 | 6400 | 69 | 52 | 2.1 | 0.8 | 33 | 100% |
-| v4 | 36 | 0 | 0 | 0 | 152 | 12350 | 6201 | 68 | 53 | 2.1 | 1.7 | 33 | 100% |
+| old | 38 | 0 | 0 | 0 | 205 | 10526 | 6494 | 51 | 21 | 1.3 | 19.5 | 21 | 100% |
+| v3 | 38 | 0 | 0 | 0 | 164 | 10920 | 6473 | 70 | 53 | 2.0 | 0.7 | 33 | 100% |
+| v4 | 38 | 0 | 0 | 0 | 151 | 12239 | 6256 | 69 | 54 | 1.9 | 1.6 | 33 | 100% |
 
 ## Согласие вариантов на одних и тех же рассказах
 
 | пара | рассказов | ярлыки | важные находки |
 |---|---|---|---|
-| old и v3 | 18 | 85% | 48% |
-| old и v4 | 18 | 85% | 49% |
-| v3 и v4 | 18 | 89% | 75% |
+| old и v3 | 19 | 85% | 50% |
+| old и v4 | 19 | 85% | 50% |
+| v3 и v4 | 19 | 89% | 76% |
 
 ## Что сдвинулось относительно первого варианта
 
 Оси, где значение менялось чаще всего.
 
-- v3: character-appeal.competence: some → yes (4); dialogue.presence: minimal → moderate (4); architecture.fit_freytag: strong → partial (3); dialogue.distinct_voices: yes → partial (3); architecture.fit_story-circle: partial → weak (3); prose.authorial_voice: distinct → generic (3); architecture.fit_kishotenketsu: none → partial (3); architecture.fit_freytag: partial → strong (2); architecture.turn_reframe: yes → no (2); architecture.fit_three-act: strong → partial (2); architecture.fit_kishotenketsu: none → weak (2); dialogue.presence: dominant → moderate (2)
-- v4: dialogue.presence: minimal → moderate (4); architecture.fit_three-act: partial → weak (3); dialogue.presence: dominant → moderate (3); narration.person: third-omniscient → third-limited (3); character-appeal.competence: some → yes (3); architecture.fit_kishotenketsu: none → weak (3); architecture.turn_reframe: yes → no (2); imagery.motif: absent → effective (2); ending.ending_type: twist-prepared → earned (2); architecture.inciting_incident: missing → early (2); architecture.fit_three-act: none → weak (2); hook.opening_line: strong → neutral (2)
+- v3: character-appeal.competence: some → yes (4); dialogue.presence: minimal → moderate (4); architecture.fit_freytag: strong → partial (3); dialogue.distinct_voices: yes → partial (3); architecture.fit_story-circle: partial → weak (3); prose.authorial_voice: distinct → generic (3); architecture.fit_kishotenketsu: none → partial (3); architecture.fit_freytag: partial → strong (2); architecture.fit_mice: partial → strong (2); architecture.turn_reframe: yes → no (2); architecture.fit_three-act: strong → partial (2); architecture.fit_kishotenketsu: none → weak (2)
+- v4: narration.person: third-omniscient → third-limited (4); dialogue.presence: minimal → moderate (4); architecture.fit_three-act: partial → weak (3); dialogue.presence: dominant → moderate (3); character-appeal.competence: some → yes (3); architecture.fit_kishotenketsu: none → weak (3); architecture.turn_reframe: yes → no (2); imagery.motif: absent → effective (2); ending.ending_type: twist-prepared → earned (2); architecture.inciting_incident: missing → early (2); architecture.fit_three-act: none → weak (2); hook.opening_line: strong → neutral (2)
 
 ## Ответ по готовым раздумьям
 
@@ -50,7 +50,7 @@
 | london-sila-silnyh-nachalo | 211 / 10 / 53 / 28 | 166 / 11 / 64 / 45 | 174 / 15 / 62 / 38 |
 | london-vkus-myasa-nachalo | 201 / 9 / 57 / 28 | 137 / 8 / 73 / 45 | 139 / 11 / 76 / 66 |
 | poe-serdce-oblichitel | 185 / 7 / 65 / 42 | 141 / 9 / 72 / 60 | 115 / 9 / 72 / 65 |
-| pushkin-mocart-i-salieri | 189 / 8 / не разобран | 155 / 10 / не разобран |  |
+| pushkin-mocart-i-salieri | 189 / 8 / 64 / 38 | 155 / 10 / 77 / 61 | 134 / 10 / 77 / 67 |
 | reid-legenda-o-belom-kone | 223 / 13 / 44 / 16 | 200 / 15 / 67 / 59 | 183 / 15 / 68 / 60 |
 | saltykov-muzhik-dvuh-generalov | 206 / 11 / 47 / 14 | 156 / 10 / 75 / 68 | 143 / 12 / 76 / 59 |
 | wells-neopytnoe-prividenie-nachalo | 194 / 9 / 47 / 18 | 146 / 9 / 60 / 33 | 109 / 9 / 60 / 36 |
