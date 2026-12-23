@@ -954,6 +954,9 @@ class App(tk.Tk):
             try: self.after_cancel(self._blink_job)
             except Exception: pass
             self._blink_job = None
+        if self._blink_on:             # прервали моргание — открыть глаза, иначе закрыты до следующего
+            self._blink_on = False
+            self._draw_face()
         job = getattr(self, "_mischief_job", None)
         if job:
             try: self.after_cancel(job)
