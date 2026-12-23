@@ -58,7 +58,14 @@ class Circle(Exception):
 def must_name(body):
     """Оси меню судьи из запроса: пока в раздумьях названы не все, отвечать по ним рано. У прочих запросов пусто."""
     text = "\n".join(str(m.get("content")) for m in body.get("messages") or [])
-    return re.findall(r"^  ([\w-]+)(?: \[[\w-]+\])? \((?:required|helpful|none)\):", text, re.M)
+    return re.findall(r"^  ([\w-]+)(?: \[[\w-]+\])? \([^()]*цитат[^()]*\): ", text, re.M)
+
+
+def decided(question, thoughts):
+    """Все ли оси названы в раздумьях; «Inciting Incident» — тоже имя оси inciting_incident."""
+    letters = lambda s: re.sub(r"[\W_]+", "", s.lower())      # noqa: E731
+    seen = letters(thoughts)
+    return all(letters(a) in seen for a in must_name(question))
 
 
 def finishing(body, thoughts):
@@ -103,7 +110,7 @@ def _post(url, headers, body, timeout, retries):
             circled = body is finish and e.code == 400            # не умеет отвечать без раздумий
         except Circle as e:
             last, circled = ProviderError(str(e)), True
-            if finish is None and e.thoughts and all(a in e.thoughts for a in must_name(question)):
+            if finish is None and e.thoughts and decided(question, e.thoughts):
                 tell("модель пошла по кругу, прошу ответить по её раздумьям")
                 body = finish = finishing(question, e.thoughts)
                 time.sleep(1.5)

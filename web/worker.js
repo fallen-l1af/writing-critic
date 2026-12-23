@@ -92,7 +92,7 @@ async function ask({ url, headers, body: question, timeout, retries, finish: wor
     }
     if (body === finish && (res.data ? !complete(res.data) : /^HTTP 400/.test(res.error)))     // не умеет отвечать без раздумий
       Object.assign(res, { data: null, error: "модель ходит по кругу в раздумьях", again: true, circle: true });
-    if (res.circle && !finish && res.thoughts && must.every((axis) => res.thoughts.includes(axis))) {
+    if (res.circle && !finish && res.thoughts && decided(must, res.thoughts)) {
       tell("модель пошла по кругу, прошу ответить по её раздумьям");
       body = finish = { ...question, reasoning_effort: "none", messages: [...question.messages,
         { role: "assistant", content: res.thoughts }, { role: "user", content: words }] };
@@ -116,6 +116,13 @@ async function ask({ url, headers, body: question, timeout, retries, finish: wor
     tell(res.quiet ? "сервис замолчал, спрашиваю ещё раз" : "сбой у сервиса, спрашиваю ещё раз");
     await pause(1500 * (attempt + 1));
   }
+}
+
+// Все ли оси меню названы в раздумьях; «Inciting Incident» — тоже имя оси inciting_incident.
+function decided(axes, thoughts) {
+  const letters = (s) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+  const seen = letters(thoughts);
+  return axes.every((axis) => seen.includes(letters(axis)));
 }
 
 function complete(data) {
