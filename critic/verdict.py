@@ -30,13 +30,14 @@ def build(consensus_items, labels, rubric, local=None, threshold=None,
             continue
         grp = st_mod.group_of_axis(labels, it["facet"], it["axis"])
         st = grp if it["facet"] == "architecture" else None
+        ax = st_mod.axis_index(labels).get((it["facet"], it["axis"])) or {}
         w = float(weights.get(it["facet"], 0.5))
         if st:
             w *= float(wstruct.get(st, 1.0))
         sev = round(w * (1.0 if it["confidence"] == "high" else 0.5), 3)
         entry = {"facet": it["facet"], "axis": it["axis"], "value": it["value"],
                  "evidence": it["evidence"], "severity": sev, "structure": st,
-                 "group": grp,
+                 "group": grp, "concepts": list(ax.get("concepts") or []),
                  "level": "significant" if sev >= threshold else "minor"}
         (praise if pol == "ok" else critique).append(entry)
 

@@ -1850,6 +1850,10 @@ class App(tk.Tk):
 
         if res.get("review"):
             out.append("ОТЗЫВ КРИТИКА:\n" + res["review"][:3000])
+        cb = res.get("chunk_brief")
+        if cb:                                  # полный бриф: вкл. незначимые — обсуждаемо в диалоге (D-197)
+            out.append("ПОЛНЫЙ БРИФ ПО ТЕМАМ (все находки критика, в т.ч. незначимые —\n"
+                       "об этом можно спрашивать и обсуждать):\n" + cb)
         return "\n\n".join(out) or meta
 
     def _chat_context(self, budget=3500):

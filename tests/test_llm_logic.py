@@ -91,6 +91,47 @@ class TestProviders(unittest.TestCase):
         self.assertEqual(config.roles(cfg), {"judge": "slot1", "voice": "slot1"})
 
 
+class TestChunks(unittest.TestCase):
+    def _script(self):
+        return {
+            "praise_significant": [{"facet": "architecture", "axis": "climax", "value": "clear",
+                                    "evidence": "", "severity": 1.0, "level": "significant",
+                                    "structure": None, "group": None, "concepts": ["STR-001"]}],
+            "critique_significant": [{"facet": "architecture", "axis": "kisho_parts",
+                                      "value": "missing-ten", "evidence": "x", "severity": 0.9,
+                                      "level": "significant", "structure": "kishotenketsu",
+                                      "group": "kishotenketsu", "concepts": ["STR-008"]}],
+            "praise_minor": [{"facet": "prose", "axis": "density", "value": "controlled",
+                              "evidence": "", "severity": 0.4, "level": "minor",
+                              "structure": None, "group": None, "concepts": []}],
+            "critique_minor": [{"facet": "tone", "axis": "register", "value": "lyrical",
+                                "evidence": "", "severity": 0.3, "level": "minor",
+                                "structure": None, "group": None, "concepts": []}],
+            "fit": {"kishotenketsu": "strong"}, "structures": ["kishotenketsu"]}
+
+    def test_chunk_grouping_and_levels(self):
+        from critic import chunks
+        ch = chunks.build(self._script())
+        keys = {c["key"] for c in ch}
+        self.assertIn("structure:kishotenketsu", keys)
+        self.assertIn("facet:Структура", keys)      # architecture → супер-тема
+        self.assertIn("facet:Стиль", keys)          # prose + tone слиты в «Стиль»
+        st = [c for c in ch if c["key"] == "structure:kishotenketsu"][0]
+        self.assertTrue(st["significant"])
+        self.assertEqual(st["fit"], "strong")
+        self.assertEqual(ch[0]["key"], "facet:Структура")   # сортировка по severity
+
+    def test_brief_has_levels_and_refs(self):
+        from critic import chunks
+        sc = self._script()
+        b = chunks.brief(sc, chunks.build(sc), concept_names={"STR-008": "Ки-сё-тэн-кэцу"},
+                         max_minor=2)
+        self.assertIn("не больше 2 мелких", b)
+        self.assertIn("§STR-008 Ки-сё-тэн-кэцу", b)
+        self.assertIn("[значимо]", b)
+        self.assertIn("[мелко]", b)
+
+
 class TestMultiAxes(unittest.TestCase):
     def test_canon_multi_order_independent(self):
         vals = ["a", "b", "c"]

@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """Оркестрация: локальный контур + LLM-половина (судья → консенсус → вердикт → голос)."""
 
-from . import (analyzer, config, consensus, forms, genre, judge, lang as langmod,
-               normalize, structures, verdict, voice)
+from . import (analyzer, chunks, config, consensus, forms, genre, judge,
+               lang as langmod, normalize, structures, verdict, voice)
 from .knowledge import (examples_for, load_concepts, load_examples,
                         load_examples_local, load_labels, load_rubric,
                         preferred_folders)
@@ -122,6 +122,11 @@ def review(text, cfg=None, use_llm=True, temperature=0.0, judge_fn=None, tone=No
             if f and f not in top_facets:
                 top_facets.append(f)
     guide = guide_for_findings(top_facets, limit=3, structures=active)
+    # смысловые куски: ПОЛНЫЙ бриф (знание) голосу и в диалог (D-197)
+    cchunks = chunks.build(script, labels=ctx["labels"], local=ctx["analysis"])
+    _cs = ctx["concepts"]
+    cnames = {c["id"]: c.get("name", "") for c in (_cs.get("concepts") if isinstance(_cs, dict) else _cs)}
+    out["chunk_brief"] = chunks.brief(script, cchunks, concept_names=cnames)
     # D-51: голос тяжёлый в разборе; при economy_voice — лёгкий (models.chat)
     if params.get("economy_voice"):
         vm = pc["models"].get("chat") or pc["models"].get("voice") or jm
@@ -134,7 +139,7 @@ def review(text, cfg=None, use_llm=True, temperature=0.0, judge_fn=None, tone=No
                                  soft_target=tuple(pc.get("output", {}).get("soft_target_sentences", [4, 8])),
                                  guide=guide, motifs=motifs,
                                  timeout=params.get("voice_timeout", 90),
-                                 params=params)
+                                 params=params, chunks=cchunks, concept_names=cnames)
     except Exception as e:                       # голос не ответил — краткая сводка разбора
         text_out = _fallback_review(script, e)
     out.update({"consensus": items, "vote": meta, "script": script, "review": text_out})

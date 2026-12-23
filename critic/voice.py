@@ -2,6 +2,8 @@
 """Голос персонажа: озвучивает скрипт вердикта (VISION I4, docs/PERSONA.md)."""
 
 import re
+
+from . import chunks as chunks_mod
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -15,7 +17,7 @@ SYSTEM = (
     "\n\nРИТМ И ЖИВОСТЬ (важно):\n"
     "• Одна-две мысли на предложение, не больше. Коротко, разговорно. "
     "НИКАКИХ перечислений через запятую из трёх и более находок и никаких списков.\n"
-    "• Весь отзыв — 2–4 крупных блока по 2–5 предложений. Мысль не бросай на полуслове: "
+    "• Каждая ТЕМА из брифа — отдельный блок, 2–5 предложений. Мысль не бросай на полуслове: "
     "разворачивай её в 2–3 предложения (что не так и почему это важно).\n"
     "• Живые реакции (восклицание, наивный вопрос, «ой», «ну нет», «стоп, а вот тут…») — "
     "1–2 на блок, НЕ в каждом предложении.\n"
@@ -127,10 +129,12 @@ def _norms(shown, params=None):
             "max_thoughts_per_sentence": mps}
 
 
-def _rhythm_block(norms):
+def _rhythm_block(norms, n_topics=None, max_minor=None):
+    blocks = f" (тем: {n_topics})" if n_topics else ""
+    minor = (f"; мелких тем — не больше {max_minor}" if max_minor is not None else "")
     return (
         "\n\nРИТМ (сколько чего ждём):\n"
-        f"• мыслей в выводе: {norms['thoughts']} — разбей их на 2–4 блока по 2–5 предложений;\n"
+        f"• мыслей в брифе: {norms['thoughts']}; блоков{blocks} — один блок на тему по 2–5 предложений{minor};\n"
         f"• живых реакций — 1–2 на блок (не в каждом предложении);\n"
         f"• шуток из твоих образов: {norms['jokes_min']}–{norms['jokes_max']} на весь отзыв "
         "(не в каждом предложении и не в соседних);\n"
@@ -171,16 +175,18 @@ def style_problems(text, norms, motif_names=()):
     return probs
 
 
-def compose(provider, model, script, tone=None, soft_target=(4, 8), temperature=0.7,
-            guide="", motifs=None, timeout=None, params=None):
+def compose(provider, model, script, tone=None, soft_target=(10, 30), temperature=0.7,
+            guide="", motifs=None, timeout=None, params=None, chunks=None, concept_names=None):
     tone = tone or {}
     t = (f"тон: энтузиазм={tone.get('enthusiasm', 0.6)}, "
          f"обидчивость={tone.get('offense', 0.5)}, язвительность={tone.get('sass', 0.5)}; "
-         f"мягкая цель длины: {soft_target[0]}–{soft_target[1]} предложений.")
+         f"мягкая цель длины: {soft_target[0]}-{soft_target[1]} предложений (ориентир, не жёстко).")
     p = params or {}
-    body, shown = _script_text(script, max_sig=int(p.get("script_max_significant", 3) or 3),
-                               max_minor=int(p.get("script_max_minor", 2) or 2))
-    norms = _norms(shown, p)
+    chunks = chunks if chunks is not None else chunks_mod.build(script)
+    max_minor = int(p.get("script_max_minor", 2) or 2)
+    body = chunks_mod.brief(script, chunks, concept_names=concept_names, max_minor=max_minor)
+    sig_n = sum(len(c["praise"]) + len(c["critique"]) for c in chunks if c.get("significant"))
+    norms = _norms(max(1, sig_n), p)
     m = ""
     if motifs:
         from .motifs import prompt_block
@@ -193,14 +199,17 @@ def compose(provider, model, script, tone=None, soft_target=(4, 8), temperature=
         g = ("\n\nМЕТОДИЧКА (подсказка по приёмам; опирайся на неё в советах и ОБЯЗАТЕЛЬНО "
              "укажи код концепции в формате §STR-001 — в окне он кликабельный; саму методичку "
              "НЕ пересказывай):\n" + guide)
-    user = (f"{t}\n\nВЫВОДЫ АНАЛИЗА (озвучь, не пересказывай дословно):\n"
-            f"{body}{g}{m}{_rhythm_block(norms)}\n\n"
-            "Напиши отзыв критика: 2–4 блока по 2–5 предложений, живо, без списков. "
-            "Метку эмоции ставь один раз — в начале каждого блока. Только текст отзыва.")
+    n_topics = len([c for c in chunks if c.get("significant")])
+    user = (f"{t}\n\n{body}{g}{m}{_rhythm_block(norms, n_topics, max_minor)}\n\n"
+            "Напиши отзыв критика. РАССУЖДАЙ, а не выдавай справку: каждый блок начинай с гипотезы "
+            "о замысле («похоже, ты хотел…», «выглядит так, будто…», «если ты целился в…», "
+            "«мне кажется, ты ведёшь к…», «история будто просится в…», «такое чувство, задумано "
+            "было…»), дальше — что в этом работает, что мешает и почему, что поменять. Не перечисляй "
+            "уровни («с высокой вероятностью структура…») и не приписывай каркасы/жанры, которых нет "
+            "в брифе. Один блок — одна тема, метка эмоции в начале блока. Только текст отзыва.")
     system = SYSTEM + "\n\n---\nПРАВИЛА ПЕРСОНАЖА:\n" + _persona()
     msgs = [{"role": "system", "content": system}, {"role": "user", "content": user}]
     text = provider.chat(model, msgs, temperature=temperature, timeout=timeout).strip()
-    # один короткий ретрай, если ритм явно нарушен
     tries = int(p.get("style_retry", 1) or 0)
     names = [motifs.get("main")] + list(motifs.get("others") or []) if isinstance(motifs, dict) else []
     while tries > 0:
@@ -209,7 +218,7 @@ def compose(provider, model, script, tone=None, soft_target=(4, 8), temperature=
             break
         tries -= 1
         msgs = msgs + [{"role": "assistant", "content": text},
-                       {"role": "user", "content": "Перепиши короче и живее, исправив: "
+                       {"role": "user", "content": "Перепиши живее, исправив: "
                         + "; ".join(probs) + ". Только текст отзыва."}]
         try:
             text = provider.chat(model, msgs, temperature=temperature, timeout=timeout).strip()
