@@ -13,6 +13,7 @@ import time
 import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
+from contextvars import ContextVar
 
 
 class ProviderError(Exception):
@@ -25,42 +26,145 @@ class EmptyAnswer(ProviderError):
 
 BUSY_WAITS = (10, 20, 30, 30)       # с: паузы, когда сервис просит подождать (429, D-230)
 
+# Ответ просим потоком: видно, что модель жива, и можно заметить круг (D-231). Поэтому таймаут — предел молчания, а не
+# всего ответа. Модель, которая уже присылала раздумья, долго молчать не должна; остальным даём больше.
+# Те же числа и те же слова — в web/worker.js: в браузере запросы делает он.
+QUIET, QUIET_THINKER = 300, 120
+# Раздумья пошли по кругу, если их конец уже встречался в них слово в слово несколько раз (D-230).
+# Вопрос, на котором это случилось, и следующие прогоны судьи задают сразу с большей температурой.
+CIRCLE_TAIL, CIRCLE_TIMES = 200, 4
+_thinkers, _cured = set(), {}
+_tell = ContextVar("tell", default=None)
+
+
+def follow(tell):
+    """Сообщать tell(строка), что с запросами этого потока: «размышляет, 8400 зн.». Потоки облачка сюда не попадают."""
+    _tell.set(tell)
+
+
+class Circle(Exception):
+    pass
+
 
 def _post(url, headers, body, timeout, retries):
-    """POST JSON с повторами на 429/5xx. Возвращает распарсенный JSON."""
+    """POST JSON с повторами на 429/5xx, молчание и круг в раздумьях. Возвращает распарсенный JSON."""
+    tell = _tell.get() or (lambda _s: None)
     waits = list(BUSY_WAITS) if int(retries) else []
-    req = urllib.request.Request(url, data=json.dumps(body).encode("utf-8"), headers=headers)
-    last = None
-    attempt = 0
-    while attempt <= int(retries):
+    same = url + json.dumps(body, sort_keys=True)
+    if same in _cured:
+        body = {**body, "temperature": _cured[same]}
+    attempt = circles = 0
+    while True:
+        tell("жду ответа")
+        again, note = True, "сбой у сервиса, спрашиваю ещё раз"
         try:
-            with urllib.request.urlopen(req, timeout=int(timeout)) as r:
-                return json.load(r)
+            data = _stream(url, headers, body, timeout, tell)
+            tell("готово")
+            return data
         except urllib.error.HTTPError as e:
             detail = e.read().decode("utf-8", "replace")[:400]
             last = ProviderError(f"HTTP {e.code}: {detail}")
             if e.code == 429 and waits and "insufficient_quota" not in detail:
+                tell(f"сервис просит подождать, повторю через {waits[0]} с")
                 time.sleep(waits.pop(0))
                 continue
-            if e.code in (500, 502, 503, 504) and attempt < int(retries):
-                attempt += 1
-                time.sleep(1.5 * attempt)
+            again = e.code in (500, 502, 503, 504)
+        except Circle:
+            last = ProviderError("модель ходит по кругу в раздумьях")
+            if "temperature" in body and circles < 2:       # с той же температурой круг повторится
+                circles += 1
+                tell("модель пошла по кругу, спрашиваю ещё раз" + (" (2)" if circles > 1 else ""))
+                _cured[same] = body["temperature"] + 0.3
+                body = {**body, "temperature": _cured[same]}
+                time.sleep(1.5)
                 continue
-            raise last
+        except TimeoutError:
+            last = ProviderError("Сбой запроса: модель не отвечает")
+            note = "сервис замолчал, спрашиваю ещё раз"
         except Exception as e:
             last = ProviderError(f"Сбой запроса: {e}")
-            if attempt < int(retries):
-                attempt += 1
-                time.sleep(1.5 * attempt)
-                continue
+        if not again or attempt >= int(retries):
+            tell("нет ответа")
             raise last
-    raise last or ProviderError("Сбой запроса")
+        attempt += 1
+        tell(note)
+        time.sleep(1.5 * attempt)
+
+
+def _stream(url, headers, body, timeout, tell):
+    """Один запрос. Собирает поток в тот же JSON, что приходит без потока: у OpenAI-совместимых сервисов кусок
+    текста лежит в choices, у Anthropic — в событиях с полем type."""
+    who = (url, body.get("model"))
+    quiet = lambda: min(int(timeout), QUIET_THINKER if who in _thinkers else QUIET)      # noqa: E731
+    req = urllib.request.Request(url, data=json.dumps({**body, "stream": True}).encode("utf-8"), headers=headers)
+    alive = time.monotonic()
+    with urllib.request.urlopen(req, timeout=quiet()) as r:
+        if "event-stream" not in (r.headers.get("Content-Type") or ""):
+            return json.load(r)
+        content = thoughts = note = shown = ""
+        checked = told = 0
+        finish, ended, claude = None, False, False
+        for raw in r:
+            line = raw.decode("utf-8", "replace").strip()
+            try:
+                d = json.loads(line[5:]) if line.startswith("data:") else None
+            except ValueError:                              # [DONE]
+                ended = ended or line.endswith("[DONE]")
+                continue
+            if not isinstance(d, dict):                     # пустые «я ещё тут» молчание не прерывают
+                if time.monotonic() - alive > quiet():
+                    raise TimeoutError
+                continue
+            alive = time.monotonic()
+            if d.get("error"):
+                err = d["error"]
+                raise ProviderError(str((err.get("message") if isinstance(err, dict) else "") or err)[:400])
+            choice = (d.get("choices") or [{}])[0]
+            delta = (d.get("delta") if d.get("type") else choice.get("delta")) or {}
+            thought = delta.get("thinking") or delta.get("reasoning_content") or delta.get("reasoning") or ""
+            thinks = bool(thought) or (d.get("content_block") or {}).get("type") == "thinking"
+            if thinks:
+                _thinkers.add(who)
+            thoughts += thought
+            if d.get("type"):
+                claude = True
+                content += delta.get("text") or ""
+                finish = delta.get("stop_reason") or finish
+                ended = ended or d["type"] == "message_stop"
+            else:
+                content += delta.get("content") or ""
+                finish = choice.get("finish_reason") or finish
+            if not content and len(thoughts) - checked > 1000:
+                checked = len(thoughts)
+                if thoughts.count(thoughts[-CIRCLE_TAIL:]) >= CIRCLE_TIMES:
+                    raise Circle
+            kind = "ответ" if content else "раздумья" if thoughts or thinks else "связь"
+            if kind != shown or alive - told > 0.5:
+                note = (f"пишет ответ, {len(content)} зн." if content
+                        else f"размышляет, {len(thoughts)} зн." if thoughts
+                        else "размышляет" if thinks else note or "сервис на связи")
+                shown, told = kind, alive
+                tell(note)
+    if not ended and not finish:
+        raise ProviderError("связь оборвалась посреди ответа")
+    if claude:
+        return {"content": [{"type": "text", "text": content}], "stop_reason": finish}
+    return {"choices": [{"message": {"role": "assistant", "content": content}, "finish_reason": finish}]}
 
 
 def parallel(fn, n):
     """Вызвать fn() n раз одновременно. В браузере потоков нет: там своя замена (web/bridge.py)."""
+    tell, state = _tell.get(), ["жду ответа"] * n
+
+    def run(i):
+        def mine(s):
+            state[i] = s
+            tell(", ".join(f"прогон {k}: {v}" for k, v in enumerate(state, 1)))
+        if tell:
+            _tell.set(mine)
+        return fn()
     with ThreadPoolExecutor(max_workers=n) as ex:
-        return list(ex.map(lambda _i: fn(), range(n)))
+        return list(ex.map(run, range(n)))
 
 
 class OpenAIProvider:

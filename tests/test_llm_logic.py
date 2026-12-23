@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """Тесты LLM-логики без сети (консенсус, вердикт, провайдер)."""
 
+import contextvars
 import json
 import sys
 import unittest
@@ -156,10 +157,73 @@ class TestProviders(unittest.TestCase):
         self.assertEqual((pv["slot0"]["models"], pv["slot1"]["models"]), (["a/one", "b/two"], ["pay/j"]))
         self.assertNotIn("models", config.providers(self._saved(self.PAID, self.BOTH, slot1="k")[0])["slot1"])
 
+    @staticmethod
+    def _answer(data, kind="text/event-stream"):
+        import io
+        r = io.BytesIO(data)
+        r.headers = {"Content-Type": kind}
+        return r
+
+    def _stream(self, *answers, body=None):
+        """Спросить через подставную сеть: (ответ или ошибка, температуры запросов, что показано в строке ожидания)."""
+        import critic.provider as prov
+        seq, temps, told = iter(answers), [], []
+
+        def urlopen(req, timeout):
+            temps.append(json.loads(req.data).get("temperature"))
+            return self._answer("".join(f"data: {x if isinstance(x, str) else json.dumps(x)}\n\n"
+                                        for x in next(seq)).encode("utf-8"))
+
+        def ask():
+            prov.follow(told.append)
+            try:
+                return prov._post("https://b/v1", {}, body or {"model": "m", "temperature": 0.0}, 60, 1)
+            except ProviderError as e:
+                return str(e)
+        with mock.patch.object(prov.urllib.request, "urlopen", urlopen), mock.patch.object(prov.time, "sleep"), \
+                mock.patch.object(prov, "_cured", {}), mock.patch.object(prov, "_thinkers", set()):
+            return contextvars.copy_context().run(ask), temps, told
+
+    def test_stream_is_collected_and_told(self):
+        def part(finish=None, **delta):
+            return {"choices": [{"delta": delta, "finish_reason": finish}]}
+        got, _, told = self._stream([part(reasoning_content="думаю"), part(content="Да"), part("stop", content="!"), "[DONE]"])
+        self.assertEqual(got["choices"][0], {"message": {"role": "assistant", "content": "Да!"}, "finish_reason": "stop"})
+        self.assertEqual(told, ["жду ответа", "размышляет, 5 зн.", "пишет ответ, 2 зн.", "готово"])
+        got, _, told = self._stream([{"type": "content_block_start", "content_block": {"type": "thinking"}},
+                                     {"type": "content_block_delta", "delta": {"type": "text_delta", "text": "Да"}},
+                                     {"type": "message_delta", "delta": {"stop_reason": "end_turn"}}, {"type": "message_stop"}])
+        self.assertEqual(got, {"content": [{"type": "text", "text": "Да"}], "stop_reason": "end_turn"})
+        self.assertEqual(told[1], "размышляет")
+        broken = [part(content="Да")]
+        self.assertIn("оборвалась", self._stream(broken, broken)[0])
+
+    def test_circle_is_asked_again_warmer(self):
+        lap = "".join(f"пункт {i}: снова сверяю ярлык; " for i in range(40))
+        circle = [{"choices": [{"delta": {"reasoning": lap}}]}] * 9
+        good = [{"choices": [{"delta": {"content": "Да"}, "finish_reason": "stop"}]}]
+        got, temps, told = self._stream(circle, good)
+        self.assertEqual((got["choices"][0]["message"]["content"], temps), ("Да", [0.0, 0.3]))
+        self.assertIn("модель пошла по кругу, спрашиваю ещё раз", told)
+        got, temps, _ = self._stream(circle, circle, circle, circle)
+        self.assertIn("по кругу", got)
+        self.assertEqual(temps, [0.0, 0.3, 0.6, 0.6])
+
+    def test_parallel_tells_every_run(self):
+        import critic.provider as prov
+        told = []
+
+        def ask():
+            prov.follow(told.append)
+            prov.parallel(lambda: prov._tell.get()("готово"), 2)
+        contextvars.copy_context().run(ask)
+        self.assertEqual(told[-1], "прогон 1: готово, прогон 2: готово")
+
     def test_waits_when_service_is_busy(self):
         import io
         import urllib.error
         import critic.provider as prov
+        answer = self._answer
 
         def run(codes, text="занято"):
             pauses, seq = [], iter(codes)
@@ -167,7 +231,7 @@ class TestProviders(unittest.TestCase):
             def urlopen(_req, timeout):
                 code = next(seq)
                 if code == 200:
-                    return io.BytesIO(b'{"ok": 1}')
+                    return answer(b'{"ok": 1}', "application/json")
                 raise urllib.error.HTTPError("https://a/v1", code, "", {}, io.BytesIO(text.encode("utf-8")))
             with mock.patch.object(prov.urllib.request, "urlopen", urlopen), \
                     mock.patch.object(prov.time, "sleep", pauses.append):

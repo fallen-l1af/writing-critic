@@ -36,7 +36,7 @@ import face  # noqa: E402  (ui/face.py)
 import sheets as sheets_mod  # noqa: E402  (ui/sheets.py)
 import text_size  # noqa: E402  (ui/text_size.py)
 from bubble import Bubble  # noqa: E402  (ui/bubble.py)
-from critic import config, guide, persona, petnames, pipeline, session  # noqa: E402
+from critic import config, guide, persona, petnames, pipeline, provider, session  # noqa: E402
 from critic import motifs as motifs_mod  # noqa: E402
 from critic import knowledge  # noqa: E402
 from critic.config import MODELS, VOICE_FIRST  # noqa: E402
@@ -1420,7 +1420,7 @@ class App(tk.Tk):
         self.chat.configure(state="normal")
         self.chat.insert("end", "• ", "who")
         self._load_pos = self.chat.index("end-1c")
-        self._load_base = base
+        self._load_title = self._load_base = base
         self._load_tag = f"load{self._msg_seq}"; self._msg_seq += 1
         self._load_dots = 0
         self.chat.insert("end", base, ("sys", self._load_tag))
@@ -1429,10 +1429,10 @@ class App(tk.Tk):
         self._load_step()
 
     def _set_loading_base(self, base):
-        """Сменить текст индикатора («Разбираю рассказ (судья 1/3)») без сброса анимации."""
+        """Сменить текст индикатора («Разбираю рассказ (судья: прогон 3/5 · размышляет, 8400 зн.)») без сброса анимации."""
         if not getattr(self, "_load_tag", None):
             return
-        self._load_base = "Разбираю рассказ (" + str(base) + ")"
+        self._load_base = f"{self._load_title} ({base})"
         try:
             self.chat.configure(state="normal")
             rng = self.chat.tag_ranges(self._load_tag)
@@ -2423,7 +2423,7 @@ class App(tk.Tk):
         self._keep({"who": "user", "text": text})
         self._begin()
         chat_model = self.m_voice.get() or self.pc["models"].get("chat")
-        self._sys("Диалог…")
+        self._sys_loading("Диалог")
         ctx = {"role": "voice", "chat_model": chat_model,
                "temperature": max(0.3, self.temperature.get()),
                "brief": self._analysis_brief, "history": session.recent(self._chat_log),
@@ -2622,9 +2622,20 @@ class App(tk.Tk):
         """Из воркера: поставить вызов в очередь главного потока."""
         self._uiq.put((fn, args))
 
+    def _watch(self):
+        """Из воркера: шаг разбора и ход ответа модели — в строку ожидания, как на странице (D-231)."""
+        now = {"step": "", "model": ""}
+
+        def show(**new):
+            now.update(new)
+            self._post(self._set_loading_base, " · ".join(filter(None, now.values())))
+        provider.follow(lambda s: show(model=s))
+        return lambda m: show(step=m, model="")
+
     def _worker_chat(self, text, ctx):
         try:
             from critic import advisor
+            self._watch()
             p = config.provider_for(self.cfg, ctx.get("role", "voice"))
             res = advisor.chat(p, ctx["chat_model"], self._load_concepts(), text,
                                temperature=ctx["temperature"],
@@ -2641,7 +2652,7 @@ class App(tk.Tk):
             res = pipeline.review(text, cfg=ctx["cfg"],
                                   temperature=ctx["temperature"], tone=ctx["tone"],
                                   motifs=ctx["motifs"],
-                                  progress=lambda m: self._post(self._set_loading_base, m))
+                                  progress=self._watch())
             self._post(self._done_analysis, res)
         except ProviderError as e:
             self._post(self._err, f"Ошибка провайдера: {e}")
@@ -2664,6 +2675,7 @@ class App(tk.Tk):
         self._draw_face()
 
     def _done_chat(self, res):
+        self._stop_loading()
         emo = res.get("emotion", "внимательна")
         self._put_face(emo, inline=True)
         self._set_face_emotion(emo, res.get("intensity", 2))
@@ -2686,6 +2698,7 @@ class App(tk.Tk):
 
     def _done_analysis(self, res):
         self.bubble.stop()
+        self._stop_loading()
         meta = session.meta_line(res)
         self._sys(meta)
         self._analysis_brief = session.brief(res, meta)   # развёрнутый конспект разбора
