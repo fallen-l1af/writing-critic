@@ -180,6 +180,56 @@ class TestChunks(unittest.TestCase):
         self.assertIn("предл.", b)
 
 
+class TestIntentsAndNotes(unittest.TestCase):
+    def _script(self):
+        def f(facet, axis, val, sev, level, structure=None, group=None):
+            return {"facet": facet, "axis": axis, "value": val, "evidence": "цитата",
+                    "severity": sev, "level": level, "structure": structure, "group": group,
+                    "concepts": []}
+        return {
+            "praise_significant": [f("arc", "arc_type", "positive", 1.0, "significant"),
+                                   f("immercion", "grounding", "clear", 0.9, "significant"),
+                                   f("immersion", "sensory_channels", "multi", 0.9, "significant")],
+            "critique_significant": [f("architecture", "kisho_parts", "missing-ten", 0.8,
+                                       "significant", "kishotenketsu", "kishotenketsu")],
+            "praise_minor": [], "critique_minor": [],
+            "fit": {"kishotenketsu": "strong", "freytag": "partial"},
+            "structures": ["kishotenketsu", "freytag"], "genres": []}
+
+    def test_intents_derived_with_distinguishing(self):
+        from critic import chunks
+        sc = self._script()
+        ints = chunks.intents(sc, chunks.build(sc),
+                              {"dialogue_ratio": 0.0, "tension_peak": {"quartile": "Q3"}})
+        self.assertTrue(ints)
+        self.assertTrue(ints[0]["leading"])
+        for it in ints:
+            self.assertTrue(it["supports"])
+        for it in ints[1:]:
+            self.assertTrue(it["distinguishing"])          # альтернатива обязана отличаться
+
+    def test_intents_empty_when_nothing(self):
+        from critic import chunks
+        self.assertEqual(chunks.intents({"fit": {}, "structures": [], "genres": []}, []), [])
+
+    def test_notes_attach_to_theme(self):
+        from critic import chunks
+        sc = self._script()
+        notes = [{"facet": "architecture", "axis": "turn_reframe", "value": "yes",
+                  "confidence": "high", "evidence": ""}]
+        ch = chunks.build(sc, notes=notes)
+        c = [x for x in ch if "architecture" in x["facets"]][0]
+        self.assertTrue(any(n["axis"] == "turn_reframe" for n in c["notes"]))
+
+    def test_brief_has_intents(self):
+        from critic import chunks
+        sc = self._script()
+        ints = chunks.intents(sc, chunks.build(sc))
+        b = chunks.brief(sc, chunks.build(sc), intents=ints)
+        self.assertIn("ПРЕДПОЛОЖЕНИЯ О ЗАМЫСЛЕ", b)
+        self.assertIn("[ведущее]", b)
+
+
 class TestMultiAxes(unittest.TestCase):
     def test_canon_multi_order_independent(self):
         vals = ["a", "b", "c"]

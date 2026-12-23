@@ -123,10 +123,15 @@ def review(text, cfg=None, use_llm=True, temperature=0.0, judge_fn=None, tone=No
                 top_facets.append(f)
     guide = guide_for_findings(top_facets, limit=3, structures=active)
     # смысловые куски: ПОЛНЫЙ бриф (знание) голосу и в диалог (D-197)
-    cchunks = chunks.build(script, labels=ctx["labels"], local=ctx["analysis"])
+    note_items = [i for i in items
+                  if verdict._polarity(ctx["labels"], i["facet"], i["axis"], i["value"]) is None
+                  and i["value"] not in ("unclear", "n/a")]         # нейтральные → notes (D-203)
+    cchunks = chunks.build(script, labels=ctx["labels"], local=ctx["analysis"], notes=note_items)
+    ints = chunks.intents(script, cchunks, ctx["analysis"])          # предположения о замысле
     _cs = ctx["concepts"]
     cnames = {c["id"]: c.get("name", "") for c in (_cs.get("concepts") if isinstance(_cs, dict) else _cs)}
-    out["chunk_brief"] = chunks.brief(script, cchunks, concept_names=cnames)
+    out["intents"] = ints
+    out["chunk_brief"] = chunks.brief(script, cchunks, concept_names=cnames, intents=ints)
     lo, hi = chunks.total_budget(cchunks)                    # цель длины — из кусков (D-198)
     cfg_st = (pc.get("output", {}) or {}).get("soft_target_sentences")
     if cfg_st and progress:
@@ -147,7 +152,8 @@ def review(text, cfg=None, use_llm=True, temperature=0.0, judge_fn=None, tone=No
                                  soft_target=tuple(pc.get("output", {}).get("soft_target_sentences", [4, 8])),
                                  guide=guide, motifs=motifs,
                                  timeout=params.get("voice_timeout", 90),
-                                 params=params, chunks=cchunks, concept_names=cnames)
+                                 params=params, chunks=cchunks, concept_names=cnames,
+                                 intents=ints)
     except Exception as e:                       # голос не ответил — краткая сводка разбора
         text_out = _fallback_review(script, e)
     out.update({"consensus": items, "vote": meta, "script": script, "review": text_out})

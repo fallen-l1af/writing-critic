@@ -176,7 +176,8 @@ def style_problems(text, norms, motif_names=()):
 
 
 def compose(provider, model, script, tone=None, soft_target=(10, 30), temperature=0.7,
-            guide="", motifs=None, timeout=None, params=None, chunks=None, concept_names=None):
+            guide="", motifs=None, timeout=None, params=None, chunks=None, concept_names=None,
+            intents=None):
     tone = tone or {}
     p = params or {}
     chunks = chunks if chunks is not None else chunks_mod.build(script)
@@ -185,7 +186,8 @@ def compose(provider, model, script, tone=None, soft_target=(10, 30), temperatur
          f"обидчивость={tone.get('offense', 0.5)}, язвительность={tone.get('sass', 0.5)}; "
          f"мягкая цель длины: {tgt[0]}-{tgt[1]} предложений (из числа тем; не жёстко).")
     max_minor = int(p.get("script_max_minor", 2) or 2)
-    body = chunks_mod.brief(script, chunks, concept_names=concept_names, max_minor=max_minor)
+    body = chunks_mod.brief(script, chunks, concept_names=concept_names,
+                            max_minor=max_minor, intents=intents)
     sig_n = sum(len(c["praise"]) + len(c["critique"]) for c in chunks if c.get("significant"))
     norms = _norms(max(1, sig_n), p)
     m = ""
@@ -208,11 +210,16 @@ def compose(provider, model, script, tone=None, soft_target=(10, 30), temperatur
             "было…»), дальше — что в этом работает, что мешает и почему, что поменять. Не перечисляй "
             "уровни («с высокой вероятностью структура…») и не приписывай каркасы/жанры, которых нет "
             "в брифе. Держи ПОРЯДОК тем как в брифе (кластеры плана тем: форма и структура → "
-            "динамика → вовлечение → смысл → стиль → мелочи). Один блок — одна тема; НЕ превышай "
-            "бюджет темы (≈N предложений указано в брифе). "
+            "динамика → вовлечение → смысл → мир → стиль → техника → мелочи). Один блок — одна тема; "
+            "НЕ превышай бюджет темы (≈N предложений указано в брифе). "
+            "Веди рассуждение УСЛОВНО относительно ПРЕДПОЛОЖЕНИЙ О ЗАМЫСЛЕ: если есть ведущее и "
+            "альтернативы — «скорее X, потому что…; а если ты целил в Y, то…»; если замысел один — "
+            "без лишних «если». Нейтральные заметки (строки «· …») — это НЕ вердикт: скажи, стоит ли "
+            "их трогать при таком замысле («это можно не трогать», «если захочешь… — вот что добавить»). "
             "Сводный блок мелочи, НЕ разнесённый по тематическим блокам, давай ОТДЕЛЬНЫМ блоком с "
-            "своей меткой эмоции — не вплетай его в соседнюю тему. Коротко, и на КАЖДУЮ находку микропояснение (что это и что "
-            "делать), а не голый ярлык. Метка эмоции — в начале блока. Только текст отзыва.")
+            "своей меткой эмоции — не вплетай его в соседнюю тему. Коротко, и на КАЖДУЮ находку "
+            "микропояснение (что это и что делать), а не голый ярлык. Метка эмоции — в начале блока. "
+            "Только текст отзыва.")
     system = SYSTEM + "\n\n---\nПРАВИЛА ПЕРСОНАЖА:\n" + _persona()
     msgs = [{"role": "system", "content": system}, {"role": "user", "content": user}]
     text = provider.chat(model, msgs, temperature=temperature, timeout=timeout).strip()
