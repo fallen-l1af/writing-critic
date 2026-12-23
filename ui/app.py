@@ -249,7 +249,7 @@ class App(tk.Tk):
         self._note_photo = None
         self._caption.pack(side="right", padx=(0, 10))   # левее — со стрелкой на «Разобрать»
         self._copy_hint = tk.Label(bar, bg=CHAT)         # мелом: что делает значок у сообщений
-        self._copy_hint_photo = None
+        self._copy_hint_views = []
         self._caption_render()
         self._note_render()
         self._copy_hint_render()
@@ -460,23 +460,26 @@ class App(tk.Tk):
     def _copy_hint_render(self):
         """Подсказка мелом справа от «Методички»: значок у сообщений — это кнопка «копировать»."""
         size = int(max(15, self._ui_size + 5) * 1.5)
+        texts = ("- кнопка копировать", "копировать")      # полная и короткая, если места мало
         try:
-            self._copy_hint_photo = self._chalk_photo("- кнопка копировать", size, icon=True)
-            self._copy_hint.configure(image=self._copy_hint_photo, text="")
+            self._copy_hint_views = [{"image": self._chalk_photo(t, size, icon=True), "text": ""}
+                                     for t in texts]
         except Exception:
-            self._copy_hint.configure(image="", text="⧉ - кнопка копировать",
-                                      font=(self._hand_family, size, "italic"))
+            self._copy_hint_views = [{"image": "", "text": "⧉ " + t,
+                                      "font": (self._hand_family, size, "italic")} for t in texts]
         self._copy_hint_fit()
 
     def _copy_hint_fit(self):
-        """Показать подсказку, только если в ряду для неё есть место: обрезок хуже, чем ничего."""
+        """Полная подсказка, если помещается в ряд; иначе короткая; не влезла и она — прячем."""
         hint, bar = self._copy_hint, self._copy_hint.master
         used = sum(w.winfo_reqwidth() for w in bar.winfo_children() if w is not hint)
-        fits = bar.winfo_width() >= used + hint.winfo_reqwidth() + 40
-        if fits and not hint.winfo_manager():
-            hint.pack(side="left", padx=(20, 0))
-        elif not fits and hint.winfo_manager():
-            hint.pack_forget()
+        for view in self._copy_hint_views:
+            hint.configure(**view)
+            if bar.winfo_width() >= used + hint.winfo_reqwidth() + 40:
+                if not hint.winfo_manager():
+                    hint.pack(side="left", padx=(20, 0))
+                return
+        hint.pack_forget()
 
     def _pick_hand_font(self):
         """Первый доступный «рукописный» шрифт, иначе обычный."""
