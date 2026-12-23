@@ -458,13 +458,13 @@ class App(tk.Tk):
             self._note.configure(image="", text=txt, font=(self._hand_family, size, "italic"))
 
     def _copy_hint_render(self):
-        """Подсказка мелом справа от «Методички»: значок у сообщений — это «копировать»."""
+        """Подсказка мелом справа от «Методички»: значок у сообщений — это кнопка «копировать»."""
         size = int(max(15, self._ui_size + 5) * 1.5)
         try:
-            self._copy_hint_photo = self._chalk_photo("копировать", size, icon=True)
+            self._copy_hint_photo = self._chalk_photo("- кнопка копировать", size, icon=True)
             self._copy_hint.configure(image=self._copy_hint_photo, text="")
         except Exception:
-            self._copy_hint.configure(image="", text="⧉ копировать",
+            self._copy_hint.configure(image="", text="⧉ - кнопка копировать",
                                       font=(self._hand_family, size, "italic"))
         self._copy_hint_fit()
 
