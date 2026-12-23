@@ -272,7 +272,9 @@ def unexplained(text, marks):
 
 
 def strip_marks(text):
-    out = re.sub(r"[ \t]*" + _MARK.pattern + r"[ \t]*", " ", text or "")
+    out = re.sub(r"(\*{1,3})[ \t]*((?:" + _MARK.pattern + r"[ \t]*)+)\1", r"\2", text or "")     # «**[С1]**»
+    out = re.sub(r"(?m)(^|[.!?…»])[ \t]*[—–][ \t]*(?=" + _MARK.pattern + ")", r"\1 ", out)
+    out = re.sub(r"[ \t]*(?:" + _MARK.pattern + r"[ \t]*)+", " ", out)
     out = re.sub(r"[ \t]+([.,!?…])", r"\1", out)
     return re.sub(r"(?m)^[ \t]+|[ \t]+$", "", out)
 

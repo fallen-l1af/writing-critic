@@ -45,6 +45,7 @@ class OpenAIProvider:
     """OpenAI-совместимый endpoint: /chat/completions + Authorization: Bearer."""
 
     kind = "openai"
+    max_tokens = None           # лимит ответа по умолчанию: без него Cloudflare обрезает gpt-oss на 256 токенах
 
     def __init__(self, base_url, api_key, timeout=90, retries=1):
         if not base_url:
@@ -65,8 +66,8 @@ class OpenAIProvider:
         body = {"model": model, "messages": messages, "temperature": temperature}
         if json_mode:
             body["response_format"] = {"type": "json_object"}
-        if max_tokens:
-            body["max_tokens"] = int(max_tokens)
+        if max_tokens or self.max_tokens:
+            body["max_tokens"] = int(max_tokens or self.max_tokens)
         headers = {"Authorization": "Bearer " + self.key, "Content-Type": "application/json"}
         tmo = int(timeout) if timeout else self.timeout
         try:
@@ -79,9 +80,14 @@ class OpenAIProvider:
             else:
                 raise
         try:
-            return data["choices"][0]["message"]["content"]
+            choice = data["choices"][0]
+            txt = choice["message"]["content"]
         except Exception:
             raise ProviderError(f"Неожиданный ответ: {str(data)[:300]}")
+        if not (txt or "").strip():             # думающая модель истратила весь лимит, не начав ответ
+            why = " (не хватило длины ответа)" if choice.get("finish_reason") == "length" else ""
+            raise ProviderError(f"Модель {model} вернула пустой ответ{why}. Попробуйте ещё раз или выберите другую.")
+        return txt
 
 
 class AnthropicProvider:

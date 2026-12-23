@@ -145,9 +145,11 @@ def provider_for(cfg, role="judge"):
             raise prov.ProviderError(f"Нужен бесплатный ключ {p['label']}: откройте настройки → "
                                      "«Модели и провайдеры» → «Провайдер 0».")
         url = url.replace("{account}", account)
-    return prov.make_provider(p.get("kind"), url, key,
-                              timeout=max(prm.get("llm_timeout", 90), p.get("timeout", 0)),
-                              retries=prm.get("llm_retries", 1))
+    client = prov.make_provider(p.get("kind"), url, key,
+                                timeout=max(prm.get("llm_timeout", 90), p.get("timeout", 0)),
+                                retries=prm.get("llm_retries", 1))
+    client.max_tokens = p.get("max_tokens")
+    return client
 
 
 DEFAULT_USER = {"name": "Даша", "gender": "f", "pet_names_on": True,

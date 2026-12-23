@@ -70,6 +70,15 @@ class TestProviders(unittest.TestCase):
         self.assertEqual(len(calls), 2)
         self.assertNotIn("response_format", calls[-1])
 
+    def test_empty_answer_is_clear_error(self):
+        import critic.provider as prov
+        p = prov.OpenAIProvider("https://gw/v1", "k")
+        for txt in (None, "", " \n"):
+            got = {"choices": [{"message": {"content": txt}, "finish_reason": "length"}]}
+            with mock.patch.object(prov, "_post", return_value=got):
+                with self.assertRaisesRegex(ProviderError, "пустой ответ.*не хватило длины"):
+                    p.chat("m", [{"role": "user", "content": "x"}])
+
     def test_provider_for_roles(self):
         from critic import config
         import critic.provider as prov
@@ -133,6 +142,19 @@ class TestProviders(unittest.TestCase):
         cfg, got = self._saved(slots, roles, slot1="k", free_cloudflare="t", free_cloudflare_account="acc")
         self.assertEqual(got[0][1], "t")
         self.assertIn("/accounts/acc/", got[0][0])
+
+    def test_free_service_sets_answer_limit(self):
+        from critic import config
+        import critic.provider as prov
+        ok = {"choices": [{"message": {"content": "ok"}}]}
+        cfg = {"providers": {"slot0": {"service": "cloudflare"}, **self.PAID},
+               "roles": {"judge": "slot0", "voice": "slot1"}}
+        limits = []
+        with mock.patch.object(config, "load_key", return_value="k"), \
+                mock.patch.object(prov, "_post", side_effect=lambda u, h, body, *a: limits.append(body.get("max_tokens")) or ok):
+            for role in ("judge", "voice"):
+                config.provider_for(cfg, role).chat("m", [{"role": "user", "content": "x"}])
+        self.assertEqual(limits, [config.free_services()["cloudflare"]["max_tokens"], None])
 
     def test_provider_off_keeps_data_and_frees_role(self):
         from critic import config
@@ -304,6 +326,8 @@ class TestAdvice(unittest.TestCase):
               "[тронута] [Y 1] Чашка вернулась в финале. Вот от этого и щиплет в носу.")
         self.assertEqual(voice.unexplained(ok, marks), [])
         self.assertEqual(voice.strip_marks(ok).count("С1"), 0)
+        self.assertEqual(voice.strip_marks("Стоит. — **[С1]** Герой ждёт. **[С2] [У1]** Да. Шаг — [С4] да."),
+                         "Стоит. Герой ждёт. Да. Шаг — да.")
         self.assertEqual(voice.split_emotions(voice.strip_marks(ok))[0],
                          ("придирчива", "Герой ждёт. Дай ему шаг."))
         poor = ("[придирчива] [С1] Герой ждёт: «Сел. Встал. Ушёл». [С2] Ставки плоские. "
