@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
 """Комиксное облачко Поли, пока идёт разбор (D-212): рисунок (Pillow) и показ в окне.
 
-Облачко — одна картинка на двух соседних полотнах: хвостик лежит на лице, остальное — в полосе
-над чатом. Полоса появляется вместе с облачком, поэтому оно не закрывает переписку, а таяние —
-настоящая прозрачность (виджеты Tk поверх друг друга полупрозрачными не бывают).
+Облачко — одна картинка на двух полотнах: хвостик лежит на лице, остальное — поверх чата, который
+при этом не сдвигается (D-220). Полотно поверх чата непрозрачно, поэтому углы и таяние смешиваются
+здесь же с живым содержимым чата (`ui/backdrop.py`).
 Что говорить и когда — `critic/waiting.py`.
 """
 
@@ -13,6 +13,7 @@ import time
 
 from PIL import Image, ImageDraw, ImageFont
 
+from backdrop import Backdrop
 from critic import config, quotes, waiting
 
 FONT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fonts", "Neucha.ttf")
@@ -24,7 +25,7 @@ GAP = 18                                 # от лица до облачка (ч
 MOUTH = (60 / 540.0, 101 / 450.0)        # уголок рта от центра «поля вывода» (ui/sheet_layout.py)
 FIELD = (540.0, 450.0)
 STEP = 50                                # мс между кадрами
-GROW = 0.18                              # с: полоса раскрывается/закрывается
+SHOW = 0.18                              # с: проявляется и закрывается по крестику
 
 
 def mouth(w, h):
@@ -73,16 +74,16 @@ def _layout(item, size, width):
     return rows, int(max(f.getlength(t) for t, f, _, _ in rows)) + 1, y
 
 
-def render(item, size, face_w, strip_w, tip, top, max_h):
-    """Облачко целиком (RGBA). Начало координат — левый верхний угол полосы, сдвинутый на ширину лица.
+def render(item, size, face_w, chat_w, tip, top, max_h):
+    """Облачко целиком (RGBA). Начало координат — левый верхний угол чата, сдвинутый на ширину лица.
 
-    `tip` — конец хвостика в координатах полотна лица, `top` — верх полосы там же.
-    Возвращает {"image", "height" полосы, "body", "close": (x, y, r)} (x — от начала полосы).
+    `tip` — конец хвостика в координатах полотна лица, `top` — верх чата там же.
+    Возвращает {"image", "size" части над чатом, "close": (x, y, r)} (x — от начала чата).
     """
     pad = int(size * 0.8)
     cross = max(9, int(size * 0.42))                        # радиус крестика
     while True:
-        room = min(WIDTH_MAX, strip_w - GAP - 24) - pad * 2 - cross * 2
+        room = min(WIDTH_MAX, chat_w - GAP - 24) - pad * 2 - cross * 2
         rows, tw, th = _layout(item, size, room)
         if th + pad * 2 + 16 <= max_h or size <= 12:
             break
@@ -92,7 +93,7 @@ def render(item, size, face_w, strip_w, tip, top, max_h):
     height = y1 + 8
     r = min(size, (y1 - y0) * 0.32)                         # радиус углов
     tx, ty = tip[0], tip[1] - top
-    W, H = face_w + strip_w, int(max(height, ty + 6))
+    W, H = x1 + 8, int(max(height, ty + 6))
     line = max(2, size // 9)
 
     im = Image.new("RGBA", (W * SS, H * SS), PAPER + "00")
@@ -112,7 +113,7 @@ def render(item, size, face_w, strip_w, tip, top, max_h):
     up, down = side(-half), side(half)
     big = lambda pts: [(x * SS, y * SS) for x, y in pts]  # noqa: E731
     d.polygon(big(up + down[::-1]), fill=PAPER)
-    d.line(big(up[1:] + down[::-1][:-1]), fill=INK, width=line * SS, joint="curve")
+    d.line(big(up + down[::-1]), fill=INK, width=line * SS, joint="curve")
 
     cx, cy = x1 - pad * 0.45 - cross, y0 + pad * 0.45 + cross
     k = cross * 0.45
@@ -123,23 +124,24 @@ def render(item, size, face_w, strip_w, tip, top, max_h):
     d = ImageDraw.Draw(im)
     for text, font, color, y in rows:
         d.text((x0 + pad, y0 + pad + y), text, font=font, fill=color)
-    return {"image": im, "height": height, "body": (x0 - face_w, y0, x1 - face_w, y1),
-            "close": (cx - face_w, cy, max(14, cross * 1.5))}
+    return {"image": im, "size": (W - face_w, height), "close": (cx - face_w, cy, max(14, cross * 1.5))}
 
 
 class Bubble:
     """Показ облачка в окне. Все методы — из главного потока; к модели ходит фоновый."""
 
-    def __init__(self, app, face_canvas, strip, below, floor, bg):
-        self.app, self.face, self.strip, self.bg = app, face_canvas, strip, bg
-        self.below, self.floor = below, floor          # чат под полосой и поле ввода под чатом
+    def __init__(self, app, face_canvas, pane, column, chat, floor, bg):
+        """`pane` — полотно облачка поверх колонки `column`; в ней `chat`, а под ним `floor`."""
+        self.app, self.face, self.pane, self.bg = app, face_canvas, pane, bg
+        self.column, self.chat, self.floor = column, chat, floor
+        self._backdrop = None
         self._run = 0                    # номер разбора: ответы от прошлых не показываем
         self._job = self._item = self._ready = self._photo = self._tail = None
         self._closing = None
-        strip.bind("<Enter>", lambda e: self._hover(True))
-        strip.bind("<Leave>", lambda e: self._hover(False))
-        strip.bind("<Motion>", lambda e: strip.config(cursor="hand2" if self._on_close(e) else ""))
-        strip.bind("<Button-1>", lambda e: self._on_close(e) and self.close())
+        pane.bind("<Enter>", lambda e: self._hover(True))
+        pane.bind("<Leave>", lambda e: self._hover(False))
+        pane.bind("<Motion>", lambda e: pane.config(cursor="hand2" if self._on_close(e) else ""))
+        pane.bind("<Button-1>", lambda e: self._on_close(e) and self.close())
 
     # --- один разбор
     def start(self, story, cfg):
@@ -147,6 +149,7 @@ class Bubble:
         self._story, self._cfg, self._talk = story, cfg, None
         self._sched = waiting.Schedule(time.monotonic())
         self._asked = self._empty = False
+        self._backdrop = Backdrop(self.column.winfo_id())
         self._tick()
 
     def stop(self):
@@ -157,6 +160,9 @@ class Bubble:
             self._job = None
         self._ready = None
         self._drop()
+        if self._backdrop:
+            self._backdrop.close()
+            self._backdrop = None
 
     def close(self):
         """Крестик: закрыть только это облачко; следующее появится в свой срок."""
@@ -213,17 +219,15 @@ class Bubble:
     # --- показ
     def _open(self, item, now):
         self._item, self._clock, self._closing = item, waiting.Clock(now), None
-        self._key, self._since = None, now
-        self.strip.config(height=1, cursor="")
-        self.strip.pack(side="top", fill="x", before=self.below)
-        self.app.update_idletasks()
+        self._key, self._since, self._under = None, now, None
+        self.pane.config(cursor="")
         self.app.on_bubble(item)
 
     def _drop(self):
         was, self._item, self._closing = self._item, None, None
         if was:
-            self.strip.delete("all")
-            self.strip.pack_forget()
+            self.pane.delete("all")
+            self.pane.place_forget()
             self.face.delete("bubble")
             self._photo = self._tail = None
             self.app.on_bubble(None)
@@ -239,37 +243,42 @@ class Bubble:
         return abs(e.x - x) <= r and abs(e.y - y) <= r
 
     def _frame(self, now):
-        age = self._clock.tick(now)
-        a, k = waiting.alpha(age), min(1.0, (now - self._since) / GROW)
+        a = waiting.alpha(self._clock.tick(now)) * min(1.0, (now - self._since) / SHOW)
         if self._closing is not None:
-            k = max(0.0, 1.0 - (now - self._closing) / GROW)
-        if a <= 0 or (self._closing is not None and k <= 0):
+            a *= max(0.0, 1.0 - (now - self._closing) / SHOW)
+        if a <= 0 and now > self._since:
             self._drop()
             return
-        fw, fh, sw = self.face.winfo_width(), self.face.winfo_height(), self.strip.winfo_width()
-        top = self.strip.winfo_rooty() - self.face.winfo_rooty()
+        fw, fh, cw = self.face.winfo_width(), self.face.winfo_height(), self.chat.winfo_width()
+        x, y = self.column.winfo_x(), self.chat.winfo_rooty() - self.column.winfo_rooty()
+        top = self.chat.winfo_rooty() - self.face.winfo_rooty()
         size = self.app.bubble_font()
-        room = self.floor.winfo_rooty() - self.strip.winfo_rooty()
-        geo = (fw, fh, sw, top, size, room)
+        room = self.floor.winfo_rooty() - self.chat.winfo_rooty()
+        geo = (fw, fh, cw, x, y, top, size, room)
         if self._key is None or self._key[:-1] != geo:
-            self._pic = render(self._item, size, fw, sw, mouth(fw, fh), top, int(room * 0.6))
-        key = geo + (round(a * k, 3),)
-        if key != self._key:
-            self._key = key
-            self._paint(key[-1], fw, top)
-        self.strip.config(height=max(1, int(self._pic["height"] * k)))
+            self._pic = render(self._item, size, fw, cw, mouth(fw, fh), top, int(room * 0.6))
+        w, h = self._pic["size"]
+        under = self._backdrop.grab(0, y, w, h) or Image.new("RGB", (w, h), self.bg)
+        key, seen = geo + (round(a, 3),), under.tobytes()
+        if key == self._key and seen == self._under:
+            return
+        self._paint(key[-1], fw, top, under)
+        if self._key is None or self._key[:-1] != geo:
+            self.pane.config(width=w, height=h)
+            self.pane.place(x=x, y=y)
+        self._key, self._under = key, seen
 
-    def _paint(self, a, fw, top):
+    def _paint(self, a, fw, top, under):
         from PIL import ImageTk
         im = self._pic["image"]
         if a < 1:
             im = im.copy()
             im.putalpha(im.getchannel("A").point(lambda v: int(v * a)))
-        right = im.crop((fw, 0, im.width, self._pic["height"]))
-        paper = Image.new("RGBA", right.size, self.bg)
-        self._photo = ImageTk.PhotoImage(Image.alpha_composite(paper, right).convert("RGB"))
-        self.strip.delete("all")
-        self.strip.create_image(0, 0, image=self._photo, anchor="nw")
+        right = im.crop((fw, 0, im.width, under.height))
+        under.paste(right, (0, 0), right)
+        self._photo = ImageTk.PhotoImage(under)
+        self.pane.delete("all")
+        self.pane.create_image(0, 0, image=self._photo, anchor="nw")
         self._tail = ImageTk.PhotoImage(im.crop((0, 0, fw, im.height)))
         self._top = top
         self.redraw_tail()

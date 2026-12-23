@@ -297,10 +297,12 @@ class App(tk.Tk):
         self.chat.bind("<Configure>", lambda e: self._gutter_redraw(), add="+")
         for seq in WHEEL:                       # колесо/тачпад — переставить поля
             self.chat.bind(seq, lambda e: self.after_idle(self._gutter_redraw), add="+")
-        # облачко Поли, пока идёт разбор: полоса над чатом + хвостик на лице (D-212)
-        self.bubble = Bubble(self, self.face_canvas,
-                             tk.Canvas(right, bg=CHAT, highlightthickness=0, height=1),
-                             chatwrap, inp, CHAT)
+        # облачко Поли, пока идёт разбор: поверх чата + хвостик на лице (D-212, D-220)
+        pane = tk.Canvas(root, bg=CHAT, highlightthickness=0)
+        for seq in WHEEL:                       # над облачком чат тоже листается
+            pane.bind(seq, lambda e, s=seq: self.chat.event_generate(
+                s, **({"delta": e.delta} if s == "<MouseWheel>" else {})))
+        self.bubble = Bubble(self, self.face_canvas, pane, right, self.chat, inp, CHAT)
         self.chat.tag_configure("user", background=USER, foreground=WHITE,
                                 lmargin1=28, lmargin2=28, rmargin=40, justify="left")
         self.chat.tag_configure("critic", background=CRITIC, foreground=WHITE,

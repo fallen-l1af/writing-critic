@@ -40,7 +40,7 @@
 - `critic/`: `config`, `lang`, `normalize`, `knowledge`, `analyzer`, `forms`, `selector`, `structures`, `provider`,
   `judge`, `consensus`, `verdict`, `voice`, `advisor`, `genre`, `pipeline`, `motifs`, `chunks`,
   `persona`, `petnames`, `quotes`, `waiting`, `guide`, `cli`, `__main__`.
-- `ui/`: `app.py` (окно tkinter), `face.py`/`face2.py` (лица), `sheets*.py` + `sheets/`, `bubble.py` (облачко ожидания), `text_size.py` (размеры текста между запусками, D-219), `make_stickers.py`.
+- `ui/`: `app.py` (окно tkinter), `face.py`/`face2.py` (лица), `sheets*.py` + `sheets/`, `bubble.py` (облачко ожидания), `backdrop.py` (чат под облачком), `text_size.py` (размеры текста между запусками, D-219), `make_stickers.py`.
 - `concepts/`: `concepts.txt` (≈173), `labels.txt` (оси/каркасы/жанры, меню ярлыков), `rubric.txt`
   (веса, формула, порог), `examples.txt` (few-shot), `quotes.txt` (литературные цитаты для голоса, D-208), `waiting.txt` (запасные реплики облачка, D-212), `guide_terms.txt` (термины → статьи методички, D-214), `fixtures/` (PD-эталоны).
 - `docs/`: `VISION`, `ARCHITECTURE`, `CONVENTIONS`, `GLOSSARY`, `WRITING_GUIDE`, `DECISIONS`, `JOURNAL`,
@@ -89,6 +89,9 @@ per-genre критерии — **D-192**; куски/полный бриф/бю�
   `absence` («этого в рассказе нет»): без цитаты остаются с низкой уверенностью (D-213).
 - Облачко ожидания берёт цитаты из `quotes.reserve` (запас по хешу текста), а отзыв их обходит **всегда**, и
   в CLI тоже: иначе цитаты отзыва зависели бы от того, что успело показаться (I1, D-212).
+- Виджеты Tk не просвечивают: облачко поверх чата само смешивает себя с его содержимым, которое
+  `ui/backdrop.py` читает через X11 Composite. Полотно облачка — **сосед** колонки чата, а не потомок, иначе
+  оно попадёт в собственный фон (D-220).
 - Объяснение и рецепт к замечанию голос берёт из первой концепции оси; если они отвечают не на вопрос оси,
   пишем свои в `advice` этой оси в `labels.txt` (D-215). Судья `advice` не видит.
 - Величину удачи (большая, средняя, малая) считает `verdict.win_size` по `praise` оси и порогам из `rubric.txt`;

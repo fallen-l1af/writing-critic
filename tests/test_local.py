@@ -1,11 +1,13 @@
 # -*- coding: utf-8 -*-
 """Тесты локального контура (без LLM). Запуск: python -m unittest discover -s tests"""
 
+import os
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -15,6 +17,11 @@ from critic import analyzer, forms, lang, normalize  # noqa: E402
 from critic.knowledge import load_concepts  # noqa: E402
 from critic.selector import select  # noqa: E402
 import text_size  # noqa: E402  (ui/text_size.py)
+try:
+    import backdrop  # (ui/backdrop.py)
+    import bubble  # (ui/bubble.py)
+except ImportError:                      # Pillow собран под другой Python
+    bubble = None
 
 SAMPLE = (
     "В один прекрасный вечер сидел чиновник в кресле и глядел в бинокль.\n\n"
@@ -81,6 +88,28 @@ class TestTextSize(unittest.TestCase):
             self.assertEqual(text_size.load(p), {"ui": 17, "guide": 20})
             p.write_text("ui = 900\nguide = много\nчто-то ещё\n", encoding="utf-8")
             self.assertEqual(text_size.load(p), {"ui": 24, "guide": 12})
+
+
+@unittest.skipUnless(bubble, "нет Pillow")
+class TestBubbleOverChat(unittest.TestCase):
+    """Облачко поверх чата (D-220)."""
+
+    def test_only_bubble_is_opaque(self):
+        pic = bubble.render({"quote": None, "remark": "Считаю повторы, не отвлекай!"},
+                            22, 400, 900, (260, 200), 48, 400)
+        im, (w, h) = pic["image"], pic["size"]
+        self.assertLess(w, 900)                                  # рядом с облачком чат нажимается
+        self.assertEqual(im.width, 400 + w)
+        for corner in ((400, 0), (im.width - 1, 0), (im.width - 1, h - 1)):
+            self.assertEqual(im.getpixel(corner)[3], 0)
+        x, y, _ = pic["close"]
+        self.assertEqual(im.getpixel((int(400 + x), int(y)))[3], 255)
+
+    def test_no_x_server_means_plain_background(self):
+        with mock.patch.dict(os.environ, {"DISPLAY": ":987"}):
+            b = backdrop.Backdrop(1)
+        self.assertIsNone(b.grab(0, 0, 10, 10))
+        b.close()
 
 
 class TestLinter(unittest.TestCase):
