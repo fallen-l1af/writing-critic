@@ -1927,11 +1927,14 @@ class App(tk.Tk):
                     shown["service"] = s
                 for c in info.winfo_children():
                     c.destroy()
-                lab(info, f"{svc['about']} {svc['steps']}", pady=(4, 0))
-                link = tk.Label(info, text=f"Создать ключ {svc['label']}", bg=PANEL, fg=LINK, cursor="hand2",
-                                font=("Sans", 9, "underline"))
-                link.pack(anchor="w")
-                link.bind("<Button-1>", lambda _e: webbrowser.open(svc["key_url"]))
+                lab(info, svc["about"], pady=(4, 0))
+                lab(info, svc["steps"].strip(), pady=(4, 0))
+                links = tk.Frame(info, bg=PANEL); links.pack(fill="x", pady=(2, 0))
+                for name, url in [(f"Создать ключ {svc['label']}", svc["key_url"]), *svc.get("links", [])]:
+                    link = tk.Label(links, text=name, bg=PANEL, fg=LINK, cursor="hand2",
+                                    font=("Sans", 9, "underline"))
+                    link.pack(side="left", padx=(0, 16))
+                    link.bind("<Button-1>", lambda _e, u=url: webbrowser.open(u))
                 lab(info, svc["privacy"], pady=(4, 0))
                 lab(info, f"Советуем: судья — {svc['judge'][0]}, голос — {svc['voice'][0]}.", pady=(4, 0))
                 if "{account}" in svc["base_url"]:

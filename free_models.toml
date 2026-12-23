@@ -25,7 +25,16 @@ base_url = "https://api.cloudflare.com/client/v4/accounts/{account}/ai/v1"
 # форма токена с уже отмеченными правами: a92d… — Workers AI Read, bacc… — Workers AI Edit
 key_url = "https://dash.cloudflare.com/?to=/:account/api-tokens&permissionGroupKeys=%5B%7B%22key%22%3A%22a92d2450e05d4e7bb7d0a64968f83d11%22%2C%22type%22%3A%22read%22%7D%2C%7B%22key%22%3A%22bacc64e0f6c34fc0883a1223f938a104%22%2C%22type%22%3A%22edit%22%7D%5D&name=Writing%20Critic"
 about = "Бесплатная норма обновляется каждый день в 3:00 по Москве, карта не нужна."
-steps = "Войдите по почте и откройте ссылку ниже: права Workers AI Read и Edit там уже отмечены (если нет — отметьте сами). Создайте токен и скопируйте его целиком, он начинается с cfat_ или cfut_. Account ID — 32 символа в адресной строке сразу после dash.cloudflare.com/."
+steps = """
+1. Зарегистрируйтесь или войдите в Cloudflare, потом нажмите «Создать ключ Cloudflare» ниже.
+2. В форме нужны два права: Workers AI — Read и Workers AI — Edit. Если их там нет, добавьте. Если есть поле Account Resources, выберите в нём свой аккаунт.
+3. Создайте токен и сразу скопируйте его целиком: показывают его один раз. Он начинается с cfat_ или cfut_. Вставьте его в поле api_key.
+4. Account ID — 32 символа в адресной строке Cloudflare сразу после dash.cloudflare.com/. Вставьте его в поле Account ID.
+Критик не отвечает (ошибка 401 или 403)? Проверьте Account ID и права токена из шага 2. После правки прав вставлять токен заново не нужно."""
+links = [
+  ["Права токена cfat_", "https://dash.cloudflare.com/?to=/:account/api-tokens"],
+  ["Права токена cfut_", "https://dash.cloudflare.com/profile/api-tokens"],
+]
 privacy = "Рассказ отправляется в Cloudflare. Сервис обещает не хранить тексты и не учить на них модели."
 timeout = 300
 judge = ["@cf/openai/gpt-oss-120b", "@cf/zai-org/glm-4.7-flash", "@cf/google/gemma-4-26b-a4b-it"]
