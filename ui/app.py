@@ -1346,6 +1346,13 @@ class App(tk.Tk):
         from critic import persona as persona_mod
         return persona_mod.for_prompt(user=config.load_user(self.cfg), limit=limit)
 
+    @staticmethod
+    def _dialog_bar(w):
+        """Ряд кнопок внизу окна. Пакуется первым: иначе при крупном масштабе экрана его обрезает."""
+        row = tk.Frame(w, bg=PANEL)
+        row.pack(side="bottom", fill="x", padx=14, pady=14, before=w.pack_slaves()[0])
+        return row
+
     def open_user_dialog(self):
         """Как обращаться к автору: пол, имя, ласковые обращения (user.toml; D-204/D-207/D-209)."""
         w = tk.Toplevel(self)
@@ -1353,8 +1360,6 @@ class App(tk.Tk):
         except Exception: pass
         w.title("Как к вам обращаться")
         w.configure(bg=PANEL)
-        w.geometry("480x400")
-        w.minsize(420, 400)
         u = config.load_user(self.cfg)
         # ready — имя, для которого список готов; edited — имя, при котором его правил автор;
         # fresh — имя, для которого список придуман в этом окне; job — номер последнего запроса
@@ -1385,8 +1390,8 @@ class App(tk.Tk):
         check("Ласковые обращения", pet_on, lambda: on_toggle()).pack(anchor="w", padx=14, pady=(12, 2))
         pets_var = tk.StringVar(value=", ".join(u["pet_names"]))
         pets_ent = entry(pets_var)
-        hint = tk.Label(w, text="", bg=PANEL, fg=MUTED, font=("Sans", 9), anchor="w",
-                        justify="left", wraplength=440)
+        hint = tk.Label(w, text="", bg=PANEL, fg=MUTED, font=("Sans", 9), anchor="nw",
+                        justify="left", wraplength=440, height=3)
         hint.pack(fill="x", padx=14, pady=(4, 0))
         idle_hint = "Через запятую. Можно поправить или удалить лишние."
 
@@ -1483,7 +1488,7 @@ class App(tk.Tk):
                       + (" Ласковые обращения придумываю…" if st["pending"] and not own else ""))
             w.destroy()
 
-        row = tk.Frame(w, bg=PANEL); row.pack(side="bottom", fill="x", padx=14, pady=14)
+        row = self._dialog_bar(w)
         tk.Button(row, text="Сохранить", command=save, bg="#20503a", fg=WHITE,
                   relief="flat", padx=14, pady=4).pack(side="left")
         tk.Button(row, text="Закрыть", command=w.destroy, bg="#2a2f40", fg=WHITE,
@@ -1495,6 +1500,10 @@ class App(tk.Tk):
         else:
             pets_ent.config(state="disabled")
             hint.config(text="Критик будет звать вас только по имени.")
+        w.update_idletasks()                 # размер — по содержимому: шрифты зависят от масштаба экрана
+        wd, ht = max(480, w.winfo_reqwidth()), max(400, w.winfo_reqheight())
+        w.geometry(f"{wd}x{ht}")
+        w.minsize(wd, ht)
 
     def _worker_petnames(self, name, gender, model, done, job):
         try:
@@ -1554,7 +1563,7 @@ class App(tk.Tk):
             self._sys("Персонаж сохранён (persona.txt).")
             w.destroy()
 
-        row = tk.Frame(w, bg=PANEL); row.pack(fill="x", padx=14, pady=12)
+        row = self._dialog_bar(w)
         tk.Button(row, text="Сохранить", command=save, bg="#20503a", fg=WHITE,
                   relief="flat", padx=14, pady=4).pack(side="left")
         tk.Button(row, text="Закрыть", command=w.destroy, bg="#2a2f40", fg=WHITE,
@@ -1756,7 +1765,7 @@ class App(tk.Tk):
             self._sys(f"Сохранено: судья → {roles['judge']}, голос/диалог → {roles['voice']}.")
             w.destroy()
 
-        row = tk.Frame(w, bg=PANEL); row.pack(fill="x", padx=14, pady=14)
+        row = self._dialog_bar(w)
         tk.Button(row, text="Сохранить", command=save, bg="#20503a", fg=WHITE,
                   relief="flat", padx=14, pady=4).pack(side="left")
         tk.Button(row, text="Закрыть", command=w.destroy, bg="#2a2f40", fg=WHITE,
