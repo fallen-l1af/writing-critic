@@ -52,7 +52,7 @@ flowchart LR
 | `lang_pack` | Языко-зависимый слой (списки, типографика, морфология) из `lang/<код>/` | данные+код |
 | `config` | Читает `config.toml` (провайдер, base_url, модели, параметры) | код |
 | `secrets` | Читает ключи из `secrets.toml` (в `.gitignore`) / переменной окружения | код |
-| `provider` | Адаптеры LLM: OpenAI-совместимый и Anthropic (D-195); ответ потоком, ход ответа (`follow`), выход из круга (D-231) | код |
+| `provider` | Адаптеры LLM: OpenAI-совместимый и Anthropic (D-195); ответ потоком, ход ответа (`follow`), выход из круга (`finishing`, D-237) | код |
 | `ui` | Лицо персонажа + текст (см. «Интерфейс») | код |
 
 ## Роли моделей
@@ -221,6 +221,7 @@ tools/
   gen_tags_doc.py       # справочник docs/TAGS.md
   calibrate_labels.py   # сверка ярлыков судьи с ожиданиями
   stability_report.py   # согласие судьи по осям за N прогонов
+  prompt_report.py      # варианты промпта судьи: круги, глубина, цитаты; в облаке — prompts.yml (D-238)
   temperature_report.py # температура судьи: круги, согласие, отзывы; в облаке — temperature.yml (D-235)
   fetch_wikisource.py, split_collection.py, split_ru_collection.py  # загрузка и разбиение текстов
 ui/
