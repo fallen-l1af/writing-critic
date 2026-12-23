@@ -341,7 +341,7 @@ class TestAdvice(unittest.TestCase):
         self.assertEqual(voice.strip_marks(ok).count("С1"), 0)
         self.assertEqual(voice.strip_marks("Стоит. — **[С1]** Герой ждёт. **[С2] [У1]** Да. Шаг — [С4] да."),
                          "Стоит. Герой ждёт. Да. Шаг — да.")
-        self.assertEqual(voice.strip_marks("[умилена] Живые §STR-002. [У...] Тонкий. **[С…]** Часто §repetition.repeats. Да."),
+        self.assertEqual(voice.strip_marks("[умилена] Живые §STR-002. [У...] Тонкий. **[С…]** Часто §repetition.repeats. Да §tension-rhythm.wave."),
                          "[умилена] Живые §STR-002. Тонкий. Часто. Да.")
         self.assertEqual(voice.split_emotions(voice.strip_marks(ok))[0],
                          ("придирчива", "Герой ждёт. Дай ему шаг."))

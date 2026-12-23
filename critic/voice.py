@@ -247,7 +247,7 @@ def style_problems(text, norms, motif_names=()):
 _MARK = re.compile(r"\[\s*([СсCcУуYy]\s*\d+)\s*\]")
 _MARK_ABC = str.maketrans("сCcуYy", "СССУУУ")             # модель путает кириллицу с латиницей
 # модель переписала образец метки («[У…]») или имя оси («§repetition.repeats») вместо кода статьи
-_STRAY = re.compile(r"[ \t]*(\*{0,3})(?:\[\s*[СсCcУуYy]\s*(?:…|\.{2,3})\s*\]|§\s*[a-z_]+\.[a-z_]+)\1")
+_STRAY = re.compile(r"[ \t]*(\*{0,3})(?:\[\s*[СсCcУуYy]\s*(?:…|\.{2,3})\s*\]|§\s*[a-z_-]+\.[a-z_-]+)\1")
 EXPLAIN_MIN = 2          # меньше предложений после метки — мысль не объяснена
 
 
