@@ -22,7 +22,6 @@ facets_ru = {
 
 # близкие грани, которые сливаем в одну тему (если вместе ≤ MERGE_MAX находок)
 MERGE_PAIRS = [
-    ({"arc", "character-appeal"}, "Персонажи"),
     ({"hook", "ending"}, "Завязка и финал"),
     ({"tension-rhythm", "pacing"}, "Напряжение"),
 ]
@@ -37,6 +36,45 @@ DIGEST_FALLBACK = "Мелочи"
 
 _SIGN_KEYS = (("praise_significant", "+"), ("praise_minor", "+"),
               ("critique_significant", "-"), ("critique_minor", "-"))
+
+# План тем (D-201): порядок кластеров, а severity — только внутри кластера.
+CLUSTERS = ["Форма и структура", "Динамика", "Вовлечение", "Смысл", "Стиль и погружение",
+            "Прочее", "Мелочи"]
+# внутри «Формы»: дуга → конфликтные формы → безконфликтные/прочие → форма → жанр
+STRUCT_ORDER = ["three-act", "five-act", "freytag",
+                "kishotenketsu", "story-circle", "hero-journey", "mice", "story-spine"]
+
+
+def _cluster(c):
+    """(индекс кластера, подпорядок) по плану тем."""
+    fac = {f for f in (c.get("facets") or set()) if f}
+    if c.get("digest") or c.get("kind") == "minor":
+        return (6, 0)
+    if c.get("kind") == "structure":
+        sub = 1 + (STRUCT_ORDER.index(c["structure"]) if c.get("structure") in STRUCT_ORDER else 50)
+        return (0, sub)
+    if c.get("kind") == "genre":
+        return (0, 70)
+    if fac & {"arc"}:
+        return (0, 0)                                   # дуга — раньше каркасов
+    if fac & {"architecture"}:
+        return (0, 50)                                  # общие оси структуры (толчок, кульминация…)
+    if fac & {"form"}:
+        return (0, 60)
+    if fac & {"tension-rhythm", "pacing", "ending", "hook"}:
+        return (1, 0)
+    if fac & {"character-appeal"}:
+        return (2, 0)                                   # симпатия — рядом с напряжением
+    if fac & {"theme"}:
+        return (3, 0)
+    if fac & {"prose", "immersion", "tone", "imagery", "narration", "dialogue"}:
+        return (4, 0)
+    return (5, 0)
+
+
+def _order_key(c):
+    cl, sub = _cluster(c)
+    return (cl, sub, -c["sev"], 0 if c.get("significant") else 1)
 
 
 def _budget(n):
@@ -142,15 +180,16 @@ def build(script, labels=None, local=None, concept_names=None):
         d["sev"] = max([float(e.get("severity") or 0) for e in d["praise"] + d["critique"]] or [0.0])
         d["budget"] = _minor_budget(n)
 
-    sig = sorted([c for c in chunks if c["significant"]], key=lambda c: -c["sev"])
-    minor = sorted(digest.values(), key=lambda c: -c["sev"])
+    allc = [c for c in chunks if c["significant"]] + list(digest.values())
+    allc.sort(key=_order_key)                               # план тем (D-201)
     fit = script.get("fit") or {}
-    for c in sig + minor:
+    for c in allc:
+        c["cluster"] = CLUSTERS[_cluster(c)[0]]
         if c["kind"] == "structure":
             c["fit"] = fit.get(c["structure"])
         elif c["kind"] == "genre":
             c["genres"] = script.get("genres") or []
-    return sig + minor
+    return allc
 
 
 def total_budget(chunks):
@@ -197,7 +236,8 @@ def brief(script, chunks, concept_names=None, max_minor=None):
                     f" (распознаны: {', '.join(c.get('genres') or [])})" if c.get("genres") else "")
             else:
                 extra = f" (грани: {', '.join(sorted(x for x in c['facets'] if x))})"
-            lines.append(f"[{head}] ТЕМА: {c['name']}{extra} (находок: {n}; ≈{c['budget']} предл.)")
+            lines.append(f"[{head}] ТЕМА ({c.get('cluster','')}): {c['name']}{extra} "
+                         f"(находок: {n}; ≈{c['budget']} предл.)")
         for e in c["praise"]:
             lines.append(_line("+", e, concept_names))
         for e in c["critique"]:

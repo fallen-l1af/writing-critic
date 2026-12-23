@@ -107,20 +107,38 @@ class TestChunks(unittest.TestCase):
             "critique_minor": [f("repetition", "repeats", "x×3", 0.2, "minor")],
             "fit": {"kishotenketsu": "strong"}, "structures": ["kishotenketsu"]}
 
-    def test_merge_digest_and_budget(self):
+    def test_digest_and_budget(self):
         from critic import chunks
         ch = chunks.build(self._script())
         by = {c["key"]: c for c in ch}
-        self.assertIn("facet:Персонажи", by)            # arc + character-appeal слиты
+        self.assertIn("facet:arc", by)                  # arc отдельно (в другом кластере)
+        self.assertIn("facet:character-appeal", by)
         self.assertIn("structure:kishotenketsu", by)
-        self.assertIn("minor:Мелочи по языку", by)      # мелочь → сводный блок
-        self.assertIn("minor:Мелочи по технике", by)
-        self.assertTrue(by["facet:Персонажи"]["significant"])
+        self.assertIn("minor:Мелочи по языку", by)       # мелочь → сводный блок
+        self.assertTrue(by["facet:arc"]["significant"])
         self.assertTrue(by["minor:Мелочи по языку"]["digest"])
-        self.assertGreaterEqual(by["facet:Персонажи"]["budget"], 3)
+        self.assertGreaterEqual(by["structure:kishotenketsu"]["budget"], 3)
         lo, hi = chunks.total_budget(ch)
         self.assertGreater(hi, lo)
-        self.assertEqual(ch[0]["key"], "facet:Персонажи")   # значимые первыми, по severity
+
+    def test_topic_plan_order(self):
+        from critic import chunks
+        ch = chunks.build(self._script())
+        names = [c["key"] for c in ch]
+        self.assertEqual(names[0], "facet:arc")                # дуга — первая
+        self.assertLess(names.index("structure:kishotenketsu"),
+                        names.index("minor:Мелочи по языку"))   # мелочи — внизу
+        self.assertEqual(ch[-1]["cluster"], "Мелочи")
+        self.assertEqual(ch[0]["cluster"], "Форма и структура")
+
+    def test_architecture_common_is_structure_cluster(self):
+        from critic import chunks
+        sc = {"praise_significant": [{"facet": "architecture", "axis": "climax", "value": "clear",
+                                      "evidence": "", "severity": 1.0, "level": "significant",
+                                      "structure": None, "group": None, "concepts": []}],
+              "critique_significant": [], "praise_minor": [], "critique_minor": [],
+              "fit": {}, "structures": []}
+        self.assertEqual(chunks.build(sc)[0]["cluster"], "Форма и структура")
 
     def test_brief_has_levels_budget_and_refs(self):
         from critic import chunks
