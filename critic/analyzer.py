@@ -56,6 +56,26 @@ def _tension_curve(paras):
     return norm, {"index": peak, "quartile": _quartile(peak, len(scores))}
 
 
+FIRST = set("я мне меня мной мною мы нас нам нами мой моя моё мое мои моего моей моих моему моим моими мою "
+            "наш наша наше наши".split())
+THIRD = set("он она они его её ее их ему ей им ею ими него неё нее них нему ней ним нею ними нём нем".split())
+
+
+def _narration(text):
+    """Текст без реплик и цитат: «я» героя в диалоге не делает рассказчика героем."""
+    text = re.sub(r'«[^«»]*»|“[^“”]*”|„[^„“”]*[“”]|"[^"\n]*"', " ", text)
+    return "\n".join(ln for ln in text.split("\n") if not re.match(r"[—–-]", ln))
+
+
+def _pov(text):
+    """Лицо повествования. Рассказчик-герой говорит и о других, поэтому «я» хватает 40% местоимений (D-227)."""
+    low = [w.lower() for w in N.words(_narration(text))]
+    first, third = sum(w in FIRST for w in low), sum(w in THIRD for w in low)
+    if not first + third:
+        return "unclear"
+    return "first" if first >= 0.4 * (first + third) else "third"
+
+
 def analyze(text, lang):
     text = N.normalize(text)
     paras = N.paragraphs(text)
@@ -83,9 +103,7 @@ def analyze(text, lang):
     cliche = [(c, text.lower().count(c)) for c in lang.cliches if text.lower().count(c) > 0]
 
     # --- POV и время (грубые эвристики)
-    first = sum(low.count(x) for x in ("я", "мы", "мне", "меня", "нас", "наш", "моя", "мой"))
-    third = sum(low.count(x) for x in ("он", "она", "они", "его", "её", "их", "ему", "ей"))
-    pov = "first" if first > third else ("third" if third > first else "unclear")
+    pov = _pov(text)
     past = sum(1 for w in low if len(w) > 3 and re.search(r"(л|ла|ло|ли)$", w))
     pres = sum(1 for w in low if len(w) > 3 and re.search(r"(ет|ит|ут|ат|ешь|ишь|юсь|ется)$", w))
     tense = "past" if past >= pres else ("present" if pres > past else "unclear")

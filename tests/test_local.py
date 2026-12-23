@@ -53,6 +53,20 @@ class TestAnalyzer(unittest.TestCase):
         self.assertTrue(a["tension_curve"])
         self.assertIsNotNone(a["tension_peak"]["quartile"])
 
+    def test_pov_ignores_speech(self):
+        def pov(text):
+            return analyzer.analyze(text, lang.load("ru"))["pov"]
+        self.assertEqual(pov("Он вошёл.\n\n— Я пришёл! Мне тут нравится, — сказал он. — Мой дом!\n\n«Я устал», подумал он."),
+                         "third")
+        self.assertEqual(pov("Я вошёл. Он молчал.\n\n— Он ждёт её, — сказали мне.\n\nЕму было не до меня."), "first")
+        self.assertEqual(pov("— Я пришёл.\n\n— Мы ждали."), "unclear")          # одни реплики: судить не по чему
+        pd = Path(__file__).resolve().parent.parent / "concepts/fixtures/sources/pd"
+        for name, want in (("chekhov/ru-PD_chekhov-tolsty-i-tonkiy", "third"),
+                           ("chekhov/ru-PD_chekhov-starost", "third"),
+                           ("chekhov/ru-PD_chekhov-pustoy-sluchay", "first"),
+                           ("doyle/ru-PD_doyle-poslednee-delo-holmsa", "first")):
+            self.assertEqual(pov((pd / (name + ".txt")).read_text(encoding="utf-8")), want, name)
+
     def test_determinism(self):
         lp = lang.load("ru")
         a1 = analyzer.analyze(SAMPLE, lp)
