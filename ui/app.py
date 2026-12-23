@@ -109,6 +109,7 @@ POSITIVES = ["восторг", "умилена", "внимательна"]
 NEGATIVES = ["скептична", "придирчива", "обижена", "задумчива", "озорство"]
 MISCHIEF_MAX = 1.0             # с: «озорство» — не дольше 1 секунды
 SEL_DARKEN = 0.8               # выделение: во сколько раз темнее фон сообщения
+WHEEL = ("<MouseWheel>", "<Button-4>", "<Button-5>")   # колесо: Tk 9 и Tk 8.6 на Linux
 TYPING_MOODS = ["умилена", "внимательна", "скептична", "озорство"]  # разрешены при наборе текста
 TYPING_CALM = ["умилена", "внимательна"]        # «спокойные» при наборе
 TYPING_OUTBURST = ["скептична", "озорство"]     # «рожицы» при наборе
@@ -134,11 +135,12 @@ class ScrollFrame(tk.Frame):
                         lambda e: self.canvas.configure(scrollregion=self.canvas.bbox("all")))
         self.canvas.bind("<Configure>",
                          lambda e: self.canvas.itemconfig(self._win, width=e.width))
-        self.canvas.bind("<MouseWheel>", self._wheel)
-        self.inner.bind("<MouseWheel>", self._wheel)
 
-    def _wheel(self, e):
-        self.canvas.yview_scroll(int(-e.delta / 120), "units")
+    def wheel(self, e):
+        if self.inner.winfo_height() <= self.canvas.winfo_height():   # всё и так видно
+            return
+        step = {4: -1, 5: 1}.get(e.num) or int(-e.delta / 120)        # X11, Tk 8.6: кнопки 4 и 5
+        self.canvas.yview_scroll(step, "units")
 
 
 class App(tk.Tk):
@@ -293,7 +295,7 @@ class App(tk.Tk):
         cscroll.pack(side="right", fill="y")
         self.chat.pack(side="left", fill="both", expand=True)
         self.chat.bind("<Configure>", lambda e: self._gutter_redraw(), add="+")
-        for seq in ("<MouseWheel>", "<Button-4>", "<Button-5>"):   # колесо/тачпад — переставить поля
+        for seq in WHEEL:                       # колесо/тачпад — переставить поля
             self.chat.bind(seq, lambda e: self.after_idle(self._gutter_redraw), add="+")
         # облачко Поли, пока идёт разбор: полоса над чатом + хвостик на лице (D-212)
         self.bubble = Bubble(self, self.face_canvas,
@@ -319,7 +321,8 @@ class App(tk.Tk):
         self._idle_job = None
         self._idle_i = 0
         self._guide_text = None
-        self.bind_all("<MouseWheel>", self._on_wheel)   # колесо: прокрутка настроек
+        for seq in WHEEL:                       # колесо: прокрутка настроек
+            self.bind_all(seq, self._on_wheel)
         self.bind_all("<Control-plus>", lambda e: self._change_ui_font(+1))
         self.bind_all("<Control-equal>", lambda e: self._change_ui_font(+1))
         self.bind_all("<Control-minus>", lambda e: self._change_ui_font(-1))
@@ -733,6 +736,8 @@ class App(tk.Tk):
                                 values=sheets_mod.list_sheets(), width=24, state="readonly")
         sheet_cb.pack(anchor="w")
         sheet_cb.bind("<<ComboboxSelected>>", self._on_sheet_change)
+        for seq in WHEEL:
+            sheet_cb.bind(seq, self._wheel_over_combo)
 
         self._reg(tk.Button(box, text="Персонаж: внешность и характер",
                             command=self.open_persona_editor, bg="#2a2f40", fg=WHITE,
@@ -1091,13 +1096,20 @@ class App(tk.Tk):
 
     def _on_wheel(self, e):
         """Прокрутка настроек колесом, когда курсор над левой панелью."""
-        w = self.winfo_containing(e.x_root, e.y_root)
-        anc = w
+        try:
+            anc = self.winfo_containing(e.x_root, e.y_root)
+        except KeyError:                       # раскрытый список Combobox: листается сам
+            return
         while anc is not None:
             if anc is self.settings:
-                self.settings.canvas.yview_scroll(int(-e.delta / 120), "units")
+                self.settings.wheel(e)
                 return
             anc = getattr(anc, "master", None)
+
+    def _wheel_over_combo(self, e):
+        """Над закрытым списком колесо листает настройки, а не меняет выбранное."""
+        self._on_wheel(e)
+        return "break"
 
     def _mood(self, e, o, s):
         if e > 0.85 and o < 0.3: return "восторг"
@@ -1217,7 +1229,7 @@ class App(tk.Tk):
                            highlightthickness=0, cursor="hand2")
             self._copy_draw(cv, bg)
             cv.bind("<Button-1>", lambda _e: self._copy_click(cv, text, bg))
-            for seq in ("<MouseWheel>", "<Button-4>", "<Button-5>"):   # над значком чат тоже листается
+            for seq in WHEEL:                   # над значком чат тоже листается
                 cv.bind(seq, lambda e, s=seq: self.chat.event_generate(
                     s, **({"delta": e.delta} if s == "<MouseWheel>" else {})))
             self.chat.insert("end", " ", tag)
