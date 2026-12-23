@@ -1,27 +1,27 @@
 # Варианты промпта судьи, температура 0
 
-Ответов: 3. Рассказов, где ответили все варианты: 0; сводка — только по ним.
+Ответов: 5. Рассказов, где ответили все варианты: 1; сводка — только по ним.
 
 | вариант | ответов | кругов | рассказов с кругом | не разобрано | секунд | раздумий, зн. | первый проход без цитат, зн. | ярлыков по делу | с цитатой | выдумано цитат | без нужной цитаты | важных находок | прогоны совпали |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| old | 0 | 0 | 0 | 0 | — | — | — | — | — | 0.0 | 0.0 | — | — |
-| v3 | 0 | 0 | 0 | 0 | — | — | — | — | — | 0.0 | 0.0 | — | — |
-| v4 | 0 | 0 | 0 | 0 | — | — | — | — | — | 0.0 | 0.0 | — | — |
+| old | 2 | 0 | 0 | 0 | 224 | 13219 | 6244 | 44 | 16 | 1.0 | 29.0 | 17 | 100% |
+| v3 | 1 | 0 | 0 | 0 | 200 | 14623 | 6617 | 67 | 59 | 6.0 | 0.0 | 31 | — |
+| v4 | 1 | 0 | 0 | 0 | 183 | 15174 | 5469 | 68 | 60 | 5.0 | 0.0 | 30 | — |
 
 ## Согласие вариантов на одних и тех же рассказах
 
 | пара | рассказов | ярлыки | важные находки |
 |---|---|---|---|
-| old и v3 | 0 | — | — |
-| old и v4 | 0 | — | — |
-| v3 и v4 | 0 | — | — |
+| old и v3 | 1 | 80% | 33% |
+| old и v4 | 1 | 83% | 31% |
+| v3 и v4 | 1 | 91% | 91% |
 
 ## Что сдвинулось относительно первого варианта
 
 Оси, где значение менялось чаще всего.
 
-- v3: 
-- v4: 
+- v3: arc.arc_type: positive → flat (1); arc.change_evidence: shown → no-change (1); architecture.turn_reframe: yes → no (1); dialogue.presence: minimal → moderate (1); dialogue.distinct_voices: partial → yes (1); prose.density: flat → controlled (1); prose.authorial_voice: distinct → generic (1); tension-rhythm.wave: ok → weak (1)
+- v4: arc.arc_type: positive → flat (1); arc.change_evidence: shown → no-change (1); architecture.turn_reframe: yes → no (1); dialogue.presence: minimal → moderate (1); prose.authorial_voice: distinct → generic (1); tension-rhythm.wave: ok → weak (1); tension-rhythm.scene_sequel: balanced → action-heavy (1)
 
 ## Ответ по готовым раздумьям
 
@@ -35,4 +35,4 @@
 
 | рассказ | old | v3 | v4 |
 |---|---|---|---|
-| reid-legenda-o-belom-kone | 223 / 13 / 44 / 16 | 200 / 15 / 67 / 59 |  |
+| reid-legenda-o-belom-kone | 223 / 13 / 44 / 16 | 200 / 15 / 67 / 59 | 183 / 15 / 68 / 60 |
