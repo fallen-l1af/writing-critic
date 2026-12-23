@@ -92,7 +92,7 @@ class OpenAIProvider:
                 raise
         try:
             choice = data["choices"][0]
-            txt = choice["message"]["content"]
+            txt = choice["message"].get("content")      # лимит ушёл на раздумья — поля может не быть
         except Exception:
             raise ProviderError(f"Неожиданный ответ: {str(data)[:300]}")
         if not (txt or "").strip():             # думающая модель истратила весь лимит, не начав ответ

@@ -246,6 +246,8 @@ def style_problems(text, norms, motif_names=()):
 
 _MARK = re.compile(r"\[\s*([СсCcУуYy]\s*\d+)\s*\]")
 _MARK_ABC = str.maketrans("сCcуYy", "СССУУУ")             # модель путает кириллицу с латиницей
+# модель переписала образец метки («[У…]») или имя оси («§repetition.repeats») вместо кода статьи
+_STRAY = re.compile(r"[ \t]*(\*{0,3})(?:\[\s*[СсCcУуYy]\s*(?:…|\.{2,3})\s*\]|§\s*[a-z_]+\.[a-z_]+)\1")
 EXPLAIN_MIN = 2          # меньше предложений после метки — мысль не объяснена
 
 
@@ -272,7 +274,8 @@ def unexplained(text, marks):
 
 
 def strip_marks(text):
-    out = re.sub(r"(\*{1,3})[ \t]*((?:" + _MARK.pattern + r"[ \t]*)+)\1", r"\2", text or "")     # «**[С1]**»
+    out = _STRAY.sub("", text or "")
+    out = re.sub(r"(\*{1,3})[ \t]*((?:" + _MARK.pattern + r"[ \t]*)+)\1", r"\2", out)     # «**[С1]**»
     out = re.sub(r"(?m)(^|[.!?…»])[ \t]*[—–][ \t]*(?=" + _MARK.pattern + ")", r"\1 ", out)
     out = re.sub(r"[ \t]*(?:" + _MARK.pattern + r"[ \t]*)+", " ", out)
     out = re.sub(r"[ \t]+([.,!?…])", r"\1", out)

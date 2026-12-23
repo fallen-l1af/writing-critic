@@ -161,6 +161,8 @@ class TestProviders(unittest.TestCase):
             return got[0], post.call_count
         self.assertEqual(check(ok), (True, 1))
         self.assertEqual(check(empty), (True, 1))                    # думала молча, но работает
+        silent = {"choices": [{"message": {"role": "assistant"}, "finish_reason": "length"}]}
+        self.assertEqual(check(silent), (True, 1))                   # так Requesty отвечает за Gemma
         self.assertEqual(check(ProviderError("HTTP 400: лимит"), ok), (True, 2))
         self.assertEqual(check(ProviderError("HTTP 404: нет такой")), (False, 1))
         self.assertEqual(check(ProviderError("HTTP 400: a"), ProviderError("HTTP 400: b")), (False, 2))
@@ -339,6 +341,8 @@ class TestAdvice(unittest.TestCase):
         self.assertEqual(voice.strip_marks(ok).count("С1"), 0)
         self.assertEqual(voice.strip_marks("Стоит. — **[С1]** Герой ждёт. **[С2] [У1]** Да. Шаг — [С4] да."),
                          "Стоит. Герой ждёт. Да. Шаг — да.")
+        self.assertEqual(voice.strip_marks("[умилена] Живые §STR-002. [У...] Тонкий. **[С…]** Часто §repetition.repeats. Да."),
+                         "[умилена] Живые §STR-002. Тонкий. Часто. Да.")
         self.assertEqual(voice.split_emotions(voice.strip_marks(ok))[0],
                          ("придирчива", "Герой ждёт. Дай ему шаг."))
         poor = ("[придирчива] [С1] Герой ждёт: «Сел. Встал. Ушёл». [С2] Ставки плоские. "
