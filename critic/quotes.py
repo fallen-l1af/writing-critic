@@ -12,8 +12,8 @@ from collections import Counter
 from .knowledge import (author_folder, load_examples, load_examples_local, load_labels,
                         load_literature, load_manifest, load_quotes, preferred_folders)
 
-QUOTES_MAX = 2           # цитат на отзыв
-QUOTES_ONE_BELOW = 4     # значимых тем меньше — хватит одной
+QUOTES_MAX = 3           # цитат на отзыв (D-215)
+QUOTES_STEP = 3          # ещё одна цитата на каждые столько значимых тем сверх первой
 QUOTE_BONUS = 2          # предложений теме сверх бюджета: подводка + связь с рассказом
 LEN_MIN, LEN_MAX = 20, 220
 RESERVE_MAX = 8          # цитат, отложенных для облачка ожидания (D-212)
@@ -91,16 +91,16 @@ def reserve(quotes, seed="", preferred=None, limit=RESERVE_MAX):
 
 
 def attach(chunks, quotes, preferred=None, story="", seed=""):
-    """Прикрепить к значимым темам 1–2 цитаты (детерминированно) и поднять их бюджет.
+    """Прикрепить к значимым темам 1–3 цитаты (детерминированно) и поднять их бюджет.
 
-    Порядок: приоритетные авторы → ещё не звучавший автор → другой кластер тем (чтобы цитаты
-    не стояли подряд) → сила находки → замечание раньше похвалы → quotes.txt раньше примеров;
-    равные разводит хеш текста (I1).
+    Порядок: приоритетные авторы → замечание раньше похвалы (цитата поясняет совет, D-215) → ещё
+    не звучавший автор → другой кластер тем (чтобы цитаты не стояли подряд) → сила находки →
+    quotes.txt раньше примеров; равные разводит хеш текста (I1).
     """
     preferred = set(preferred if preferred is not None else preferred_folders())
     story = _norm(story)
     themes = [c for c in chunks if c.get("significant")]
-    limit = QUOTES_MAX if len(themes) >= QUOTES_ONE_BELOW else 1
+    limit = min(QUOTES_MAX, 1 + (len(themes) - 1) // QUOTES_STEP) if themes else 0
     cands = []
     for c in themes:
         for minus, key in ((0, "critique"), (1, "praise")):
@@ -115,8 +115,8 @@ def attach(chunks, quotes, preferred=None, story="", seed=""):
         used = {q["author"] for _, _, q, _ in picked}
         near = {c.get("cluster") for c, _, _, _ in picked}
         c, e, q, _ = best = min(cands, key=lambda x: (
-            x[2]["folder"] not in preferred, x[2]["author"] in used, x[0].get("cluster") in near,
-            -float(x[1].get("severity") or 0), x[3], x[2]["rank"],
+            x[2]["folder"] not in preferred, x[3], x[2]["author"] in used,
+            x[0].get("cluster") in near, -float(x[1].get("severity") or 0), x[2]["rank"],
             hashlib.md5((seed + x[2]["text"]).encode("utf-8")).hexdigest()))
         picked.append(best)
         cands = [x for x in cands if x[0] is not c and x[2] is not q]
@@ -124,7 +124,7 @@ def attach(chunks, quotes, preferred=None, story="", seed=""):
     out = []
     for n, c in enumerate(order, 1):
         _, e, q, _ = next(p for p in picked if p[0] is c)
-        c["quote"] = {"n": n, "text": q["text"], "author": q["author"], "title": q["title"],
+        c["quote"] = {"n": n, "critique": any(e is x for x in c["critique"]), "text": q["text"], "author": q["author"], "title": q["title"],
                       "why": q["why"], "preferred": q["folder"] in preferred,
                       "axis": f"{e['facet']}.{e['axis']}"}
         c["budget"] += QUOTE_BONUS
@@ -134,7 +134,8 @@ def attach(chunks, quotes, preferred=None, story="", seed=""):
 
 def brief_line(q):
     fav = ", любимый автор собеседника" if q.get("preferred") else ""
-    return (f"  ЦИТАТА [Ц{q['n']}] к {q['axis']} ({q['author']}{fav}): «{q['text']}» "
+    kind = "к замечанию" if q.get("critique") else "к похвале"
+    return (f"  ЦИТАТА [Ц{q['n']}] {kind} {q['axis']} ({q['author']}{fav}): «{q['text']}» "
             f"— что в ней работает: {q['why']}")
 
 

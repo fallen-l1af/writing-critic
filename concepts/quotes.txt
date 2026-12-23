@@ -276,7 +276,7 @@ quotes:
   - id: QT-043
     fixture: sources/pd/verne/ru-PD_verne-v-2889-godu.txt
     quote: "Каждый поступок в жизни это — равнодействующая мелких, но последовательных мыслей, которые нужно выявить, чтобы создать живой образ."
-    shows: [character-appeal.gmc, character-appeal.roundness]
+    shows: [character-appeal.gmc]
     why: "герой этого рассказа прямо называет, из чего берётся живой персонаж"
 
   - id: QT-044

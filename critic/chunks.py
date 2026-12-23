@@ -8,9 +8,11 @@
 * нейтральные (без ok/bad) ярлыки идут как `notes` в свою тему (в связке с упором).
 """
 
+import math
 from collections import OrderedDict
 
 from . import quotes as quotes_mod
+from . import structures as st_mod
 
 facets_ru = {
     "architecture": "Структура", "worldbuilding": "Мир", "character-appeal": "Персонажи",
@@ -96,12 +98,56 @@ _SIGN_KEYS = (("praise_significant", "+"), ("praise_minor", "+"),
               ("critique_significant", "-"), ("critique_minor", "-"))
 
 
-def _budget(n):
-    return max(3, min(7, 2 + (n + 1) // 2))
+# локальные находки (их нет в меню ярлыков) → концепция с пояснением и рецептом
+_LOCAL_ADVICE = {("repetition", "repeats"): "EDT-001", ("repetition", "crutch"): "EDT-002",
+                 ("prose", "cliche"): "PRS-011"}
 
 
-def _minor_budget(n):
-    return max(1, min(4, 1 + (n + 2) // 3))
+# место теме — по содержанию (D-215), в предложениях
+LINE_ADVICE = 3          # важное замечание: что не так, почему важно, что сделать
+LINE_MINOR = 1.5         # мелкое замечание
+BUDGET_MAX = 12          # потолок темы; важные замечания объясняются и сверх него
+
+
+def _budget(c):
+    """Вступление + замечания + похвала + заметки; лишнее по потолку ужимает похвалу и мелочь."""
+    sig = sum(1 for e in c["critique"] if e.get("level") == "significant")
+    intro = 0 if c["digest"] else 1
+    need = intro + LINE_ADVICE * sig
+    n = need + math.ceil(LINE_MINOR * (len(c["critique"]) - sig)) + len(c["praise"]) + bool(c["notes"])
+    return max(1 if c["digest"] else 3, min(n, max(BUDGET_MAX, need)))
+
+
+def advice_map(labels, concepts):
+    """{(facet, axis): {question, why, fix}} — чем голосу пояснить замечание (D-215).
+
+    Основа — essence и prescription первой концепции оси; `advice` оси в labels.txt их
+    замещает там, где они про другое. why/fix бывают словарём «значение → текст»."""
+    by = {c["id"]: c for c in (concepts or {}).get("concepts") or []}
+
+    def entry(cid, ax=None):
+        c, own = by.get(cid) or {}, (ax or {}).get("advice") or {}
+        return {"question": (ax or {}).get("question") or "",
+                "why": own.get("why") or " ".join(str(c.get("essence") or "").split()),
+                "fix": own.get("fix") or " ".join(str(c.get("prescription") or "").split())}
+
+    out = {key: entry(cid) for key, cid in _LOCAL_ADVICE.items()}
+    for key, ax in st_mod.axis_index(labels).items():
+        if (ax.get("polarity") or {}).get("bad"):
+            out[key] = entry(next(iter(ax.get("concepts") or []), None), ax)
+    return out
+
+
+def _advice_lines(e, advice):
+    a = (advice or {}).get((e.get("facet"), e.get("axis"))) or {}
+    out = []
+    for key, title in (("question", "проверяли"), ("why", "почему важно"), ("fix", "что сделать")):
+        v = a.get(key)
+        if isinstance(v, dict):
+            v = v.get(str(e.get("value")))
+        if v:
+            out.append(f"      {title}: {v}")
+    return out
 
 
 def _digest_bucket(facet):
@@ -219,11 +265,8 @@ def build(script, labels=None, local=None, concept_names=None, notes=None):
 
     chunks = []
     for c in parts.values():
-        n = len(c["praise"]) + len(c["critique"])
         c["sev"] = max([float(e.get("severity") or 0) for e in c["praise"] + c["critique"]] or [0.0])
         c["significant"] = any(e.get("level") == "significant" for e in c["praise"] + c["critique"])
-        # незначимый каркас/жанр — отдельной короткой темой (не растворяем в мелочах, D-204)
-        c["budget"] = _budget(n) if (c["significant"] or c["kind"] in ("structure", "genre")) else 1
         chunks.append(c)
 
     digest = OrderedDict()                                 # мелочь-facet'ы → сводные блоки
@@ -237,9 +280,7 @@ def build(script, labels=None, local=None, concept_names=None, notes=None):
         d["facets"] |= c["facets"]
         d["digest"] = True
     for d in digest.values():
-        n = len(d["praise"]) + len(d["critique"])
         d["sev"] = max([float(e.get("severity") or 0) for e in d["praise"] + d["critique"]] or [0.0])
-        d["budget"] = _minor_budget(n)
 
     theme_chunks = [c for c in chunks if c["significant"]]
     # незначимые каркасы/жанры — сжать в один короткий блок (D-205), не дробить
@@ -251,7 +292,6 @@ def build(script, labels=None, local=None, concept_names=None, notes=None):
             m["praise"] += c["praise"]
             m["critique"] += c["critique"]
         m["sev"] = max([c["sev"] for c in small] or [0.0])
-        m["budget"] = _minor_budget(len(m["praise"]) + len(m["critique"]))
         theme_chunks.append(m)
     allc = theme_chunks + list(digest.values())
 
@@ -260,6 +300,8 @@ def build(script, labels=None, local=None, concept_names=None, notes=None):
             c[key].sort(key=_axis_key)
 
     _attach_notes(allc, notes or {})                       # нейтральные заметки в темы
+    for c in allc:
+        c["budget"] = _budget(c)
     allc.sort(key=_order_key)
     fit = script.get("fit") or {}
     for c in allc:
@@ -292,8 +334,6 @@ def _attach_notes(allc, notes):
         c["notes"].sort(key=_axis_key)
         if c["notes"] and not c["significant"] and c["kind"] not in ("structure", "genre"):
             c["digest"] = True
-            if not c["praise"] and not c["critique"]:
-                c["budget"] = _minor_budget(len(c["notes"]))
 
 
 def _local_signal(name, local):
@@ -374,7 +414,13 @@ def total_budget(chunks):
     if not chunks:
         return (0, 0)
     lo = sum(int(c.get("budget") or 3) for c in chunks)
-    return (lo, lo + 2 * len(chunks))
+    return (lo, lo + len(chunks))
+
+
+def advice_marks(chunks):
+    """Важные замечания в порядке брифа: [(номер метки, тема, находка)] — для проверки (D-215)."""
+    found = [(c, e) for c in chunks for e in c["critique"] if e.get("level") == "significant"]
+    return [(n, c, e) for n, (c, e) in enumerate(found, 1)]
 
 
 def intent_budget(n):
@@ -396,12 +442,16 @@ def _note_line(it):
     return f"  · {it.get('facet')}.{it.get('axis')} = {it.get('value')}"
 
 
-def brief(script, chunks, concept_names=None, max_minor=None, intents=None):
-    """Полный текстовый бриф: предположения о замысле → темы (с находками и заметками)."""
+def brief(script, chunks, concept_names=None, max_minor=None, intents=None, advice=None):
+    """Полный текстовый бриф: предположения о замысле → темы (с находками и заметками).
+
+    `advice` (advice_map) добавляет к замечаниям пояснение и рецепт, а к важным — номер
+    метки [С1]: это для голоса, в диалоге не нужно (D-215)."""
+    marks = {id(e): n for n, _, e in advice_marks(chunks)} if advice else {}
     lines = ["БРИФ ПО ТЕМАМ (все куски — это то, что критик знает):"
              if max_minor is None else
-             "БРИФ ПО ТЕМАМ (знание; в отзыве: значимые темы — подробно, мелкие — коротко, "
-             "с микропояснением; не больше %d мелких тем)" % max_minor]
+             "БРИФ ПО ТЕМАМ (знание; в отзыве: значимые темы — подробно, мелкие — в пару фраз, "
+             "но тоже понятно; не больше %d мелких тем)" % max_minor]
     if intents:
         lines.append(f"ПРЕДПОЛОЖЕНИЯ О ЗАМЫСЛЕ (ведущее первым; рассуждай условно, "
                      f"бюджет блока ≈{intent_budget(len(intents))} предл.):")
@@ -419,8 +469,8 @@ def brief(script, chunks, concept_names=None, max_minor=None, intents=None):
         nm = len(c["notes"])
         if c.get("digest"):
             lines.append(f"[мелко] МЕЛОЧИ: {c['name']} (находок: {n}; ≈{c['budget']} предл.) — "
-                         "ОТДЕЛЬНЫЙ короткий блок с отдельной меткой эмоции; на каждую находку "
-                         "микропояснение (что это и что делать)")
+                         "ОТДЕЛЬНЫЙ блок с отдельной меткой эмоции; про каждое замечание — "
+                         "что это и что делать")
         elif c.get("significant"):
             extra = _head_extra(c)
             lines.append(f"[значимо] ТЕМА ({c.get('cluster','')}): {c['name']}{extra} "
@@ -431,7 +481,9 @@ def brief(script, chunks, concept_names=None, max_minor=None, intents=None):
         for e in c["praise"]:
             lines.append(_line("+", e, concept_names))
         for e in c["critique"]:
-            lines.append(_line("-", e, concept_names))
+            mark = f"  → метка [С{marks[id(e)]}]" if id(e) in marks else ""
+            lines.append(_line("-", e, concept_names) + mark)
+            lines += _advice_lines(e, advice)
         for it in c["notes"][:NOTES_MAX]:
             lines.append(_note_line(it))
         if c.get("quote"):

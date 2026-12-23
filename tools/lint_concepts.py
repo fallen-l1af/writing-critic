@@ -13,6 +13,7 @@ lint_concepts.py — линтер базы знаний (concepts.txt, labels.tx
     - каждый LLM-facet (detect=llm/hybrid) имеет оси в labels.txt;
     - facet'ы labels.txt ∈ словарю facet'ов;
     - значения polarity в labels ∈ values оси;
+    - у каждого значения polarity.bad есть чем пояснить совет: почему важно и что сделать (D-215);
     - цитаты голоса (quotes.txt) — дословные, с осями из labels.txt;
     - термины guide_terms.txt ведут на существующие статьи методички, без повторов;
     - facet_families в rubric: ключи ∈ facet'ам словаря, семейства ∈ family.
@@ -121,6 +122,23 @@ def main():
             for v in ax.get("absence", []):
                 if v not in ax.get("values", []):
                     errors.append(f"labels:{fname}.{ax.get('id')}: absence «{v}» не в values")
+
+    # --- advice: каждое замечание можно объяснить (D-215)
+    by_id = {c["id"]: c for c in rows}
+    for fname, fdata in labels.get("facets", {}).items():
+        crit = [g.get("axes", []) if isinstance(g, dict) else g for g in (fdata.get("criteria") or {}).values()]
+        for ax in sum(crit, fdata.get("axes", [])):
+            bad, adv = ax.get("polarity", {}).get("bad", []), ax.get("advice") or {}
+            where = f"labels:{fname}.{ax.get('id')}"
+            for k in set(adv) - {"why", "fix"}:
+                errors.append(f"{where}: advice.{k} — допустимы только why и fix")
+            base = by_id.get(next(iter(ax.get("concepts") or []), None)) or {}
+            for k, field in (("why", "essence"), ("fix", "prescription")):
+                v = adv.get(k) or base.get(field)
+                if isinstance(v, dict) and set(v) != set(bad):
+                    errors.append(f"{where}: advice.{k} — ключи должны совпадать с polarity.bad")
+                elif bad and not v:
+                    errors.append(f"{where}: замечание нечем объяснить — нет advice.{k} и {field}")
 
     # --- rubric facet_families
     rubric = load("rubric.txt")

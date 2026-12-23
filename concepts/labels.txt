@@ -28,6 +28,7 @@ principles:
   - "Никаких процентов и чисел: позиции — квартили Q1..Q4; прочее — категории."
   - "evidence=required ⇒ вердикт по этой оси недействителен без цитаты (подстрока в тексте)."
   - "absence: [...] ⇒ значения «этого в рассказе нет»: цитата желательна, без неё ярлык остаётся с низкой уверенностью (D-213)."
+  - "advice: {why, fix} ⇒ пояснение и рецепт для голоса, если essence/prescription первой концепции не отвечают на вопрос оси (D-215); судья этого не видит."
   - "Каждый ярлык несёт confidence: high/low (влияет на severity и на вердикт)."
   - "polarity.ok ⇒ вклад в похвалу; polarity.bad ⇒ вклад в критику; вне списков — нейтрально."
   - "Применимость оси к форме/жанру: берётся из concepts.txt (scale/genre/fit)."
@@ -57,6 +58,9 @@ facets:
         absence: [missing]
         polarity: {ok: [clear], bad: [weak, missing]}
         concepts: [STR-001, TEN-001]
+        advice:
+          why: "в кульминации решается главный вопрос истории; если она проходит вскользь, читатель не чувствует, ради чего всё было."
+          fix: "дать в высшей точке один ясный поступок или выбор героя, после которого по-старому уже нельзя."
       - id: causal_chain
         question: "Связаны ли события причинно?"
         values: [but-therefore, mixed, and-then, unclear]
@@ -77,6 +81,9 @@ facets:
         absence: [no]
         polarity: {ok: [yes], bad: [no]}
         concepts: [STR-008, STR-005, STR-002]
+        advice:
+          why: "перелому верят, когда после него герой иначе видит или поступает; без этого событие просто случилось."
+          fix: "показать одним поступком, что после перелома герой ведёт себя не так, как раньше."
     # ПОДБОР КАРКАСА: насколько рассказ подходит каждой структуре (уровень, не проценты)
     fit:
       - id: fit_three-act
@@ -131,6 +138,9 @@ facets:
           absence: [no]
           polarity: {ok: [yes], bad: [no]}
           concepts: [STR-006, STR-002]
+          advice:
+            why: "поворот в середине меняет направление истории; без него вторая половина повторяет первую."
+            fix: "дать в середине событие или открытие, после которого у героя меняется цель или понимание."
         - id: act_stakes
           question: "Растут ли ставки? rising=каждый акт повышает цену; flat=ровно; dropping=падают."
           values: [rising, flat, dropping, unclear]
@@ -144,6 +154,9 @@ facets:
           evidence: required
           polarity: {ok: [clear], bad: [merged]}
           concepts: [STR-001]
+          advice:
+            why: "после кульминации читателю нужно увидеть её последствия; слитые с развязкой, они проскакивают."
+            fix: "отделить спад: показать, чем обернулась кульминация, и только потом развязку."
       freytag:
         - id: freytag_pyramid
           question: "Читается ли пирамида: экспозиция→нарастание→кульминация→спад→развязка?"
@@ -152,6 +165,9 @@ facets:
           absence: [no-falling]
           polarity: {ok: [clear], bad: [no-falling]}
           concepts: [STR-001]
+          advice:
+            why: "после высшей точки нужен спад: в нём видно, что изменилось и какой ценой."
+            fix: "дать между кульминацией и концом короткий спад — последствие, цену, тишину после."
       kishotenketsu:
         - id: kisho_parts
           question: "Четыре части ки/сё/тэн/кэцу? complete=все; missing-ten=нет переворота; missing-ketsu=нет завершения/вывода; unclear=не разобрать."
@@ -160,6 +176,10 @@ facets:
           absence: [missing-ten, missing-ketsu]
           polarity: {ok: [complete], bad: [missing-ten, missing-ketsu]}
           concepts: [STR-008]
+          advice:
+            fix:
+              missing-ten: "добавить третий такт — неожиданный поворот взгляда, который по-новому освещает начало."
+              missing-ketsu: "добавить заключение, которое соединяет поворот с началом."
         - id: ten_change
           question: "«Тэн» переворачивает ожидание? yes=смена взгляда показана; weak=намёк; no=нет."
           values: [yes, weak, no, unclear]
@@ -167,6 +187,8 @@ facets:
           absence: [no]
           polarity: {ok: [yes], bad: [no]}
           concepts: [STR-008]
+          advice:
+            fix: "сделать третий такт неожиданным: показать знакомое с такой стороны, чтобы начало читалось иначе."
       story-circle:
         - id: circle_beats
           question: "Пройдены 8 шагов круга (зона комфорта→…→изменение)?"
@@ -220,12 +242,19 @@ facets:
         evidence: none
         polarity: {ok: [yes], bad: [no]}
         concepts: [TEN-001]
+        advice:
+          why: "если самое напряжённое место стоит слишком рано, дальше читать незачем; если слишком поздно — некогда его прожить."
+          fix: "передвинуть самое напряжённое место туда, где его ждёт форма: в коротком рассказе — ближе к финалу."
       - id: scene_sequel
         question: "Баланс действия и реакции?"
         values: [action-heavy, reaction-heavy, balanced, n/a]
         evidence: helpful
         polarity: {ok: [balanced], bad: [action-heavy, reaction-heavy]}
         concepts: [TEN-002]
+        advice:
+          fix:
+            action-heavy: "после события дать герою миг на чувство и решение."
+            reaction-heavy: "вставить между переживаниями поступок: герой чего-то добивается, и ему что-то мешает."
       - id: stakes
         question: "Растут ли ставки?"
         values: [rising, flat, dropping, unclear]
@@ -270,6 +299,9 @@ facets:
         absence: [no-change]
         polarity: {ok: [shown], bad: [stated-only]}
         concepts: [CHR-001, PRS-001]
+        advice:
+          why: "перемене верят, когда видят её в поступке, а не когда о ней сообщают."
+          fix: "заменить слова о перемене поступком, на который герой в начале не решился бы."
       - id: agency
         question: "Герой действует или с ним «всё происходит»?"
         values: [high, medium, low, unclear]
@@ -345,6 +377,9 @@ facets:
         absence: [no]
         polarity: {ok: [no], bad: [heavy]}
         concepts: [THM-005]
+        advice:
+          why: "мысль, сказанная вслух, превращается в мораль: читателю нечего понять самому."
+          fix: "убрать фразу, где мысль произносится, и дать увидеть её в поступке или детали."
 
   hook:
     families: [opening-line, genre-promise, inciting-incident, story-promise]
@@ -377,6 +412,11 @@ facets:
         evidence: required
         polarity: {ok: [earned, twist-prepared, open-intended], bad: [twist-unearned, deus-ex-machina, abrupt]}
         concepts: [END-001, END-002]
+        advice:
+          fix:
+            twist-unearned: "заложить раньше одну-две незаметные приметы, которые делают поворот честным."
+            deus-ex-machina: "дать исход, который вытекает из поступка героя, или подготовить спасение закладкой."
+            abrupt: "дать после высшей точки ещё один такт: что изменилось."
       - id: setup_payoff
         question: "Есть ли незакрытые закладки или неоплаченные расплаты?"
         values: [complete, dangling-setup, unearned-payoff, n/a]
@@ -395,6 +435,9 @@ facets:
         evidence: required
         polarity: {ok: [lands], bad: [flat, unearned]}
         concepts: [THM-001, END-001]
+        advice:
+          why: "финал должен оставить чувство, к которому вела вся история; если его не подготовили, выходит пусто."
+          fix: "подвести к финалу ценой или выбором героя и закончить образом, в котором это чувство видно."
 
   dialogue:
     families: [subtext, dialogue-beats, talking-heads, exposition-dialogue]
@@ -417,12 +460,20 @@ facets:
         evidence: required
         polarity: {ok: [scene-driven], bad: [info-dump, talking-heads]}
         concepts: [DIA-003, DIA-004]
+        advice:
+          why: "разговор держит сцену, когда в нём чего-то добиваются и вокруг что-то происходит; иначе это пересказ на два голоса."
+          fix:
+            info-dump: "оставить в разговоре только то, что нужно герою прямо сейчас, остальное показать."
+            talking-heads: "вставить между репликами действие, жест или деталь места."
       - id: distinct_voices
         question: "Различимы ли голоса персонажей?"
         values: [yes, partial, no, n/a]
         evidence: helpful
         polarity: {ok: [yes, partial], bad: [no]}
         concepts: [DIA-002]
+        advice:
+          why: "по реплике должно быть слышно, кто говорит: у каждого свои слова, ритм и цель."
+          fix: "дать каждому говорящему свою привычку речи и своё желание в этом разговоре."
 
   genre-contract:
     families: [genre-promise, romance-beats, detective-fairplay, horror-dread, sanderson-laws]
@@ -455,6 +506,9 @@ facets:
             absence: [no]
             polarity: {ok: [yes, partial], bad: [no]}
             concepts: [HOK-002, GEN-002]
+            advice:
+              why: "читатель детектива ждёт загадку и возможность разгадать её вместе с героем."
+              fix: "поставить загадку рано, разложить улики по дороге и вывести из них разгадку."
           - id: fairplay
             question: "Детектив: честна ли игра (улики даны до разгадки)?"
             values: [fair, loose, cheating, n/a, unclear]
@@ -471,6 +525,9 @@ facets:
             absence: [no]
             polarity: {ok: [yes, partial], bad: [no]}
             concepts: [HOK-002, GEN-003]
+            advice:
+              why: "страх растёт из ожидания: читатель чувствует угрозу раньше, чем видит её."
+              fix: "дать угрозу, которая приближается, и отнять у героя лёгкий выход."
           - id: dread_vs_shock
             question: "Хоррор: нагнетание предчувствия или только внезапные пугалки?"
             values: [dread-led, shock-led, mixed, n/a]
@@ -487,6 +544,9 @@ facets:
             absence: [no]
             polarity: {ok: [yes, partial], bad: [no]}
             concepts: [HOK-002, GEN-004]
+            advice:
+              why: "необычному верят, когда оно подчиняется своим правилам и что-то меняет в жизни героя."
+              fix: "показать, как необычное меняет жизнь героя, и держаться его правил до конца."
           - id: world_rules
             question: "Фэнтези/НФ: держатся ли правила мира?"
             values: [held, soft, broken, n/a, unclear]
@@ -503,6 +563,9 @@ facets:
             absence: [no]
             polarity: {ok: [yes, partial], bad: [no]}
             concepts: [HOK-002, GEN-001]
+            advice:
+              why: "читатель любовной истории следит за тем, что тянет двоих друг к другу и что им мешает."
+              fix: "дать паре причину тянуться друг к другу, препятствие и ясный исход."
       comedy:
         genres: [comedy, satire]
         axes:
@@ -513,6 +576,9 @@ facets:
             absence: [no]
             polarity: {ok: [yes, partial], bad: [no]}
             concepts: [HOK-002]
+            advice:
+              why: "комедия держится на нелепости, которая растёт и имеет последствия."
+              fix: "довести одну нелепость до предела и дать ей последствие."
       literary:
         genres: [literary, magical-realism, slice-of-life, coming-of-age, drama, tragedy, melodrama, surreal, slipstream, myth, fable, folk-tale, parable, historical, war, survival, western]
         axes:
@@ -523,6 +589,9 @@ facets:
             absence: [no]
             polarity: {ok: [yes, partial], bad: [no]}
             concepts: [HOK-002, STR-011]
+            advice:
+              why: "от такой прозы ждут не интриги, а мысли, образа и внутреннего сдвига."
+              fix: "связать образы с одной мыслью и дать герою маленький внутренний сдвиг."
 
   immersion:
     families: [verisimilitude, orientation, white-room, pov-consistency, sensory-detail]
@@ -573,12 +642,22 @@ facets:
         evidence: helpful
         polarity: {ok: [controlled], bad: [ornate, flat]}
         concepts: [PRS-012]
+        advice:
+          why:
+            ornate: "когда украшений больше, чем выдерживает сцена, они заслоняют происходящее."
+            flat: "в голом тексте глазу не за что зацепиться, и сцена проскальзывает."
+          fix:
+            ornate: "снять украшения с самого важного места, чтобы оно прозвучало."
+            flat: "дать ключевой сцене одну точную деталь или образ."
       - id: authorial_voice
         question: "Есть ли различимый авторский голос?"
         values: [distinct, faint, generic, unclear]
         evidence: helpful
         polarity: {ok: [distinct], bad: [generic]}
         concepts: [PRS-007]
+        advice:
+          why: "голос — это узнаваемая манера: выбор слов, ритм и взгляд, по которым автора отличишь от другого."
+          fix: "заменить одну-две общие фразы тем, что мог заметить и так сказать только этот рассказчик."
 
   humor:
     families: [rule-of-three, setup-punchline, callback, straight-man, comic-escalation, incongruity, satirical-target, exaggeration, deadpan]
@@ -589,6 +668,9 @@ facets:
         evidence: none
         polarity: {ok: [steady], bad: [none]}
         concepts: [HUM-002]
+        advice:
+          why: "капля юмора даёт передышку и делает героя ближе, но обязательной она не бывает."
+          fix: "если юмор здесь уместен — одна сухая реплика или нелепая деталь."
       - id: humor_type
         question: "Какие типы юмора преобладают?"
         values: [situational, verbal, character-based, absurd, dark, satire, none]
@@ -673,6 +755,8 @@ facets:
         evidence: helpful
         polarity: {ok: [balanced], bad: [sparse]}
         concepts: [PAC-001]
+        advice:
+          fix: "добавить событие или открытие там, где сцена стоит на месте."
 
   worldbuilding:
     families: [secondary-world, sanderson-laws, iceberg, infodump, novum, alt-history, postapoc, space-opera, hard-sf, time-travel]
@@ -695,6 +779,9 @@ facets:
         evidence: helpful
         polarity: {ok: [rich], bad: [generic]}
         concepts: [WLD-001, IMG-001]
+        advice:
+          why: "точная примета убеждает, что место настоящее; общие слова подходят к любому месту."
+          fix: "добавить одну-две приметы, которые бывают только здесь."
       - id: exposition_load
         question: "Много ли пояснений мира?"
         values: [light, heavy, unclear]
@@ -724,6 +811,9 @@ facets:
         evidence: helpful
         polarity: {ok: [yes], bad: [no]}
         concepts: [TON-001, MEL-001]
+        advice:
+          why: "жанр настраивает читателя на свою интонацию; чужая сбивает с толку."
+          fix: "подобрать слова под жанр или нарушить его интонацию явно и нарочно."
       - id: emotional_temperature
         question: "Не перегрета ли эмоция (мелодрама/сентиментальность)?"
         values: [restrained, warm, overheated, n/a]
@@ -746,6 +836,8 @@ facets:
         evidence: helpful
         polarity: {ok: [effective], bad: [heavy-handed]}
         concepts: [IMG-002]
+        advice:
+          fix: "убрать часть повторов: оставить мотив в начале, в переломе и в конце."
       - id: symbolism
         question: "Насколько органична символика?"
         values: [organic, on-the-nose, none, unclear]
@@ -753,6 +845,11 @@ facets:
         absence: [none]
         polarity: {ok: [organic], bad: [on-the-nose, none]}
         concepts: [THM-007, IMG-001]
+        advice:
+          why: "символ работает, пока вещь остаётся вещью, но значит больше себя."
+          fix:
+            on-the-nose: "убрать объяснение символа и оставить саму вещь."
+            none: "дать одной вещи вернуться в важный момент, чтобы она стала значить больше."
 
   audience:
     families: [middle-grade, new-adult]
@@ -775,6 +872,10 @@ facets:
         evidence: helpful
         polarity: {ok: [appropriate], bad: [too-hard, too-simple]}
         concepts: [CHI-001, PRS-004]
+        advice:
+          fix:
+            too-hard: "упростить самые длинные фразы и заменить отвлечённые слова предметами."
+            too-simple: "доверить читателю пару слов и мыслей посложнее, убрать сюсюканье."
 
 # ---------------------------------------------------------------------
 # ЛОКАЛЬНЫЕ facet'ы (считает код; формат вывода — не меню, а данные)

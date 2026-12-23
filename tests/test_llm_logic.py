@@ -182,6 +182,116 @@ class TestChunks(unittest.TestCase):
         self.assertIn("предл.", b)
 
 
+class TestAdvice(unittest.TestCase):
+    """Голос получает к замечаниям пояснение и рецепт и форму совета (D-215)."""
+
+    @classmethod
+    def setUpClass(cls):
+        from critic import chunks
+        from critic.knowledge import load_concepts
+        cls.labels = load_labels()
+        cls.advice = chunks.advice_map(cls.labels, load_concepts())
+
+    def _entry(self, facet, axis, value):
+        return {"facet": facet, "axis": axis, "value": value, "evidence": "он смотрел на море",
+                "severity": 0.9, "level": "significant", "concepts": []}
+
+    def test_every_bad_value_can_be_explained(self):
+        from critic import chunks
+        for (f, a), ax in structures.axis_index(self.labels).items():
+            for v in (ax.get("polarity") or {}).get("bad") or []:
+                lines = chunks._advice_lines(self._entry(f, a, v), self.advice)
+                self.assertEqual(len(lines), 3, (f, a, v))
+
+    def test_brief_explains_critique_only_and_by_value(self):
+        from critic import chunks
+        sc = {"critique_significant": [self._entry("arc", "agency", "low"),
+                                       self._entry("tension-rhythm", "scene_sequel", "reaction-heavy"),
+                                       self._entry("theme", "on_the_nose", "heavy")],
+              "praise_significant": [self._entry("hook", "opening_line", "strong")]}
+        cs = chunks.build(sc)
+        b = chunks.brief(sc, cs, advice=self.advice)
+        self.assertIn("дать герою решение/действие, влияющее на исход", b)
+        self.assertIn("поступок: герой чего-то добивается", b)
+        self.assertNotIn("миг на чувство", b)                      # рецепт для action-heavy
+        self.assertNotIn("раннюю реплику, задающую тему", b)       # рецепт THM-005 тут вреден
+        self.assertEqual(b.count("что сделать:"), 3)
+        self.assertNotIn("что сделать:", chunks.brief(sc, cs))     # в диалог — без пояснений
+
+    def test_budget_follows_content(self):
+        from critic import chunks
+        axes = ["agency", "arc_type", "want_need_gap", "lie_believed", "change_evidence"]
+        bad = [self._entry("arc", a, "x") for a in axes]
+        note = [{"facet": "arc", "axis": "lie_believed", "value": "implied"}]
+
+        def size(crit=(), minor=(), praise=(), notes=None):
+            return chunks.build({"critique_significant": list(crit), "critique_minor": list(minor),
+                                 "praise_significant": list(praise)}, notes=notes)[0]["budget"]
+
+        self.assertEqual(size(bad[:2], praise=bad[2:4], notes=note), 10)   # 1 + 3·2 + 2 + 1
+        self.assertEqual(size(bad[:1], minor=[dict(bad[1], level="minor")]), 6)
+        self.assertEqual(size(bad[:3], praise=bad[3:] * 2), 12)            # потолок ужимает похвалу
+        self.assertEqual(size(bad), 16)                                    # но не важные замечания
+
+    def test_unexplained_groups_quotes_and_blocks(self):
+        marks = [(n, {"name": "Т"}, self._entry("arc", "agency", "low")) for n in (1, 2, 3)]
+        ok = ("[придирчива] [С1][С2] Герой ждёт. Дай ему шаг. [восторг] Ура! "
+              "[скептична] [C 3] Тут пусто. Пусть он окликнет кита.")
+        self.assertEqual(voice.unexplained(ok, marks), [])
+        self.assertEqual(voice.strip_marks(ok).count("С1"), 0)
+        self.assertEqual(voice.split_emotions(voice.strip_marks(ok))[0],
+                         ("придирчива", "Герой ждёт. Дай ему шаг."))
+        poor = ("[придирчива] [С1] Герой ждёт: «Сел. Встал. Ушёл». [С2] Ставки плоские. "
+                "[восторг] А финал хорош. Правда! Очень.")
+        self.assertEqual(voice.unexplained(poor, marks), [1, 2, 3])
+
+    def test_compose_asks_once_to_explain_and_keeps_better(self):
+        from critic import chunks
+
+        class P:
+            def __init__(self, *answers):
+                self.answers, self.seen = list(answers), []
+
+            def chat(self, model, msgs, **kw):
+                self.seen.append(msgs[-1]["content"])
+                return self.answers.pop(0)
+
+        sc = {"critique_significant": [self._entry("arc", "agency", "low")]}
+        kw = {"chunks": chunks.build(sc), "advice": self.advice}
+        good = "[придирчива] [С1] Он только смотрит. Так за него не болеешь. Пусть шагнёт к воде."
+        bad = "[придирчива] Он только смотрит. Жаль. Ну вот."
+        p = P(bad, good)
+        self.assertEqual(voice.compose(p, "m", sc, **kw), good.replace("[С1] ", ""))
+        self.assertIn("[С1] Арка героя", p.seen[1])
+        p = P(good)
+        voice.compose(p, "m", sc, **kw)
+        self.assertEqual(len(p.seen), 1)
+        p = P(good.replace("[придирчива] ", "[придирчива] " + "слово " * 30 + ". "), bad)
+        self.assertIn("шагнёт", voice.compose(p, "m", sc, **kw))      # вариант хуже не берём
+
+    def test_judge_does_not_see_advice(self):
+        menu = judge.menu_text(self.labels, list(self.labels["facets"]))
+        self.assertNotIn("превращается в мораль", menu)
+
+    def test_compose_gets_form_advice_and_story(self):
+        from critic import chunks
+
+        class P:
+            def chat(self, model, msgs, **kw):
+                self.prompt = msgs[1]["content"]
+                return "Раз. Два! Три?"
+
+        sc = {"critique_significant": [self._entry("arc", "agency", "low")]}
+        p = P()
+        kw = {"chunks": chunks.build(sc), "advice": self.advice, "params": {"style_retry": 0}}
+        voice.compose(p, "m", sc, story="Старик сидел на причале.", **kw)
+        for part in ("ФОРМА СОВЕТА", "почему важно:", "что сделать:", "Старик сидел на причале."):
+            self.assertIn(part, p.prompt)
+        voice.compose(p, "m", sc, story="а" * (voice.STORY_MAX + 1), **kw)
+        self.assertNotIn("РАССКАЗ (", p.prompt)
+        self.assertIn("из цитат брифа", p.prompt)
+
+
 class TestIntentsAndNotes(unittest.TestCase):
     def _script(self):
         def f(facet, axis, val, sev, level, structure=None, group=None):
@@ -299,11 +409,26 @@ class TestQuotes(unittest.TestCase):
                 for au, fo in (("По", self.POE), ("Уэллс", self.WELLS))]
         runs = [quotes.attach(self._chunks(*axes), pool, preferred={self.POE, self.WELLS},
                               seed="h") for _ in range(3)]
-        self.assertEqual(len(runs[0]), quotes.QUOTES_MAX)
+        self.assertEqual(len(runs[0]), 2)                          # 4–6 тем — две, 7+ — три
         self.assertEqual({q["author"] for q in runs[0]}, {"По", "Уэллс"})
         self.assertEqual([q["n"] for q in runs[0]], [1, 2])
         self.assertEqual(runs[0], runs[1])
         self.assertEqual(runs[1], runs[2])
+
+    def test_attach_dose_grows_with_themes_and_prefers_critique(self):
+        from critic import chunks, quotes
+        axes = ("arc.agency", "architecture.climax", "tension-rhythm.stakes", "character-appeal.flaw",
+                "theme.controlling_idea", "worldbuilding.specificity", "prose.density", "dialogue.subtext")
+        pool = [self._q(f"цитата про {a}", "По", self.POE, a) for a in axes]
+        for n, want in ((1, 1), (3, 1), (4, 2), (6, 2), (7, 3), (8, 3)):
+            self.assertEqual(len(quotes.attach(self._chunks(*axes[:n]), pool, preferred={self.POE})), want)
+        e = {"value": "x", "level": "significant"}
+        cs = chunks.build({"praise_significant": [dict(e, facet="arc", axis="agency", severity=1.0)],
+                           "critique_significant": [dict(e, facet="theme", axis="controlling_idea",
+                                                         severity=0.7)]})
+        got = quotes.attach(cs, pool, preferred={self.POE})
+        self.assertEqual([(q["axis"], q["critique"]) for q in got], [("theme.controlling_idea", True)])
+        self.assertIn("[Ц1] к замечанию", chunks.brief({}, cs))
 
     def test_attach_spreads_over_clusters(self):
         from critic import quotes
@@ -353,7 +478,7 @@ class TestQuotes(unittest.TestCase):
         p = P(body, body + "Смотри: [Ц1] Попробуй так же.")
         out = voice.compose(p, "m", {}, chunks=cs)
         self.assertEqual(len(p.seen), 2)
-        self.assertIn("4–7", p.seen[0][1]["content"])
+        self.assertIn("не в счёт", p.seen[0][1]["content"])
         self.assertIn("[Ц1]", p.seen[1][-1]["content"])
         self.assertIn("«Старик умер молча…» (По, «Т»).", out)
         self.assertNotIn("[Ц", out)
