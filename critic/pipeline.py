@@ -90,13 +90,16 @@ def review(text, cfg=None, use_llm=True, temperature=0.0, judge_fn=None, tone=No
                                           limit=fl, preferred=preferred_folders()))
     # мультивыбор каркаса (D-190): применимые структуры → судье; активные → после голосования
     structs = structures.applicable(ctx["labels"], ctx["concepts"], ctx["form"])
+    genres = [g for g in (ctx["form"].get("genre") or []) if g and g != "unclear"]
+    hint = (f"РАСПОЗНАННЫЕ ЖАНРЫ (genre.detect): {', '.join(genres)}. "
+            "Ось genre — мультизначная: перечисли все подходящие жанры.") if genres else ""
     items, meta = consensus.run_adaptive(
         p, jm, ctx["labels"], ctx["facets"], ctx["norm"],
         min_runs=params.get("n_runs_min", 2), max_runs=params.get("n_runs_max", 3),
         temperature=temperature, judge_fn=judge_fn, norm_text=ctx["norm"], few_shot=fs,
         parallel_first=params.get("judge_parallel_first", 2),
         similarity=params.get("vote_similarity", 0.9), progress=progress,
-        structures=structs)
+        structures=structs, hint=hint)
     sig = {(i["facet"], i["axis"]): i["value"] for i in items}
     fit = structures.fit_map(ctx["labels"], sig)
     active = structures.active(fit, margin=int(params.get("structure_margin", 1) or 1),

@@ -1943,3 +1943,16 @@
   `critic/structures.py` (новый), `judge`/`consensus`/`pipeline`/`verdict`/`voice`, `advisor`
   (каркас→раздел), `tools/stability_report.py` (новый), `config.toml`, тесты; README, docs/README,
   ARCHITECTURE, CONVENTIONS.
+
+### D-191. Мультизначные оси (жанр, форма повествования, типы юмора, регистр)
+
+- **Выбор.** Оси с `multi: true` допускают **несколько значений** из меню: судья возвращает список,
+  `judge._canon_multi` приводит его к канонической строке «a, b» (порядок неважен), `_in_menu`
+  проверяет каждый элемент, `verdict._polarity` объединяет полярности (`bad` важнее `ok`).
+  Значение `mixed` из этих осей убрано. Судье даётся подсказка «можно несколько» и список жанров
+  от `genre.detect` — ось `genre` становится многозначной и заземлённой.
+- **Почему.** `genre`, `narrative_form`, `humor_type`, `register` — взаимно неисключающие: один
+  выбор терял остальные (а большой список значений ещё и повышал дрожание). `mixed` был костылём.
+- **Последствия.** `concepts/labels.txt`, `critic/judge.py`, `critic/consensus.py` (проброс `hint`),
+  `critic/verdict.py`, `critic/pipeline.py`, тесты (`TestMultiAxes`); CONVENTIONS, README,
+  docs/README, ARCHITECTURE.

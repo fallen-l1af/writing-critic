@@ -24,6 +24,7 @@ meta:
 
 principles:
   - "Одно значение на ось. Если не определить — брать special value «unclear» и помечать низкую уверенность."
+  - "Оси с `multi: true` (жанр, форма повествования, типы юмора, регистр) допускают НЕСКОЛЬКО значений: судья возвращает список, порядок неважен."
   - "Никаких процентов и чисел: позиции — квартили Q1..Q4; прочее — категории."
   - "evidence=required ⇒ вердикт по этой оси недействителен без цитаты (подстрока в тексте)."
   - "Каждый ярлык несёт confidence: high/low (влияет на severity и на вердикт)."
@@ -406,9 +407,10 @@ facets:
     axes:
       - id: genre
         question: "Какой жанр(ы) задаёт текст?"
-        values: [universal, literary, comedy, satire, drama, tragedy, mystery, crime, noir, thriller, horror, romance, romcom, fantasy, urban-fantasy, sf, hard-sf, space-opera, time-travel, dystopia, post-apocalyptic, alternate-history, historical, gothic, weird, spy, heist, war, survival, western, myth, fable, folk-tale, parable, magical-realism, slice-of-life, coming-of-age, children, middle-grade, young-adult, epic, cozy-mystery, hardboiled, procedural, melodrama, slipstream, surreal, cyberpunk, mixed, unclear]
+        values: [universal, literary, comedy, satire, drama, tragedy, mystery, crime, noir, thriller, horror, romance, romcom, fantasy, urban-fantasy, sf, hard-sf, space-opera, time-travel, dystopia, post-apocalyptic, alternate-history, historical, gothic, weird, spy, heist, war, survival, western, myth, fable, folk-tale, parable, magical-realism, slice-of-life, coming-of-age, children, middle-grade, young-adult, epic, cozy-mystery, hardboiled, procedural, melodrama, slipstream, surreal, cyberpunk, unclear]
         evidence: none
         polarity: {ok: [], bad: []}
+        multi: true
         note: "Полный список жанров — concepts.txt tag_dictionary.genre; здесь зеркало для судьи."
         concepts: [HOK-002]
       - id: conventions_met
@@ -509,9 +511,10 @@ facets:
         polarity: {ok: [steady], bad: [none]}
         concepts: [HUM-002]
       - id: humor_type
-        question: "Какой юмор преобладает?"
-        values: [situational, verbal, character-based, absurd, dark, satire, mixed, none]
+        question: "Какие типы юмора преобладают?"
+        values: [situational, verbal, character-based, absurd, dark, satire, none]
         evidence: helpful
+        multi: true
         polarity: {ok: [situational, verbal, character-based], bad: []}
         concepts: [HUM-006, SAT-001]
       - id: laugh_lands
@@ -555,8 +558,9 @@ facets:
         polarity: {ok: [], bad: [non-linear-confusing]}
         concepts: [NAR-003]
       - id: narrative_form
-        question: "Особая форма повествования?"
-        values: [standard, epistolary, frame, vignette, stream-of-consciousness, mixed]
+        question: "Особая форма(ы) повествования?"
+        values: [standard, epistolary, frame, vignette, stream-of-consciousness]
+        multi: true
         evidence: helpful
         polarity: {ok: [], bad: []}
         concepts: [NAR-006, NAR-007, NAR-008, NAR-009]
@@ -621,9 +625,10 @@ facets:
     families: [tone-consistency, mood-whiplash, frye-modes, weird, melodrama, hardboiled, slipstream, surreal]
     axes:
       - id: register
-        question: "Общий регистр текста?"
-        values: [comic, tragic, ironic, lyrical, dark, neutral, mixed, unclear]
+        question: "Общий регистр(ы) текста?"
+        values: [comic, tragic, ironic, lyrical, dark, neutral, unclear]
         evidence: helpful
+        multi: true
         polarity: {ok: [], bad: []}
         concepts: [TON-001, FRY-001]
       - id: tone_consistency

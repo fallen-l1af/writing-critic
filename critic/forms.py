@@ -20,6 +20,6 @@ def classify(clues):
     scale = classify_scale(clues.get("words", 0))
     return {
         "scale": scale,
-        "genre": ["unclear"],   # уточнит судья (concepts/labels.txt → genre-contract.genre)
+        "genre": ["unclear"],   # уточнит genre.detect (multi); судья зеркалит в genre-contract.genre
         "clues": clues,
     }

@@ -13,6 +13,27 @@ from critic.knowledge import load_labels, load_rubric  # noqa: E402
 from critic.provider import Provider, ProviderError  # noqa: E402
 
 
+class TestMultiAxes(unittest.TestCase):
+    def test_canon_multi_order_independent(self):
+        vals = ["a", "b", "c"]
+        self.assertEqual(judge._canon_multi(vals, "c, a"), "a, c")
+        self.assertEqual(judge._canon_multi(vals, ["b", "a", "b"]), "a, b")
+        self.assertIsNone(judge._canon_multi(vals, "z"))
+
+    def test_in_menu_multi(self):
+        L = load_labels()
+        self.assertTrue(judge._in_menu(L, "genre-contract", "genre", "literary, magical-realism"))
+        self.assertFalse(judge._in_menu(L, "genre-contract", "genre", "literary, nope"))
+
+    def test_verdict_multi_polarity(self):
+        L, R = load_labels(), load_rubric()
+        items = [{"facet": "humor", "axis": "humor_type", "value": "verbal, absurd",
+                  "confidence": "high", "evidence": "x"}]
+        sc = verdict.build(items, L, R)
+        self.assertTrue(any(e["axis"] == "humor_type" for e in sc["praise_minor"]))
+        self.assertFalse(sc["critique_minor"])
+
+
 class TestStructures(unittest.TestCase):
     def setUp(self):
         self.L = load_labels()

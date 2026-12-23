@@ -9,10 +9,11 @@ def _polarity(labels, facet, axis, value):
     if not ax:
         return None
     pol = ax.get("polarity", {})
-    if value in pol.get("ok", []):
-        return "ok"
-    if value in pol.get("bad", []):
+    vals = str(value).split(", ") if ax.get("multi") else [value]
+    if any(v in pol.get("bad", []) for v in vals):
         return "bad"
+    if any(v in pol.get("ok", []) for v in vals):
+        return "ok"
     return None
 
 

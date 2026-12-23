@@ -25,11 +25,30 @@ STRUCT_HINT = (
     "для разных каркасов."
 )
 
+MULTI_HINT = (
+    "ОСИ «можно несколько» (жанр, форма повествования, типы юмора, регистр): верни НЕСКОЛЬКО "
+    "значений через запятую (например, \"literary, magical-realism, coming-of-age\"); "
+    "значение \"mixed\" не используй — просто перечисли, что есть."
+)
+
+
+def _canon_multi(values, value):
+    """Значение multi-оси → каноническая строка «a, b» (порядок неважен) или None."""
+    parts = value if isinstance(value, (list, tuple)) else re.split(r"\s*,\s*", str(value or ""))
+    seen, out = set(), []
+    for x in parts:
+        x = str(x).strip().strip('"').lower()
+        if x and x in values and x not in seen:
+            seen.add(x)
+            out.append(x)
+    return ", ".join(sorted(out)) if out else None
+
 
 def _ax_line(ax, tag=None):
     ev = ax.get("evidence", "none")
     t = f" [{tag}]" if tag else ""
-    return (f"  {ax['id']}{t} ({ev}): {' | '.join(ax['values'])}"
+    m = " (можно несколько через запятую)" if ax.get("multi") else ""
+    return (f"  {ax['id']}{t} ({ev}): {' | '.join(ax['values'])}{m}"
             f"  // {ax.get('question','')}")
 
 
@@ -124,7 +143,11 @@ def parse_json(s):
 
 def _in_menu(labels, facet, axis, value):
     ax = st_mod.axis_index(labels).get((facet, axis))
-    return bool(ax) and value in ax["values"]
+    if not ax:
+        return False
+    if ax.get("multi"):
+        return bool(value) and all(p in ax["values"] for p in str(value).split(", "))
+    return value in ax["values"]
 
 
 def _evidence_ok(labels, facet, axis, ev, norm_text):
@@ -150,11 +173,12 @@ def few_shot_text(examples):
 
 
 def judge_once(provider, model, labels, facets, text, temperature=0.0, norm_text=None,
-               few_shot="", structures=None):
+               few_shot="", structures=None, hint=""):
     menu = menu_text(labels, facets, structures)
-    hint = f"\n\n{STRUCT_HINT}" if structures else ""
+    sh = f"\n\n{STRUCT_HINT}" if structures else ""
+    ctx = f"\n\n{hint}" if hint else ""
     fs = f"\n\n{few_shot}" if few_shot else ""
-    user = (f"МЕНЮ ОСЕЙ:\n{menu}{hint}{fs}\n\nТЕКСТ:\n\"\"\"\n{text}\n\"\"\"")
+    user = (f"МЕНЮ ОСЕЙ:\n{menu}{sh}{ctx}{fs}\n\n{MULTI_HINT}\n\nТЕКСТ:\n\"\"\"\n{text}\n\"\"\"")
     raw = provider.chat(
         model, [{"role": "system", "content": SYSTEM},
                 {"role": "user", "content": user}],
@@ -162,13 +186,19 @@ def judge_once(provider, model, labels, facets, text, temperature=0.0, norm_text
     data = parse_json(raw)
     items = []
     norm_text = norm_text or text
+    idx = st_mod.axis_index(labels)
     for it in data.get("labels", []):
         f, a = it.get("facet"), it.get("axis")
+        ax = idx.get((f, a))
         v = it.get("value")
         ev = (it.get("evidence") or "").strip()
         if '", "' in ev:                         # «опустился", "приходил» → «опустился, приходил»
             ev = ev.replace('", "', ", ").strip('"')
         conf = it.get("confidence", "low")
+        if ax and ax.get("multi"):
+            v = _canon_multi(ax["values"], v)
+            if v is None:
+                v, conf = "unclear", "low"
         if not _in_menu(labels, f, a, v):
             v, conf = "unclear", "low"
         elif not _evidence_ok(labels, f, a, ev, norm_text):

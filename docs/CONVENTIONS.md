@@ -94,6 +94,7 @@ economy/branching`) перечислены в `meta.coverage_note` и `local_fac
 
 Правила:
 - Судья обязан вернуть значение **строго из `values`**; иначе → `unclear` + low.
+- `multi: true` ⇒ ось принимает **несколько** значений (список); порядок неважен, `mixed` не используем.
 - `evidence: required` ⇒ без улики ярлык недействителен.
 - `polarity.ok` кормит похвалу, `polarity.bad` — критику; остальное нейтрально.
 - Локальные facet'ы (`repetition/continuity/economy`) описаны как данные, не меню.
