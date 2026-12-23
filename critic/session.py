@@ -1,12 +1,39 @@
 # -*- coding: utf-8 -*-
 """Чат вокруг разбора: общее для окна (ui/app.py) и веб-версии (web/), без отрисовки (D-225)."""
 
+import json
+import os
 import re
+from pathlib import Path
 
 from . import guide
 from .voice import split_emotions
 
 LOG_MAX = 100            # реплик в журнале диалога
+
+
+def save(path, data):
+    """Сохранить чат между запусками (D-230); нечего хранить — файла нет. Сбой записи чату не мешает."""
+    path = Path(path)
+    try:
+        if not data:
+            path.unlink(missing_ok=True)
+            return
+        tmp = path.with_suffix(".tmp")
+        tmp.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+        os.replace(tmp, path)
+    except OSError:
+        pass
+
+
+def load(path):
+    """Прошлый чат или {}: нет файла либо он испорчен."""
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    ok = isinstance(data, dict) and isinstance(data.get("items"), list)
+    return data if ok and all(isinstance(m, dict) for m in data["items"]) else {}
 
 
 def meta_line(res):

@@ -45,7 +45,10 @@ async function run(job, id, again) {
     };
     show();
     answers = Object.fromEntries(await Promise.all(res.ask.map(async (q, i) =>
-      [q.id, await ask(q, (s) => { state[i] = s; show(); })])));
+      [q.id, await ask(q, (s) => { state[i] = s; show(); }).then((a) => {
+        if (a.data) postMessage({ id, got: { [q.id]: a } });          // пригодится, если страницу закроют
+        return a;
+      })])));
   }
 }
 
@@ -53,8 +56,29 @@ const pause = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
 // tell: что сейчас с этим запросом — видно в строке ожидания.
 async function ask({ url, headers, body, timeout, retries }, tell) {
+  const waits = retries ? [10, 20, 30, 30] : [];     // как BUSY_WAITS в critic/provider.py
+  const same = url + JSON.stringify(body);
+  let circles = 0;
+  if (cured.has(same)) body = { ...body, temperature: cured.get(same) };
   for (let attempt = 0; ; attempt++) {
     const res = await post(url, headers, body, timeout, tell);
+    if (/^HTTP 429/.test(res.error) && !res.error.includes("insufficient_quota")) {
+      if (waits.length) {
+        tell(`сервис просит подождать, повторю через ${waits[0]} с`);
+        await pause(1000 * waits.shift());
+        attempt--;
+        continue;
+      }
+      res.again = false;
+    }
+    if (res.circle && "temperature" in body && circles < 2) {       // с той же температурой круг повторится
+      tell(`модель пошла по кругу, спрашиваю ещё раз${++circles > 1 ? " (2)" : ""}`);
+      body = { ...body, temperature: body.temperature + 0.3 };
+      cured.set(same, body.temperature);
+      await pause(1500);
+      attempt--;
+      continue;
+    }
     if (!res.again || attempt >= retries) {
       tell(res.error ? "нет ответа" : "готово");
       return res.error ? { error: res.error } : { data: res.data };
@@ -68,6 +92,9 @@ async function ask({ url, headers, body, timeout, retries }, tell) {
 // Поэтому timeout здесь — предел молчания, а не всего ответа. Пустые «я ещё тут» от сервиса молчание не прерывают.
 // Модель, которая уже присылала раздумья, долго молчать не должна; остальным даём больше.
 const QUIET = 300, QUIET_THINKER = 120, thinkers = new Set();
+// Раздумья пошли по кругу, если их конец уже встречался в них слово в слово несколько раз (D-230).
+// Вопрос, на котором это случилось, и следующие прогоны судьи задают сразу с большей температурой.
+const CIRCLE_TAIL = 200, CIRCLE_TIMES = 4, cured = new Map();
 
 async function post(url, headers, body, timeout, tell) {
   const abort = new AbortController();
@@ -104,7 +131,7 @@ async function post(url, headers, body, timeout, tell) {
 // У OpenAI-совместимых сервисов кусок текста лежит в choices, у Anthropic — в событиях с полем type.
 async function collect(stream, alive, tell) {
   const reader = stream.pipeThrough(new TextDecoderStream()).getReader();
-  let rest = "", content = "", thoughts = 0, note = "", finish = null, ended = false, claude = false;
+  let rest = "", content = "", thoughts = "", checked = 0, note = "", finish = null, ended = false, claude = false;
   for (;;) {
     const { done, value } = await reader.read();
     const lines = (rest + (value || "")).split(/\r?\n/);
@@ -119,8 +146,8 @@ async function collect(stream, alive, tell) {
       const thought = delta?.thinking || delta?.reasoning_content || delta?.reasoning || "";
       const thinks = !!thought || d.content_block?.type === "thinking";
       alive(thinks);
-      thoughts += thought.length;
-      note = thoughts ? `размышляет, ${thoughts} зн.` : thinks ? "размышляет" : note || "сервис на связи";
+      thoughts += thought;
+      note = thoughts ? `размышляет, ${thoughts.length} зн.` : thinks ? "размышляет" : note || "сервис на связи";
       if (d.error) return { error: `Сбой запроса: ${d.error.message || JSON.stringify(d.error).slice(0, 400)}`, again: true };
       if (d.type) {
         claude = true;
@@ -132,6 +159,13 @@ async function collect(stream, alive, tell) {
       const choice = d.choices?.[0];
       content += choice?.delta?.content || "";
       finish = choice?.finish_reason || finish;
+    }
+    if (!content && thoughts.length - checked > 1000) {
+      checked = thoughts.length;
+      if (thoughts.split(thoughts.slice(-CIRCLE_TAIL)).length > CIRCLE_TIMES) {
+        await reader.cancel();
+        return { error: "модель ходит по кругу в раздумьях", again: true, circle: true };
+      }
     }
     if (note) tell(content ? `пишет ответ, ${content.length} зн.` : note);
     if (done) break;

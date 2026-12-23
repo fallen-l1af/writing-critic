@@ -88,6 +88,7 @@ class TkAdapter:
                            anchor="center")
 
 
+SESSION_FILE = os.path.join(HERE, "session.json")
 IDLE_HOLD = 10000       # мс: сколько держим реакцию на ответ перед возвратом в idle
 POS_MIN, POS_MAX = 20, 80     # с: удержание положительной эмоции
 NP_MIN, NP_MAX = 2, 10        # с: удержание «рожицы»
@@ -153,6 +154,7 @@ class App(tk.Tk):
         self._hint_shown = False                 # плашка «Похоже на рассказ» уже показана
         self._analysis_brief = ""                 # конспект последнего разбора (для чата)
         self._chat_log = []                      # недавний диалог для контекста
+        self._items = []                         # сообщения чата, чтобы вернуть их после закрытия (D-230)
         self._collapsed = {}                     # свёрнутые длинные сообщения пользователя
         self._typing = False                     # в поле ввода есть непробельный текст
         self._load_job = None                    # анимация «Разбираю рассказ…»
@@ -324,7 +326,10 @@ class App(tk.Tk):
         self._update_motifs_label()
         self._start_idle()
         self._pump_ui()
+        self.protocol("WM_DELETE_WINDOW", self._close)
         self._open_wide()                      # окно сразу пошире (все кнопки влезают)
+        self.update()                          # высоту блоков с лицами можно считать только в готовом окне
+        self._restore_chat()
 
     def _open_wide(self):
         """Открыть окно широко (по экрану), чтобы нижние кнопки не обрезались."""
@@ -1324,6 +1329,48 @@ class App(tk.Tk):
         except Exception as e:
             self._sys(f"Не удалось прочитать файл: {e}")
 
+    # --- чат между запусками (D-230)
+    def _keep(self, *items):
+        """Запомнить сообщения и записать чат: {items, log, brief, motifs, draft}."""
+        self._items = (self._items + list(items))[-session.LOG_MAX:]
+        draft = self.input.get("1.0", "end").strip()
+        session.save(SESSION_FILE, (self._items or draft) and {
+            "items": self._items, "log": self._chat_log, "brief": self._analysis_brief,
+            "motifs": self._motifs, "draft": draft})
+
+    def _close(self):
+        self._keep()
+        self.destroy()
+
+    def _restore_chat(self):
+        """Вернуть чат прошлого запуска. Текст, на который не успели ответить, — снова в поле ввода."""
+        old = session.load(SESSION_FILE)
+        if not old:
+            return
+        self._items = items = old["items"]
+        self._chat_log, self._analysis_brief = old.get("log") or [], old.get("brief") or ""
+        self._motifs = old.get("motifs") or self._motifs
+        draft, cut = old.get("draft") or "", bool(items) and items[-1].get("who") == "user"
+        if cut and not draft:
+            draft = items.pop().get("text", "")
+        for m in items:
+            text = m.get("text", "")
+            if m.get("who") == "user":
+                self._user(text)
+            elif m.get("who") == "review":
+                self._sys(m.get("meta", ""))
+                self._draw_review(text)
+                self._sys(m.get("runs", ""))
+            else:
+                self._put_face(m.get("mood", "внимательна"), inline=True)
+                self._critic(text, indent=True)
+        self.input.insert("1.0", draft)
+        self._refresh_typing()
+        if items or cut:
+            self._hint_shown = True
+            self._sys("Это ваш прошлый чат. Начать заново — «Очистить чат»."
+                      + (" Ответить на последнее сообщение критик не успел." if cut else ""))
+
     def _clear_chat(self):
         """Очистить чат: стереть переписку и сбросить контекст (конспект разбора, историю)."""
         self._stop_loading()
@@ -1342,6 +1389,8 @@ class App(tk.Tk):
         self._gut = []
         self._pending_face = self._pending_index = None
         self._roll_motifs()
+        self._items = []
+        self._keep()
         self._sys("Чат очищен. Вставьте текст: «Поболтать» — поговорить, "
                   "«Разобрать рассказ» — полный разбор.")
         self._sys("Образы на сегодня — " + motifs_mod.label(self._motifs) + ".")
@@ -2371,6 +2420,7 @@ class App(tk.Tk):
         self._user(text)
         self._chat_log.append("Пользователь: " + text[:300])
         self._chat_log = self._chat_log[-session.LOG_MAX:]
+        self._keep({"who": "user", "text": text})
         self._begin()
         chat_model = self.m_voice.get() or self.pc["models"].get("chat")
         self._sys("Диалог…")
@@ -2393,6 +2443,7 @@ class App(tk.Tk):
         self.input.delete("1.0", "end")
         self._refresh_typing()
         self._user(text)
+        self._keep({"who": "user", "text": text})
         self._begin()
         self._sys_loading("Разбираю рассказ")
         cfg = dict(self.cfg)
@@ -2628,6 +2679,7 @@ class App(tk.Tk):
         self._critic(txt, indent=True)
         self._chat_log.append("Критик: " + (txt or "")[:300])
         self._chat_log = self._chat_log[-session.LOG_MAX:]
+        self._keep({"who": "critic", "text": txt, "mood": emo})
         if res.get("suggest"):
             self._show_story_hint()
         self._finish()
@@ -2639,7 +2691,10 @@ class App(tk.Tk):
         self._analysis_brief = session.brief(res, meta)   # развёрнутый конспект разбора
         self._chat_log.append("Разбор рассказа: " + meta)
         self._chat_log = self._chat_log[-session.LOG_MAX:]
-        self._animate_critic(res["review"], res.get("script"), res.get("vote"))
+        vote = res.get("vote") or {}
+        runs = f"прогонов судьи: {vote.get('runs', '?')}" + ("  ⚠ достигнут максимум" if vote.get("maxed") else "")
+        self._keep({"who": "review", "text": res["review"], "meta": meta, "runs": runs})
+        self._animate_critic(res["review"], res.get("script"), runs)
         self._finish()
 
     def _ref_tag(self, start, a, b, cid):
@@ -2680,32 +2735,40 @@ class App(tk.Tk):
         self.chat.see("end")
         self._gutter_redraw()
 
-    def _animate_critic(self, text, script, vote):
+    def _review_piece(self, i, emo, sent, start, links):
+        if start:
+            if i > 0:
+                self._insert("\n", "criticind")   # разрыв строки между блоками
+                self._flush_face()                # закрыть предыдущий блок (паддинг + лицо)
+            self._put_face(emo, inline=True)       # новое поле с лицом этой мысли
+        self._insert(sent + " ", "criticind", links)
+
+    def _review_end(self, text):
+        self._copy_mark(text.strip(), "criticind")   # копировать весь отзыв
+        self._insert("\n", "criticind")
+        self._flush_face()                         # последнее поле
+        self.chat.see("end")
+
+    def _draw_review(self, text):
+        for i, piece in enumerate(session.pieces(text, allowed=set(face.MOODS))):
+            self._review_piece(i, *piece)
+        self._review_end(text)
+
+    def _animate_critic(self, text, script, runs):
         """Отзыв по мыслям: у каждой мысли своя эмоция (метки [эмоция]); одинаковые подряд —
         одна картинка и одна «плашка» без нового абзаца."""
         seq = session.pieces(text, allowed=set(face.MOODS))
-        n = max(1, len(seq))
 
         def step(i):
-            if i >= n:
-                self._copy_mark(text.strip(), "criticind")   # копировать весь отзыв
-                self._insert("\n", "criticind")
-                self._flush_face()                 # последнее поле
-                self.chat.see("end")
-                if vote:
-                    self._sys(f"прогонов судьи: {vote.get('runs', '?')}"
-                              + ("  ⚠ достигнут максимум" if vote.get("maxed") else ""))
+            if i >= len(seq):
+                self._review_end(text)
+                self._sys(runs)
                 self._face_from_script(script, None)
                 self._finish()
                 return
-            emo, sent, start, links = seq[i]
-            if start:
-                if i > 0:
-                    self._insert("\n", "criticind")   # разрыв строки между блоками
-                    self._flush_face()                # закрыть предыдущий блок (паддинг + лицо)
-                self._put_face(emo, inline=True)   # новое поле с лицом этой мысли
-                self._set_face_named(emo)          # и лицо слева сверху
-            self._insert(sent + " ", "criticind", links)
+            self._review_piece(i, *seq[i])
+            if seq[i][2]:
+                self._set_face_named(seq[i][0])    # и лицо слева сверху
             self.after(150, step, i + 1)
 
         step(0)

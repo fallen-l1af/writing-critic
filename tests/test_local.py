@@ -16,6 +16,7 @@ sys.path.insert(0, str(ROOT / "ui"))
 from critic import analyzer, forms, lang, normalize  # noqa: E402
 from critic.knowledge import load_concepts  # noqa: E402
 from critic.selector import select  # noqa: E402
+from critic import session  # noqa: E402
 import text_size  # noqa: E402  (ui/text_size.py)
 try:
     import backdrop  # (ui/backdrop.py)
@@ -102,6 +103,21 @@ class TestTextSize(unittest.TestCase):
             self.assertEqual(text_size.load(p), {"ui": 17, "guide": 20})
             p.write_text("ui = 900\nguide = много\nчто-то ещё\n", encoding="utf-8")
             self.assertEqual(text_size.load(p), {"ui": 24, "guide": 12})
+
+
+class TestSavedChat(unittest.TestCase):
+    def test_round_trip_and_garbage(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "session.json"
+            self.assertEqual(session.load(p), {})
+            data = {"items": [{"who": "user", "text": "Привет"}], "draft": ""}
+            session.save(p, data)
+            self.assertEqual(session.load(p), data)
+            for bad in ("{", "[]", '{"items": [1]}', '{"items": null}'):
+                p.write_text(bad, encoding="utf-8")
+                self.assertEqual(session.load(p), {}, bad)
+            session.save(p, None)
+            self.assertFalse(p.exists())
 
 
 @unittest.skipUnless(bubble, "нет Pillow")

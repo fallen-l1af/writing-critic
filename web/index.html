@@ -18,8 +18,9 @@
     <button id="more" type="button" aria-expanded="false" aria-controls="settings">Настройки ▾</button>
   </div>
   <div id="settings">
+    <button id="open-persona" type="button">Персонаж: внешность и характер</button>
+    <button id="open-user" type="button">Как к вам обращаться</button>
     <button id="open-models" type="button">Модели и провайдеры</button>
-    <button id="open-user" type="button">Обращение и персонаж</button>
     <div class="row">Размер текста
       <span><button type="button" data-size="ui" data-step="-1" aria-label="Мельче">A−</button>
       <button type="button" data-size="ui" data-step="1" aria-label="Крупнее">A+</button></span></div>
@@ -64,8 +65,8 @@
   <div class="roles"></div>
   <p class="note">Какие модели здесь предлагать, настраивается у каждого провайдера ниже: «Модели».</p>
   <div class="slots"></div>
-  <p class="note">Ключи хранятся только в этом браузере, поэтому на чужом компьютере сотрите их, когда закончите. Рассказ
-    и ключ уходят прямо к выбранному провайдеру: своего сервера у страницы нет.</p>
+  <p class="note">Ключи и чат хранятся только в этом браузере. На чужом компьютере, когда закончите, сотрите ключи и нажмите «Очистить чат». Рассказ и
+    ключ уходят прямо к выбранному провайдеру: своего сервера у страницы нет.</p>
   <footer><p class="say" role="status"></p><button class="main" type="button">Закрыть</button></footer>
 </dialog>
 
@@ -79,14 +80,17 @@
     <label class="use"><input id="pets-on" type="checkbox"> Ласковые обращения</label>
     <input id="pets" type="text" autocomplete="off" aria-label="Ласковые обращения через запятую" aria-describedby="pets-hint">
     <p id="pets-hint" class="note" role="status"></p>
-    <details id="persona">
-      <summary>Персонаж: внешность и характер</summary>
-      <p class="note">Имя, роль, характер, манера речи и темы шуток: по этому листу критик пишет отзыв и болтает. Правки
-        сохраняются сами. Новые темы шуток начнутся после «Очистить чат».</p>
-      <textarea rows="14" spellcheck="false" aria-label="Лист персонажа"></textarea>
-      <button type="button">Вернуть исходного персонажа</button>
-    </details>
     <button class="main">Готово</button>
+  </form>
+</dialog>
+
+<dialog id="persona">
+  <form method="dialog">
+    <h2 tabindex="-1" autofocus>Персонаж: внешность и характер</h2>
+    <p class="note">Имя, роль, характер, манера речи и темы шуток: по этому листу критик пишет отзыв и болтает. Правки
+      сохраняются сами. Новые темы шуток начнутся после «Очистить чат».</p>
+    <textarea rows="22" spellcheck="false" aria-label="Лист персонажа"></textarea>
+    <footer><button class="main">Готово</button><button id="persona-reset" type="button">Вернуть исходного персонажа</button></footer>
   </form>
 </dialog>
 

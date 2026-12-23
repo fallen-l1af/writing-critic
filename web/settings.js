@@ -308,13 +308,12 @@ async function invent(force) {
   mine.pets = { ...mine.pets, list: res.done.pets, name, own: false };
   save();
   drawPets();
-  if (!user.open && mine.pets.on) host.sys(`Буду звать вас ласково: ${res.done.pets}. Поправить — «Обращение и персонаж».`);
+  if (!user.open && mine.pets.on) host.sys(`Буду звать вас ласково: ${res.done.pets}. Поправить — «Как к вам обращаться».`);
 }
 
 $("#open-user").onclick = () => {
   $("#name").value = mine.name;
   $("#gender").value = mine.gender;
-  sheet.value = mine.persona || about.persona;
   user.showModal();
   invent();
 };
@@ -337,12 +336,17 @@ $("#pets").oninput = ({ target }) => {
   Object.assign(mine.pets, { list: target.value, name: mine.name, own: true });
   save();
 };
+$("#open-persona").onclick = () => {
+  sheet.value = mine.persona || about.persona;
+  $("#persona").showModal();
+  sheet.scrollTop = 0;
+};
 sheet.oninput = () => {
   const text = sheet.value.trim();
   mine.persona = text && text !== about.persona.trim() ? sheet.value : null;       // null — исходный лист
   save();
 };
-$("#persona button").onclick = () => {
+$("#persona-reset").onclick = () => {
   mine.persona = null;
   sheet.value = about.persona;
   save();

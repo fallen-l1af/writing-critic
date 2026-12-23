@@ -107,8 +107,10 @@ dialog::backdrop { background: rgb(0 0 0 / .6); }
 dialog .main { background: #2f4a3a; }
 #user label { display: block; margin: 12px 0; }
 #user .use { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; cursor: pointer; }
-#user details { margin: 14px 0; }
-#user textarea { font-size: 0.9375rem; margin-bottom: 8px; }
+#persona { width: min(780px, calc(100vw - 24px)); }
+#persona textarea { font-size: 0.9375rem; max-height: 50dvh; }
+#persona h2:focus { outline: none; }
+#persona footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-top: 12px; }
 #models { width: min(780px, calc(100vw - 24px)); }
 #models label { display: block; margin: 8px 0; }
 #models section { margin-top: 12px; }

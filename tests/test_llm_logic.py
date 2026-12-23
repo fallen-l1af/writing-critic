@@ -156,6 +156,30 @@ class TestProviders(unittest.TestCase):
         self.assertEqual((pv["slot0"]["models"], pv["slot1"]["models"]), (["a/one", "b/two"], ["pay/j"]))
         self.assertNotIn("models", config.providers(self._saved(self.PAID, self.BOTH, slot1="k")[0])["slot1"])
 
+    def test_waits_when_service_is_busy(self):
+        import io
+        import urllib.error
+        import critic.provider as prov
+
+        def run(codes, text="занято"):
+            pauses, seq = [], iter(codes)
+
+            def urlopen(_req, timeout):
+                code = next(seq)
+                if code == 200:
+                    return io.BytesIO(b'{"ok": 1}')
+                raise urllib.error.HTTPError("https://a/v1", code, "", {}, io.BytesIO(text.encode("utf-8")))
+            with mock.patch.object(prov.urllib.request, "urlopen", urlopen), \
+                    mock.patch.object(prov.time, "sleep", pauses.append):
+                try:
+                    return prov._post("https://a/v1", {}, {}, 1, 1), pauses
+                except ProviderError as e:
+                    return str(e)[:8], pauses
+        self.assertEqual(run([429, 429, 200]), ({"ok": 1}, [10, 20]))
+        self.assertEqual(run([429] * 9), ("HTTP 429", list(prov.BUSY_WAITS)))
+        self.assertEqual(run([429], "insufficient_quota"), ("HTTP 429", []))      # кончились деньги: ждать нечего
+        self.assertEqual(run([503, 200]), ({"ok": 1}, [1.5]))
+
     def test_model_check(self):
         import critic.provider as prov
         ok = {"choices": [{"message": {"content": "да"}}]}

@@ -31,8 +31,8 @@ class Job:
 
     current = None
 
-    def __init__(self, fn, cfg=None):
-        self.fn, self.cfg, self.got, self.last = fn, cfg, {}, []
+    def __init__(self, fn, cfg=None, got=None):
+        self.fn, self.cfg, self.got, self.last = fn, cfg, dict(got or {}), []
 
     def post(self, url, headers, body, timeout, retries):
         key = hashlib.sha256((url + json.dumps(body, sort_keys=True)).encode("utf-8")).hexdigest()
@@ -106,6 +106,15 @@ class Page:
         self.motifs = motifs.pick()
         return {"motifs": self.motifs}
 
+    def state(self):
+        """Что хранит страница, чтобы продолжить разговор после закрытия (D-230)."""
+        return {"log": self.log, "brief": self.brief, "motifs": self.motifs}
+
+    def restore(self, log, brief, motifs):
+        self._dress()
+        self.log, self.brief, self.motifs = log, brief, motifs
+        return self.state()
+
     def about(self):
         """Что странице нужно знать при запуске."""
         name, svc = next(iter(config.free_services().items()))
@@ -160,9 +169,9 @@ class Page:
             cfg["models"]["chat"] = cfg["models"]["voice"]       # жанр — у провайдера голоса, там своих id
         return cfg
 
-    def _start(self, fn, cfg=None):
+    def _start(self, fn, cfg=None, got=None):
         self.n += 1
-        self.jobs[self.n] = Job(fn, cfg)
+        self.jobs[self.n] = Job(fn, cfg, got)
         return {"job": self.n}
 
     def step(self, job, answers=None):
@@ -196,7 +205,8 @@ class Page:
             petnames.generate(provider.make_provider(kind, url, key), model, name, gender))})
 
     # ------------------------------------------------------------ задачи
-    def review(self, text):
+    # got — ответы моделей, полученные до закрытия страницы: за них второй раз не платят
+    def review(self, text, got=None):
         cfg = self._cfg()
         mot = self.motifs
         self.talk = self._talk(text, cfg)
@@ -215,9 +225,9 @@ class Page:
                                for m, s, st, links in session.pieces(res["review"])],
                     "partial": res["review"] == pipeline._fallback_review(res["script"]),
                     "failed": job.failed}
-        return self._start(run, cfg)
+        return self._start(run, cfg, got)
 
-    def chat(self, text):
+    def chat(self, text, got=None):
         cfg = self._cfg()
         self._say("Пользователь: " + text[:300])
         ctx = {"brief": self.brief, "history": session.recent(self.log), "motifs": self.motifs,
@@ -230,7 +240,7 @@ class Page:
             self._say("Критик: " + reply[:300])
             return {"text": reply, "mood": res["emotion"], "suggest": res["suggest"],
                     "parts": _parts(reply, guide.links(reply) + guide.refs(reply))}
-        return self._start(run, cfg)
+        return self._start(run, cfg, got)
 
     def _talk(self, text, cfg):
         try:

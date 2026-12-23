@@ -19,16 +19,46 @@ let seq = 0;
 
 worker.onmessage = ({ data }) => {
   const w = waiting.get(data.id);
-  if (data.progress) return w.progress?.(data.progress);
+  if (data.progress) return w.on.progress?.(data.progress);
+  if (data.got) return w.on.got?.(data.got);
   waiting.delete(data.id);
   if (data.error) w.fail(new Error(data.error)); else w.ok(data.result);
 };
 
-function ask(op, name, args = {}, progress) {
+function ask(op, name, args = {}, on = {}) {
   return new Promise((ok, fail) => {
-    waiting.set(++seq, { ok, fail, progress });
+    waiting.set(++seq, { ok, fail, on });
     worker.postMessage({ id: seq, op, name, args });
   });
+}
+
+// ------------------------------------------------------------ чат между открытиями страницы (D-230)
+// items — сообщения; page — журнал, конспект и темы шуток из bridge.py; job — задача без ответа и то, что
+// модели успели на неё ответить. Всё лежит в этом браузере, пока не нажмут «Очистить чат».
+const KEEP = "writing-critic-chat", ITEMS_MAX = 100;
+let kept = { items: [], page: null, draft: "", job: null }, ready = false;
+
+function keep(item) {
+  if (item) kept.items = [...kept.items, item].slice(-ITEMS_MAX);
+  if (!ready) return;
+  kept.draft = text.value;
+  for (;;) {
+    try {
+      if (kept.items.length || kept.draft.trim()) localStorage.setItem(KEEP, JSON.stringify(kept));
+      else localStorage.removeItem(KEEP);
+      return;
+    } catch {
+      if (!kept.items.length) return;                                          // места нет совсем
+      kept.items = kept.items.slice(1);                                        // не влезает — забываем старое
+    }
+  }
+}
+
+function lastTime() {
+  try {
+    const old = JSON.parse(localStorage.getItem(KEEP));
+    return Array.isArray(old?.items) ? old : null;
+  } catch { return null; }
 }
 
 // Чего не хватает, чтобы роли ответили; сообщение в чате живёт, пока это не исправят.
@@ -227,23 +257,32 @@ function explain(failed) {
     403: `${who} не принял ключ. Проверьте, целиком ли он скопирован и доступна ли по нему эта модель.` }[code];
 }
 
-async function work(op, name, args, base, show) {
-  const line = loader(base);
+const TASKS = { review: { base: "Разбираю рассказ", show: showReview }, chat: { base: "Диалог", show: showChat } };
+
+async function work(op, name, args) {
+  const { base, show } = TASKS[name], line = loader(base);
   begin(true);
-  if (base.startsWith("Разбираю")) cloudStart();
+  if (op === "run") kept.job = { name, text: args.text, got: args.got || {} };
+  keep();
+  if (name === "review") cloudStart();
   let res;
   try {
     await ask("call", "setup", settings.wire());
-    res = await ask(op, name, args, line.step);
+    res = await ask(op, name, args, { progress: line.step, got(a) { Object.assign(kept.job.got, a); keep(); } });
   } catch (e) {
     res = { error: `Сбой: ${e.message}` };
   }
   line.stop();
   cloudStop();
   begin(false);
-  const again = () => { box.querySelectorAll("button").forEach((b) => b.remove()); work("retry", name, { job: res.job }, base, show); };
+  const again = () => { box.querySelectorAll("button").forEach((b) => b.remove()); work("retry", name, { job: res.job }); };
   let box;
-  if (res.done) show(res.done);
+  if (res.done) {
+    show(res.done);
+    kept.page = await ask("call", "state");
+    if (!res.done.partial) kept.job = null;
+  }
+  keep();
   if (res.error) face("обижена");
   const failed = res.failed || res.done?.failed, why = explain(failed);
   if (res.error || res.done?.partial) {
@@ -260,13 +299,14 @@ function take(empty, ...roles) {
   if (lacking(...roles)) { settings.openModels(); return ""; }                 // написанное остаётся в поле
   text.value = "";
   user(s);
+  keep({ who: "user", text: s });
   return s;
 }
 
 function analyze() {
   if (busy) return;
   const s = take("Пустой текст — вставьте рассказ или откройте файл.", "judge", "voice");
-  if (s) work("run", "review", { text: s }, "Разбираю рассказ", showReview);
+  if (s) work("run", "review", { text: s });
 }
 
 function showReview(r) {
@@ -277,19 +317,25 @@ function showReview(r) {
     blocks.at(-1).parts.push(...p.parts, [" ", ""]);
   }
   critic(blocks, r.text);
-  chat.append(el("div", "msg sys", `прогонов судьи: ${r.vote.runs}${r.vote.maxed ? "  ⚠ достигнут максимум" : ""}`));
+  const runs = `прогонов судьи: ${r.vote.runs}${r.vote.maxed ? "  ⚠ достигнут максимум" : ""}`;
+  chat.append(el("div", "msg sys", runs));
+  for (const item of [{ who: "sys", text: r.meta }, { who: "critic", blocks, text: r.text }, { who: "sys", text: runs }]) keep(item);
   face(blocks[0].mood);
+}
+
+function showChat(r) {
+  const blocks = [{ mood: r.mood, parts: r.parts }];
+  critic(blocks, r.text);
+  keep({ who: "critic", blocks, text: r.text });
+  face(r.mood);
+  if (r.suggest) storyHint();
 }
 
 $("#analyze").onclick = analyze;
 $("#send").onclick = () => {
   if (busy) return;
   const s = take("Пустой текст — вставьте реплику или откройте файл.", "voice");
-  if (s) work("run", "chat", { text: s }, "Диалог", (r) => {
-    critic([{ mood: r.mood, parts: r.parts }], r.text);
-    face(r.mood);
-    if (r.suggest) storyHint();
-  });
+  if (s) work("run", "chat", { text: s });
 };
 
 function storyHint() {
@@ -297,7 +343,13 @@ function storyHint() {
   hinted = true;
   sys("Похоже на рассказ. Запустить разбор?", button("Разобрать", analyze));
 }
-text.oninput = () => { if (text.value.split(/\s+/).length > STORY_WORDS) storyHint(); };
+let typing;
+text.oninput = () => {
+  if (text.value.split(/\s+/).length > STORY_WORDS) storyHint();
+  clearTimeout(typing);
+  typing = setTimeout(keep, 500);
+};
+addEventListener("pagehide", () => keep());
 
 const motifs = ({ main, others }) => {
   $("#motifs").textContent = main ? `темы шуток: главная — ${main}${others.length ? `; вторая — ${others.join(", ")}` : ""}` : "";
@@ -306,13 +358,37 @@ const motifs = ({ main, others }) => {
 // Новый разговор: лист персонажа и темы шуток — по нынешним настройкам.
 async function fresh() {
   await ask("call", "setup", settings.wire());
-  motifs((await ask("call", "clear")).motifs);
+  const page = await ask("call", "clear");
+  motifs(page.motifs);
+  kept = { items: [], page: await ask("call", "state"), draft: "", job: null };
+}
+
+// Вернуть чат прошлого открытия. Прерванную задачу продолжаем по кнопке: ответы моделей могут быть платными.
+async function resume(old) {
+  await ask("call", "setup", settings.wire());
+  motifs((await ask("call", "restore", old.page)).motifs);
+  kept = { ...kept, ...old };
+  for (const m of old.items) if (m.who === "user") user(m.text); else if (m.who === "critic") critic(m.blocks, m.text); else sys(m.text);
+  text.value = old.draft || "";
+  hinted = true;
+  const { job } = old, mood = old.items.findLast((m) => m.who === "critic")?.blocks[0].mood;
+  if (mood) face(mood);
+  if (!job) return sys("Это ваш прошлый чат. Начать заново — «Очистить чат».");
+  const n = Object.keys(job.got).length;
+  const box = sys(`${job.name === "review" ? "Разбор" : "Ответ"} прервался, когда страницу закрыли. ${n ? "Готовые ответы моделей сохранились. " : ""}`,
+    button("Продолжить", () => {
+      if (busy) return;
+      if (lacking("judge", "voice")) return settings.openModels();
+      $("button", box).remove();
+      work("run", job.name, { text: job.text, got: job.got });
+    }));
 }
 
 $("#clear").onclick = async () => {
   chat.replaceChildren();
   hinted = false;
   await fresh();
+  keep();
   sys("Чат очищен. Вставьте текст: «Поболтать» — поговорить, «Разобрать рассказ» — полный разбор.");
 };
 
@@ -390,9 +466,13 @@ try {
     if ($(".no-key", chat)) lacking("judge", "voice");
     $("#where").textContent = `Рассказ уходит только сюда: ${settings.places()}.`;
   } });
-  await fresh();
+  const old = lastTime();
+  if (!old?.page) await fresh();
   renderGuide(about.guide);
   loading.remove();
+  if (old?.page) await resume(old);
+  else text.value ||= old?.draft || "";
+  ready = true;
   $("#analyze").disabled = $("#send").disabled = false;
   lacking("judge", "voice");
 } catch (e) {

@@ -202,6 +202,25 @@ class TestBridge(unittest.TestCase):
         job = self.page.petnames("openai", "https://a.test/v1", "k", "m", "Аня", "f")["job"]
         self.assertEqual(self.play(job, lambda call: reply)[0]["done"], {"pets": "Ань, Анечка"})
 
+    def test_reopened_page_pays_only_for_the_rest(self):
+        seen, got = [], {}
+
+        def reply(call):
+            seen.append(call["id"])
+            if "МЕНЮ ОСЕЙ" in call["body"]["messages"][-1]["content"] or len(seen) == 1:
+                got[call["id"]] = answer(call)
+                return got[call["id"]]
+            return {"error": "HTTP 503: нет"}
+        state = self.page.state()
+        self.assertTrue(self.play(self.page.review(STORY)["job"], reply)[0]["done"]["partial"])
+        page = bridge.Page()                               # страницу закрыли и открыли снова
+        page.restore(**json.loads(json.dumps(state)))
+        self.page, before = page, len(got)
+        res, rounds = self.play(page.review(STORY, json.loads(json.dumps(got)))["job"])
+        self.assertFalse(res["done"]["partial"])
+        self.assertEqual((before, rounds[0]), (3, 1))      # жанр и судья готовы, остался отзыв
+        self.assertIn("Разбор рассказа", page.state()["log"][-1])
+
     def test_check(self):
         def run(reply):
             return self.play(self.page.check("openai", "https://a.test/v1", "k", "m")["job"], lambda call: reply)[0]["done"]

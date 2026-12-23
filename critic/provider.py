@@ -23,25 +23,35 @@ class EmptyAnswer(ProviderError):
     """Модель ответила, но без текста."""
 
 
+BUSY_WAITS = (10, 20, 30, 30)       # с: паузы, когда сервис просит подождать (429, D-230)
+
+
 def _post(url, headers, body, timeout, retries):
     """POST JSON с повторами на 429/5xx. Возвращает распарсенный JSON."""
+    waits = list(BUSY_WAITS) if int(retries) else []
     req = urllib.request.Request(url, data=json.dumps(body).encode("utf-8"), headers=headers)
     last = None
-    for attempt in range(int(retries) + 1):
+    attempt = 0
+    while attempt <= int(retries):
         try:
             with urllib.request.urlopen(req, timeout=int(timeout)) as r:
                 return json.load(r)
         except urllib.error.HTTPError as e:
             detail = e.read().decode("utf-8", "replace")[:400]
             last = ProviderError(f"HTTP {e.code}: {detail}")
-            if e.code in (429, 500, 502, 503, 504) and attempt < int(retries):
-                time.sleep(1.5 * (attempt + 1))
+            if e.code == 429 and waits and "insufficient_quota" not in detail:
+                time.sleep(waits.pop(0))
+                continue
+            if e.code in (500, 502, 503, 504) and attempt < int(retries):
+                attempt += 1
+                time.sleep(1.5 * attempt)
                 continue
             raise last
         except Exception as e:
             last = ProviderError(f"Сбой запроса: {e}")
             if attempt < int(retries):
-                time.sleep(1.5 * (attempt + 1))
+                attempt += 1
+                time.sleep(1.5 * attempt)
                 continue
             raise last
     raise last or ProviderError("Сбой запроса")
