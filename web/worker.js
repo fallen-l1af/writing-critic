@@ -76,7 +76,7 @@ const pause = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
 // tell: что сейчас с этим запросом — видно в строке ожидания.
 async function ask({ url, headers, body, timeout, retries }, tell) {
-  const waits = retries ? [10, 20, 30, 30] : [];     // как BUSY_WAITS в critic/provider.py
+  const waits = retries ? [10, 20, 30, 30, 60, 60, 60] : [];     // как BUSY_WAITS в critic/provider.py
   const same = url + JSON.stringify(body);
   let circles = 0;
   if (cured.has(same)) body = { ...body, temperature: cured.get(same) };
@@ -91,9 +91,9 @@ async function ask({ url, headers, body, timeout, retries }, tell) {
       }
       res.again = false;
     }
-    if (res.circle && "temperature" in body && circles < 2) {       // с той же температурой круг повторится
-      tell(`модель пошла по кругу, спрашиваю ещё раз${++circles > 1 ? " (2)" : ""}`);
-      body = { ...body, temperature: body.temperature + 0.3 };
+    if (res.circle && "temperature" in body && circles < CIRCLE_TRIES) {       // с той же температурой круг повторится
+      tell(`модель пошла по кругу, спрашиваю ещё раз${++circles > 1 ? ` (${circles})` : ""}`);
+      body = { ...body, temperature: +(body.temperature + CIRCLE_STEP).toFixed(2) };
       cured.set(same, body.temperature);
       await pause(1500);
       attempt--;
@@ -114,7 +114,8 @@ async function ask({ url, headers, body, timeout, retries }, tell) {
 const QUIET = 300, QUIET_THINKER = 120, thinkers = new Set();
 // Раздумья пошли по кругу, если их конец уже встречался в них слово в слово несколько раз (D-230).
 // Вопрос, на котором это случилось, и следующие прогоны судьи задают сразу с большей температурой.
-const CIRCLE_TAIL = 200, CIRCLE_TIMES = 4, cured = new Map();
+// Греем понемногу: чем ближе к нулю, тем меньше прогоны расходятся (D-234).
+const CIRCLE_TAIL = 200, CIRCLE_TIMES = 4, CIRCLE_STEP = 0.1, CIRCLE_TRIES = 5, cured = new Map();
 
 async function post(url, headers, body, timeout, tell) {
   const abort = new AbortController();

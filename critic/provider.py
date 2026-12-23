@@ -24,7 +24,7 @@ class EmptyAnswer(ProviderError):
     """Модель ответила, но без текста."""
 
 
-BUSY_WAITS = (10, 20, 30, 30)       # с: паузы, когда сервис просит подождать (429, D-230)
+BUSY_WAITS = (10, 20, 30, 30, 60, 60, 60)       # с: паузы, когда сервис просит подождать (429, D-230)
 
 # Ответ просим потоком: видно, что модель жива, и можно заметить круг (D-231). Поэтому таймаут — предел молчания, а не
 # всего ответа. Модель, которая уже присылала раздумья, долго молчать не должна; остальным даём больше.
@@ -32,7 +32,8 @@ BUSY_WAITS = (10, 20, 30, 30)       # с: паузы, когда сервис п
 QUIET, QUIET_THINKER = 300, 120
 # Раздумья пошли по кругу, если их конец уже встречался в них слово в слово несколько раз (D-230).
 # Вопрос, на котором это случилось, и следующие прогоны судьи задают сразу с большей температурой.
-CIRCLE_TAIL, CIRCLE_TIMES = 200, 4
+# Греем понемногу: чем ближе к нулю, тем меньше прогоны расходятся (D-234).
+CIRCLE_TAIL, CIRCLE_TIMES, CIRCLE_STEP, CIRCLE_TRIES = 200, 4, 0.1, 5
 _thinkers, _cured = set(), {}
 _tell = ContextVar("tell", default=None)
 
@@ -71,10 +72,10 @@ def _post(url, headers, body, timeout, retries):
             again = e.code in (500, 502, 503, 504)
         except Circle:
             last = ProviderError("модель ходит по кругу в раздумьях")
-            if "temperature" in body and circles < 2:       # с той же температурой круг повторится
+            if "temperature" in body and circles < CIRCLE_TRIES:       # с той же температурой круг повторится
                 circles += 1
-                tell("модель пошла по кругу, спрашиваю ещё раз" + (" (2)" if circles > 1 else ""))
-                _cured[same] = body["temperature"] + 0.3
+                tell("модель пошла по кругу, спрашиваю ещё раз" + (f" ({circles})" if circles > 1 else ""))
+                _cured[same] = round(body["temperature"] + CIRCLE_STEP, 2)
                 body = {**body, "temperature": _cured[same]}
                 time.sleep(1.5)
                 continue

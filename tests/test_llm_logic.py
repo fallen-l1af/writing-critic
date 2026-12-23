@@ -203,11 +203,11 @@ class TestProviders(unittest.TestCase):
         circle = [{"choices": [{"delta": {"reasoning": lap}}]}] * 9
         good = [{"choices": [{"delta": {"content": "Да"}, "finish_reason": "stop"}]}]
         got, temps, told = self._stream(circle, good)
-        self.assertEqual((got["choices"][0]["message"]["content"], temps), ("Да", [0.0, 0.3]))
+        self.assertEqual((got["choices"][0]["message"]["content"], temps), ("Да", [0.0, 0.1]))
         self.assertIn("модель пошла по кругу, спрашиваю ещё раз", told)
-        got, temps, _ = self._stream(circle, circle, circle, circle)
+        got, temps, _ = self._stream(*[circle] * 7)
         self.assertIn("по кругу", got)
-        self.assertEqual(temps, [0.0, 0.3, 0.6, 0.6])
+        self.assertEqual(temps, [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.5])
 
     def test_parallel_tells_every_run(self):
         import critic.provider as prov
