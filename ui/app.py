@@ -1763,7 +1763,7 @@ class App(tk.Tk):
         self._chat_log = self._chat_log[-100:]
         self._begin()
         chat_model = self.m_voice.get() or self.pc["models"].get("chat")
-        self._sys(f"Диалог…  (модель: {chat_model})")
+        self._sys("Диалог…")
         ctx = {"role": "voice", "chat_model": chat_model,
                "temperature": max(0.3, self.temperature.get()),
                "brief": self._analysis_brief, "history": self._chat_context(),
