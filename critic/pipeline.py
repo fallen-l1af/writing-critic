@@ -2,7 +2,7 @@
 """Оркестрация: локальный контур + LLM-половина (судья → консенсус → вердикт → голос)."""
 
 from . import (analyzer, config, consensus, forms, genre, judge, lang as langmod,
-               normalize, verdict, voice)
+               normalize, structures, verdict, voice)
 from . import provider as prov
 from .knowledge import (examples_for, load_concepts, load_examples,
                         load_examples_local, load_labels, load_rubric,
@@ -88,13 +88,26 @@ def review(text, cfg=None, use_llm=True, temperature=0.0, judge_fn=None, tone=No
     fl = few_shot_limit(params, len(ctx.get("facets") or []))
     fs = judge.few_shot_text(examples_for(entries, ctx["concepts"], ctx["facets"],
                                           limit=fl, preferred=preferred_folders()))
+    # мультивыбор каркаса (D-190): применимые структуры → судье; активные → после голосования
+    structs = structures.applicable(ctx["labels"], ctx["concepts"], ctx["form"])
     items, meta = consensus.run_adaptive(
         p, jm, ctx["labels"], ctx["facets"], ctx["norm"],
         min_runs=params.get("n_runs_min", 2), max_runs=params.get("n_runs_max", 3),
         temperature=temperature, judge_fn=judge_fn, norm_text=ctx["norm"], few_shot=fs,
         parallel_first=params.get("judge_parallel_first", 2),
-        similarity=params.get("vote_similarity", 0.9), progress=progress)
-    script = verdict.build(items, ctx["labels"], ctx["rubric"], local=ctx["analysis"])
+        similarity=params.get("vote_similarity", 0.9), progress=progress,
+        structures=structs)
+    sig = {(i["facet"], i["axis"]): i["value"] for i in items}
+    fit = structures.fit_map(ctx["labels"], sig)
+    active = structures.active(fit, margin=int(params.get("structure_margin", 1) or 1),
+                               k=int(params.get("structure_k", 3) or 3))
+    items = [it for it in items
+             if (structures.structure_of_axis(ctx["labels"], it["facet"], it["axis"]) or "")
+             in (active + [""])]
+    script = verdict.build(items, ctx["labels"], ctx["rubric"], local=ctx["analysis"],
+                           structures=active, fit=fit)
+    out["structures"] = active
+    out["fit"] = fit
     # точечно: разделы методички по топ-находкам → голосу (D-85)
     top_facets = []
     for key in ("critique_significant", "praise_significant", "critique_minor", "praise_minor"):
@@ -102,7 +115,7 @@ def review(text, cfg=None, use_llm=True, temperature=0.0, judge_fn=None, tone=No
             f = e.get("facet")
             if f and f not in top_facets:
                 top_facets.append(f)
-    guide = guide_for_findings(top_facets, limit=3)
+    guide = guide_for_findings(top_facets, limit=3, structures=active)
     # D-51: голос тяжёлый в разборе; при economy_voice — лёгкий (models.chat)
     if params.get("economy_voice"):
         vm = pc["models"].get("chat") or pc["models"].get("voice") or jm

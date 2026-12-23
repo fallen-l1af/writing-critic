@@ -8,9 +8,62 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from critic import consensus, judge, pipeline, verdict, voice  # noqa: E402
+from critic import consensus, judge, pipeline, structures, verdict, voice  # noqa: E402
 from critic.knowledge import load_labels, load_rubric  # noqa: E402
 from critic.provider import Provider, ProviderError  # noqa: E402
+
+
+class TestStructures(unittest.TestCase):
+    def setUp(self):
+        self.L = load_labels()
+
+    def test_applicable_by_form(self):
+        flash = structures.applicable(self.L, None, {"scale": "flash", "genre": ["literary"]})
+        self.assertIn("kishotenketsu", flash)
+        novel = structures.applicable(self.L, None, {"scale": "novel", "genre": ["fantasy"]})
+        self.assertNotIn("kishotenketsu", novel)     # ки-сё-тэн-кэцу — не для романа
+        self.assertIn("five-act", novel)
+
+    def test_active_margin(self):
+        fit = {"three-act": "strong", "freytag": "partial", "mice": "weak"}
+        self.assertEqual(structures.active(fit, margin=0, k=3), ["three-act"])
+        self.assertEqual(structures.active(fit, margin=1, k=3), ["three-act", "freytag"])
+        self.assertEqual(structures.active({"a": "none", "b": "unclear"}), [])
+
+    def test_structure_of_axis(self):
+        self.assertEqual(structures.structure_of_axis(self.L, "architecture", "kisho_parts"),
+                         "kishotenketsu")
+        self.assertIsNone(structures.structure_of_axis(self.L, "architecture", "climax"))
+
+    def test_fit_map(self):
+        sig = {("architecture", "fit_kishotenketsu"): "strong",
+               ("architecture", "climax"): "clear"}
+        self.assertEqual(structures.fit_map(self.L, sig), {"kishotenketsu": "strong"})
+
+
+class TestJudgeMenu(unittest.TestCase):
+    def test_menu_has_fit_and_criteria(self):
+        L = load_labels()
+        m = judge.menu_text(L, ["architecture"], ["kishotenketsu"])
+        self.assertIn("fit_kishotenketsu", m)
+        self.assertIn("kisho_parts", m)
+        self.assertIn("turn_reframe", m)
+        self.assertNotIn("fit_five-act", m)           # неприменимый каркас не показываем
+
+
+class TestVerdictStructure(unittest.TestCase):
+    def test_structure_tag_and_weight(self):
+        L, R = load_labels(), load_rubric()
+        items = [{"facet": "architecture", "axis": "kisho_parts", "value": "missing-ten",
+                  "confidence": "high", "evidence": "x"},
+                 {"facet": "architecture", "axis": "climax", "value": "clear",
+                  "confidence": "high", "evidence": "x"}]
+        sc = verdict.build(items, L, R, structures=["kishotenketsu"],
+                           fit={"kishotenketsu": "strong"})
+        crit = [e for e in sc["critique_significant"] if e["axis"] == "kisho_parts"]
+        self.assertTrue(crit)
+        self.assertEqual(crit[0]["structure"], "kishotenketsu")
+        self.assertEqual(sc["structures"], ["kishotenketsu"])
 
 
 def stub_items():

@@ -77,6 +77,17 @@ concepts:
 facet'а — список осей; у оси — `id`, `question`, `values` (меню), `evidence`
 (required/helpful/none), `polarity` (`ok`/`bad`), ссылки `concepts`.
 
+Особый случай — `architecture` (D-190): каркас не выбирается один. У facet'а есть
+- `axes` — **общие** оси каркаса (оцениваются всегда): `inciting_incident`, `climax`,
+  `causal_chain`, `promise_payoff`, `turn_reframe`;
+- `fit` — по одной оси `fit_<структура>` на каркас (`values: strong|partial|weak|none|unclear`),
+  опционально `applies: {scale: [...], genre: [...]}` (применимость каркаса к форме/жанру);
+- `criteria` — `структура: [оси-критерии]`, оцениваются **только для отобранных** каркасов
+  (иначе судья ставит `n/a`).
+
+Активные каркасы отбираются детерминированно из вектора большинства `fit` (лучший + близкие
+по уровню, `critic/structures.py`); находки неактивных каркасов отбрасываются.
+
 Правило синхронизации (DECISIONS D-38): **каждый LLM-оцениваемый facet** из
 `concepts.txt` обязан иметь оси здесь. Facet'ы без меню (`repetition/continuity/
 economy/branching`) перечислены в `meta.coverage_note` и `local_facets`.

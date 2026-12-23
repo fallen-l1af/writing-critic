@@ -51,19 +51,27 @@ def _persona(limit=1800):
 def _script_text(script, max_sig=3, max_minor=2):
     """Выводы для голоса: только главное (чтобы не тянуло перечислять всё списком)."""
     lines, shown = [], 0
+    fit = script.get("fit") or {}
+    if fit:
+        order = list(script.get("structures") or []) + [s for s in fit
+                                                         if s not in (script.get("structures") or [])]
+        pretty = "; ".join(f"{s} — {fit.get(s, '?')}" for s in order)
+        lines.append(f"КАРКАСЫ (насколько подходит рассказ): {pretty}")
     for key, title, cap in (("praise_significant", "ПОХВАЛА (важное)", max_sig),
                             ("praise_minor", "ПОХВАЛА (мелочь)", max_minor),
                             ("critique_significant", "КРИТИКА (важное)", max_sig),
                             ("critique_minor", "КРИТИКА (мелочь)", max_minor)):
         for e in (script.get(key) or [])[:cap]:
             ev = f' — улика: «{e["evidence"]}»' if e.get("evidence") else ""
-            lines.append(f"{title}: {e['facet']}.{e['axis']} = {e['value']}{ev}")
+            st = f" (каркас {e['structure']})" if e.get("structure") else ""
+            lines.append(f"{title}{st}: {e['facet']}.{e['axis']} = {e['value']}{ev}")
             shown += 1
     if script.get("task"):
         lines.append(f"ЗАДАНИЕ: {script['task']}")
     if not lines:
         return "(сигналов не найдено)", 0
-    lines.append("(Это главное; остальное перечислять не нужно.)")
+    lines.append("(Это главное; остальное перечислять не нужно. Если каркасов несколько — "
+                 "скажи, что не работает для каждого, не только для главного.)")
     return "\n".join(lines), shown
 
 

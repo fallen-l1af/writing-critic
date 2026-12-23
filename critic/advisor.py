@@ -75,7 +75,7 @@ _FACET_SECTIONS = {
     "narration": ["Повествование"],
     "hook": ["Завязка и финал"],
     "ending": ["Завязка и финал"],
-    "architecture": ["Структура: каркасы", "Структура: модели героя"],
+    "architecture": ["Структура: каркасы", "Структура: модели героя", "Структура: альтернативы"],
     "arc": ["Персонаж: дуги"],
     "character-appeal": ["Персонаж: вовлечение", "Персонаж: типы"],
     "theme": ["Тема"],
@@ -89,10 +89,27 @@ _FACET_SECTIONS = {
 }
 
 
-def guide_for_findings(facets, limit=2, max_chars=2500):
+# каркас → раздел методички (D-190)
+_STRUCTURE_SECTIONS = {
+    "three-act": "Структура: каркасы",
+    "five-act": "Структура: каркасы",
+    "freytag": "Структура: каркасы",
+    "kishotenketsu": "Структура: альтернативы",
+    "story-circle": "Структура: модели героя",
+    "hero-journey": "Структура: модели героя",
+    "mice": "Структура: альтернативы",
+    "story-spine": "Структура: альтернативы",
+}
+
+
+def guide_for_findings(facets, limit=2, max_chars=2500, structures=None):
     """Текст разделов методички, релевантных перечисленным facet'ам (для голоса).
     Обрезается до max_chars, чтобы не раздувать промпт голосовой модели."""
     wanted = []
+    for st in (structures or []):
+        key = _STRUCTURE_SECTIONS.get(str(st))
+        if key and key not in wanted:
+            wanted.append(key)
     for f in (facets or []):
         for key in _FACET_SECTIONS.get(str(f), []):
             if key not in wanted:

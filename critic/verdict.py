@@ -1,31 +1,39 @@
 # -*- coding: utf-8 -*-
 """Вердикт: ярлыки → похвала/критика, severity и «живой поток» (D-21, D-25, D-31)."""
 
+from . import structures as st_mod
+
 
 def _polarity(labels, facet, axis, value):
-    for ax in labels["facets"].get(facet, {}).get("axes", []):
-        if ax["id"] == axis:
-            pol = ax.get("polarity", {})
-            if value in pol.get("ok", []):
-                return "ok"
-            if value in pol.get("bad", []):
-                return "bad"
+    ax = st_mod.axis_index(labels).get((facet, axis))
+    if not ax:
+        return None
+    pol = ax.get("polarity", {})
+    if value in pol.get("ok", []):
+        return "ok"
+    if value in pol.get("bad", []):
+        return "bad"
     return None
 
 
-def build(consensus_items, labels, rubric, local=None, threshold=None):
+def build(consensus_items, labels, rubric, local=None, threshold=None,
+          structures=None, fit=None):
     if threshold is None:                       # порог берём из rubric (D-55/D-56)
         threshold = (rubric.get("abbreviation", {}) or {}).get("significance_threshold", 0.5)
     weights = (rubric.get("weights", {}) or {}).get("facet", {})
+    wstruct = (rubric.get("weights", {}) or {}).get("structure", {})
     praise, critique = [], []
     for it in consensus_items:
         pol = _polarity(labels, it["facet"], it["axis"], it["value"])
         if pol is None:
             continue
+        st = st_mod.structure_of_axis(labels, it["facet"], it["axis"])
         w = float(weights.get(it["facet"], 0.5))
+        if st:
+            w *= float(wstruct.get(st, 1.0))
         sev = round(w * (1.0 if it["confidence"] == "high" else 0.5), 3)
         entry = {"facet": it["facet"], "axis": it["axis"], "value": it["value"],
-                 "evidence": it["evidence"], "severity": sev,
+                 "evidence": it["evidence"], "severity": sev, "structure": st,
                  "level": "significant" if sev >= threshold else "minor"}
         (praise if pol == "ok" else critique).append(entry)
 
@@ -100,5 +108,6 @@ def build(consensus_items, labels, rubric, local=None, threshold=None):
         "praise_significant": ps, "praise_minor": pm,
         "critique_significant": cs, "critique_minor": cm,
         "task": task,
+        "structures": list(structures or []), "fit": dict(fit or {}),
         "counts": {"praise": len(praise), "critique": len(critique)},
     }

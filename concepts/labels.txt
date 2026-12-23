@@ -10,8 +10,8 @@
 meta:
   schema: 1
   updated: 2026-12-20
-  version: "0.2 (утверждено)"
-  status: "approved 2026-12-20"
+  version: "0.3 (структуры-мультивыбор)"
+  status: "approved 2026-12-20; D-190 (2026-12-23)"
   provenance: >
     Опора — концепции из concepts.txt (поля author/source у каждой записи); ссылки
     на конкретные id указаны в поле `concepts` каждой оси. Сводка литературы и
@@ -29,6 +29,8 @@ principles:
   - "Каждый ярлык несёт confidence: high/low (влияет на severity и на вердикт)."
   - "polarity.ok ⇒ вклад в похвалу; polarity.bad ⇒ вклад в критику; вне списков — нейтрально."
   - "Применимость оси к форме/жанру: берётся из concepts.txt (scale/genre/fit)."
+  - "Каркас не выбирается один: у facet architecture есть fit-оси (уровень strong…none на каждую
+     структуру) и criteria-оси по структурам; критерии оцениваются только для отобранных каркасов."
 
 # ---------------------------------------------------------------------
 # ЯДРО ОСЕЙ ПО facet'ам
@@ -37,25 +39,14 @@ facets:
 
   architecture:
     families: [three-act, five-act, freytag, kishotenketsu, story-circle, hero-journey, mice, story-spine]
+    # ОБЩИЕ оси каркаса — оцениваются всегда, независимо от выбранных структур
     axes:
-      - id: structure_type
-        question: "Какой каркас истории ближе всего?"
-        values: [three-act, five-act, freytag, kishotenketsu, hero-journey, story-circle, episodic, none, unclear]
-        evidence: helpful
-        polarity: {ok: [three-act, five-act, freytag, kishotenketsu, hero-journey, story-circle], bad: [episodic, none]}
-        concepts: [STR-001, STR-002, STR-004, STR-008]
       - id: inciting_incident
         question: "Есть ли событие-толчок и когда оно?"
         values: [early, on-time, late, missing, unclear]
         evidence: required
         polarity: {ok: [early, on-time], bad: [late, missing]}
         concepts: [HOK-003]
-      - id: midpoint_turn
-        question: "Есть ли переворот в середине?"
-        values: [yes, weak, no, n/a, unclear]
-        evidence: required
-        polarity: {ok: [yes], bad: [no]}
-        concepts: [STR-006, STR-002]
       - id: climax
         question: "Насколько ясна и сильна кульминация?"
         values: [clear, weak, missing, unclear]
@@ -74,6 +65,126 @@ facets:
         evidence: required
         polarity: {ok: [complete], bad: [no-payoff, no-setup]}
         concepts: [TEN-008, STR-011]
+      - id: turn_reframe
+        question: "Перелом/«тэн» меняет мировоззрение героя или переосмысляет ситуацию?"
+        values: [yes, weak, no, n/a, unclear]
+        evidence: required
+        polarity: {ok: [yes], bad: [no]}
+        concepts: [STR-008, STR-005, STR-002]
+    # ПОДБОР КАРКАСА: насколько рассказ подходит каждой структуре (уровень, не проценты)
+    fit:
+      - id: fit_three-act
+        structure: three-act
+        question: "Насколько рассказ работает как трёхактная история?"
+        values: [strong, partial, weak, none, unclear]
+        evidence: helpful
+      - id: fit_five-act
+        structure: five-act
+        question: "Насколько это пятиактная история (с отдельным 4-м актом-спадом)?"
+        values: [strong, partial, weak, none, unclear]
+        evidence: helpful
+        applies: {scale: [novella, novel, feature, play]}
+      - id: fit_freytag
+        structure: freytag
+        question: "Насколько читается пирамида Фрейтага?"
+        values: [strong, partial, weak, none, unclear]
+        evidence: helpful
+      - id: fit_kishotenketsu
+        structure: kishotenketsu
+        question: "Насколько это ки-сё-тэн-кэцу?"
+        values: [strong, partial, weak, none, unclear]
+        evidence: helpful
+        applies: {scale: [micro-fiction, flash, short]}
+      - id: fit_story-circle
+        structure: story-circle
+        question: "Насколько это сюжетный круг (8 шагов)?"
+        values: [strong, partial, weak, none, unclear]
+        evidence: helpful
+      - id: fit_hero-journey
+        structure: hero-journey
+        question: "Насколько это путь героя?"
+        values: [strong, partial, weak, none, unclear]
+        evidence: helpful
+      - id: fit_mice
+        structure: mice
+        question: "Насколько это MICE-квота (среда/идея/герой/событие)?"
+        values: [strong, partial, weak, none, unclear]
+        evidence: helpful
+      - id: fit_story-spine
+        structure: story-spine
+        question: "Насколько это «хребет» на одной линии?"
+        values: [strong, partial, weak, none, unclear]
+        evidence: helpful
+    # ОСИ КРИТЕРИЕВ ПО КАРКАСАМ — оцениваются только для отобранных каркасов (иначе n/a)
+    criteria:
+      three-act:
+        - id: midpoint_turn
+          question: "Есть ли переворот в середине?"
+          values: [yes, weak, no, n/a, unclear]
+          evidence: required
+          polarity: {ok: [yes], bad: [no]}
+          concepts: [STR-006, STR-002]
+        - id: act_stakes
+          question: "Растут ли ставки от акта к акту?"
+          values: [rising, flat, dropping, unclear]
+          evidence: required
+          polarity: {ok: [rising], bad: [flat, dropping]}
+          concepts: [TEN-013, STR-002]
+      five-act:
+        - id: act_five
+          question: "Есть ли пять актов, в т.ч. отдельный 4-й (спад)?"
+          values: [clear, partial, merged, unclear]
+          evidence: required
+          polarity: {ok: [clear], bad: [merged]}
+          concepts: [STR-001]
+      freytag:
+        - id: freytag_pyramid
+          question: "Читается ли пирамида: экспозиция→нарастание→кульминация→спад→развязка?"
+          values: [clear, partial, no-falling, unclear]
+          evidence: required
+          polarity: {ok: [clear], bad: [no-falling]}
+          concepts: [STR-001]
+      kishotenketsu:
+        - id: kisho_parts
+          question: "Держатся ли четыре части ки/сё/тэн/кэцу?"
+          values: [complete, missing-ten, missing-ketsu, unclear]
+          evidence: required
+          polarity: {ok: [complete], bad: [missing-ten, missing-ketsu]}
+          concepts: [STR-008]
+        - id: ten_change
+          question: "«Тэн» переворачивает ожидание/мировоззрение (переоценка)?"
+          values: [yes, weak, no, unclear]
+          evidence: required
+          polarity: {ok: [yes], bad: [no]}
+          concepts: [STR-008]
+      story-circle:
+        - id: circle_beats
+          question: "Пройдены 8 шагов круга (зона комфорта→…→изменение)?"
+          values: [complete, partial, missing-change, unclear]
+          evidence: required
+          polarity: {ok: [complete], bad: [missing-change]}
+          concepts: [STR-005]
+      hero-journey:
+        - id: journey_stages
+          question: "Есть ли ключевые стадии пути героя (зов, порог, испытания, возвращение)?"
+          values: [complete, partial, missing-return, unclear]
+          evidence: required
+          polarity: {ok: [complete], bad: [missing-return]}
+          concepts: [STR-004]
+      mice:
+        - id: mice_quota
+          question: "Какой тип MICE и закрыт ли его вопрос?"
+          values: [closed, open, mixed, unclear]
+          evidence: required
+          polarity: {ok: [closed], bad: [open]}
+          concepts: [STR-009]
+      story-spine:
+        - id: spine_line
+          question: "Есть ли одна линия цель→конфликт→развязка без провисаний?"
+          values: [clear, partial, diffuse, unclear]
+          evidence: required
+          polarity: {ok: [clear], bad: [diffuse]}
+          concepts: [STR-010]
 
   tension-rhythm:
     families: [stakes, scene-sequel, mru, goal-conflict-disaster, yes-but, but-therefore, try-fail, suspense-surprise]

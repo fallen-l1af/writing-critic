@@ -14,7 +14,7 @@ def _key(it):
 def run_adaptive(provider, model, labels, facets, text,
                  min_runs=2, max_runs=5, temperature=0.0,
                  judge_fn=None, norm_text=None, few_shot="",
-                 parallel_first=2, similarity=0.9, progress=None):
+                 parallel_first=2, similarity=0.9, progress=None, structures=None):
     """Голосование судьи с ранней остановкой.
 
     Первые `parallel_first` прогонов идут **параллельно** (если нужен второй), затем —
@@ -25,7 +25,7 @@ def run_adaptive(provider, model, labels, facets, text,
     if judge_fn is None:
         judge_fn = lambda: judge_once(provider, model, labels, facets, text,  # noqa: E731
                                       temperature=temperature, norm_text=norm_text,
-                                      few_shot=few_shot)
+                                      few_shot=few_shot, structures=structures)
 
     def note(msg):
         if progress:

@@ -1659,6 +1659,13 @@ class App(tk.Tk):
         out.append(f"ФОРМА И МЕТРИКИ: {form.get('scale','?')} ({genre}); {a.get('word_count','?')} слов, "
                    f"{a.get('paragraphs','?')} абзацев, POV={a.get('pov','?')}, время={a.get('tense','?')}, "
                    f"диалог≈{a.get('dialogue_ratio', 0):.0%}, пик напряжения Q{(a.get('tension_peak') or {}).get('quartile','?')}")
+        fit = res.get("fit") or {}
+        if fit:
+            st = res.get("structures") or []
+            order = list(st) + [s for s in fit if s not in st]
+            out.append("КАРКАСЫ (насколько подходит рассказ): "
+                       + "; ".join(f"{s} — {fit.get(s, '?')}" for s in order)
+                       + (f"; подробно разобраны: {', '.join(st)}" if st else ""))
 
         def ev(e):
             s = ""

@@ -4,6 +4,8 @@
 import json
 import re
 
+from . import structures as st_mod
+
 SYSTEM = (
     "Ты — строгий литературный аналитик. Оцени текст по заданным осям и верни "
     "ТОЛЬКО JSON-объект вида {\"labels\":[{\"facet\":..,\"axis\":..,\"value\":..,"
@@ -14,8 +16,24 @@ SYSTEM = (
     "Никаких пояснений вне JSON."
 )
 
+STRUCT_HINT = (
+    "КАРКАСЫ (важно): оси fit_* — это УРОВЕНЬ, насколько рассказ подходит каждому каркасу "
+    "(strong/partial/weak/none/unclear); их оцени ВСЕ. Оси-критерии каркаса (midpoint_turn, "
+    "act_stakes, kisho_parts, ten_change, circle_beats, journey_stages, mice_quota, spine_line, "
+    "act_five, freytag_pyramid) заполняй ТОЛЬКО для каркасов с fit=strong/partial — не больше "
+    "трёх; для остальных ставь value=\"n/a\". Так критик сможет сказать, что не работает "
+    "для разных каркасов."
+)
 
-def menu_text(labels, facets):
+
+def _ax_line(ax, tag=None):
+    ev = ax.get("evidence", "none")
+    t = f" [{tag}]" if tag else ""
+    return (f"  {ax['id']}{t} ({ev}): {' | '.join(ax['values'])}"
+            f"  // {ax.get('question','')}")
+
+
+def menu_text(labels, facets, structures=None):
     out = []
     for f in facets:
         fd = labels["facets"].get(f)
@@ -23,9 +41,21 @@ def menu_text(labels, facets):
             continue
         out.append(f"[{f}]")
         for ax in fd.get("axes", []):
-            ev = ax.get("evidence", "none")
-            out.append(f"  {ax['id']} ({ev}): {' | '.join(ax['values'])}"
-                       f"  // {ax.get('question','')}")
+            out.append(_ax_line(ax))
+        fit = fd.get("fit") or []
+        if fit:
+            out.append("  (подбор каркаса — уровень strong/partial/weak/none/unclear)")
+            for ax in fit:
+                if structures and ax.get("structure") not in structures:
+                    continue
+                out.append(_ax_line(ax))
+        crit = fd.get("criteria") or {}
+        act = [s for s in crit if not structures or s in structures]
+        if act:
+            out.append("  (критерии каркасов — только для отобранных, иначе n/a)")
+            for st in act:
+                for ax in crit[st]:
+                    out.append(_ax_line(ax, tag=st))
     return "\n".join(out)
 
 
@@ -93,19 +123,17 @@ def parse_json(s):
 
 
 def _in_menu(labels, facet, axis, value):
-    for ax in labels["facets"].get(facet, {}).get("axes", []):
-        if ax["id"] == axis:
-            return value in ax["values"]
-    return False
+    ax = st_mod.axis_index(labels).get((facet, axis))
+    return bool(ax) and value in ax["values"]
 
 
 def _evidence_ok(labels, facet, axis, ev, norm_text):
-    for ax in labels["facets"].get(facet, {}).get("axes", []):
-        if ax["id"] == axis:
-            if ax.get("evidence") != "required":
-                return True
-            return bool(ev) and ev.strip()[:40] in norm_text
-    return False
+    ax = st_mod.axis_index(labels).get((facet, axis))
+    if not ax:
+        return False
+    if ax.get("evidence") != "required":
+        return True
+    return bool(ev) and ev.strip()[:40] in norm_text
 
 
 def few_shot_text(examples):
@@ -122,10 +150,11 @@ def few_shot_text(examples):
 
 
 def judge_once(provider, model, labels, facets, text, temperature=0.0, norm_text=None,
-               few_shot=""):
-    menu = menu_text(labels, facets)
+               few_shot="", structures=None):
+    menu = menu_text(labels, facets, structures)
+    hint = f"\n\n{STRUCT_HINT}" if structures else ""
     fs = f"\n\n{few_shot}" if few_shot else ""
-    user = (f"МЕНЮ ОСЕЙ:\n{menu}{fs}\n\nТЕКСТ:\n\"\"\"\n{text}\n\"\"\"")
+    user = (f"МЕНЮ ОСЕЙ:\n{menu}{hint}{fs}\n\nТЕКСТ:\n\"\"\"\n{text}\n\"\"\"")
     raw = provider.chat(
         model, [{"role": "system", "content": SYSTEM},
                 {"role": "user", "content": user}],

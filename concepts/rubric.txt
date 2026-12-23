@@ -98,7 +98,7 @@ consensus:
   min_runs: 2
   max_runs: 5
   vote: majority_over_llm_labels  # локальные facet'ы в голосовании не участвуют
-  stop_when: "два подряд прогона дали одинаковый набор ярлыков"
+  stop_when: "последний прогон совпал с накопленным большинством ярлыков ≥ vote_similarity"
   confidence: "доля согласия (agreements/runs) по спорным ярлыкам"
   tie_break: lowest_confidence
   max_runs_warning:               # DECISIONS D-27
@@ -146,6 +146,16 @@ weights:
     continuity:     0.5
     economy:        0.4
     branching:      0.3
+  # Вес каркаса (D-190): умножается на вес facet у находок-критериев каркаса.
+  structure:
+    three-act: 1.0
+    five-act: 0.9
+    freytag: 0.9
+    kishotenketsu: 0.9
+    story-circle: 0.8
+    hero-journey: 0.8
+    story-spine: 0.7
+    mice: 0.6
   # ВНУТРЕННЕЕ ранжирование (НЕ показывается пользователю, см. DECISIONS D-22).
   severity_formula: "severity = facet_score * weight * confidence  → только для ранжирования причин"
 
