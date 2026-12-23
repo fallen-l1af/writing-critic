@@ -145,6 +145,7 @@ class App(tk.Tk):
         self.cfg = config.load_config()
         self.pc = config.provider_conf(self.cfg)
         self._busy = False
+        self._models_win = None
         self._face_state = (0.97, 0.10, 0.35)   # текущее выражение (тон)
         self._face_orn = None                   # орнамент текущего пресета
         self._face_ovr = None                   # override текущего пресета
@@ -312,10 +313,7 @@ class App(tk.Tk):
         self._sys("Если написал что-то крутое, жми «Разобрать рассказ». Если хочешь просто "
                   "поговорить или обсудить разобранное, не стесняйся — кнопка «Поболтать» "
                   "для этого и создана.")
-        try:
-            config.provider_for(self.cfg, "judge")
-        except ProviderError as e:              # новичок без ключа: сразу сказать, где взять (D-221)
-            self._sys(str(e))
+        self._no_key("judge", "voice")          # новичок без ключа: сразу сказать, где взять (D-221)
         self._idle_on = False
         self._idle_job = None
         self._idle_i = 0
@@ -1120,6 +1118,7 @@ class App(tk.Tk):
         self.chat.insert("end", "\n\n", tag)
         self.chat.see("end")
         self._gutter_redraw()
+        return i0
 
     # --- чат: только чтение, но с выделением/копированием
     def _chat_key(self, e):
@@ -1303,7 +1302,23 @@ class App(tk.Tk):
     def _critic(self, t, indent=False):
         self._append("criticind" if indent else "critic", None, t, copy=True)
         self._flush_face()
-    def _sys(self, t): self._append("sys", "•", t)
+    def _sys(self, t): return self._append("sys", "•", t)
+
+    def _no_key(self, *roles):
+        """Нет ключа для роли → сообщение со ссылкой на «Модели и провайдеры» (D-223)."""
+        try:
+            for role in roles:
+                config.provider_for(self.cfg, role)
+            return False
+        except ProviderError:
+            pass
+        menu = "«Модели и провайдеры»"
+        text = f"Чтобы критик ответил, нужен ключ API. Впишите его в меню {menu}: "
+        text += ("там есть бесплатные модели и подсказка, где взять ключ."
+                 if config.free_services() else "без ключа модели недоступны.")
+        start = self._sys(text)
+        self._link(start, text.index(menu), text.index(menu) + len(menu), "open_models", self.open_models_dialog)
+        return True
 
     # -------------------------------------------------------------- действия
     def open_file(self):
@@ -1719,7 +1734,11 @@ class App(tk.Tk):
 
     def open_models_dialog(self):
         """«Модели и провайдеры»: роли, под ними провайдеры 0–2 с галочкой «использовать» (D-195, D-221)."""
-        w = tk.Toplevel(self)
+        if self._models_win is not None and self._models_win.winfo_exists():
+            self._models_win.lift()
+            self._models_win.focus_set()
+            return
+        w = self._models_win = tk.Toplevel(self)
         w.withdraw()
         w.title("Модели и провайдеры")
         w.configure(bg=PANEL)
@@ -2239,6 +2258,9 @@ class App(tk.Tk):
         if not text:
             self._sys("Пустой текст — вставьте реплику или откройте файл.")
             return
+        if self._no_key("voice"):               # написанное остаётся в поле ввода
+            self.open_models_dialog()
+            return
         self.input.delete("1.0", "end")
         self._refresh_typing()
         self._user(text)
@@ -2259,6 +2281,9 @@ class App(tk.Tk):
         text = self.input.get("1.0", "end").strip()
         if not text:
             self._sys("Пустой текст — вставьте рассказ или откройте файл.")
+            return
+        if self._no_key("judge", "voice"):
+            self.open_models_dialog()
             return
         self.input.delete("1.0", "end")
         self._refresh_typing()
@@ -2585,15 +2610,17 @@ class App(tk.Tk):
 
     def _ref_tag(self, start, a, b, cid):
         """Пометить фрагмент [a,b) кликабельной ссылкой на `cid`."""
+        self._link(start, a, b, "ref_" + re.sub(r"\W+", "_", cid)[:48], lambda: self.open_guide(cid))
+
+    def _link(self, start, a, b, tag, command):
         try:
             i0 = self.chat.index(f"{start}+{a}c")
             i1 = self.chat.index(f"{start}+{b}c")
         except Exception:
             return
-        tag = "ref_" + re.sub(r"\W+", "_", cid)[:48]
         self.chat.tag_add(tag, i0, i1)
         self.chat.tag_configure(tag, foreground=LINK, underline=True)
-        self.chat.tag_bind(tag, "<Button-1>", lambda _e, c=cid: self.open_guide(c))
+        self.chat.tag_bind(tag, "<Button-1>", lambda _e: command())
         self.chat.tag_bind(tag, "<Enter>", lambda _e: self.chat.configure(cursor="hand2"))
         self.chat.tag_bind(tag, "<Leave>", lambda _e: self.chat.configure(cursor=""))
 
