@@ -396,9 +396,19 @@ temperature = 0.0
 n_runs_min = 2
 n_runs_max = 5
 
+[user]                       # обращение к автору (D-204/D-207)
+name = "Даша"                # пусто = без имени
+gender = "f"                 # m | f | n
+pet_names_on = true          # ласковые обращения
+pet_names = ["Даш", "Дашенька", "Дашуля"]
+pet_names_for = "Даша"       # для какого имени составлен список (служебное)
+
 [output]
 soft_target_sentences = [4, 8]
 ```
+
+Запись из окна — только внутри своей секции (`config._set_in_section`): ключ `name` есть и в
+`[provider]`, поэтому искать его по всему файлу нельзя.
 
 Секреты — **файл `./secrets.toml` в корне проекта** (в `.gitignore`), путь
 переопределяется `config.toml [secrets].path` / env `WC_SECRETS`:

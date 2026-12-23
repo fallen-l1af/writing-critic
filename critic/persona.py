@@ -32,7 +32,7 @@ def meta(text=None):
 
 
 def user_line(user=None):
-    """Строка про автора: как к нему обращаться (пол/имя). user = {name, gender}."""
+    """Строка про автора: пол, имя и ласковые обращения (config.load_user; D-204/D-207)."""
     u = user or {}
     name = (u.get("name") or "").strip()
     g = (u.get("gender") or "").strip().lower()
@@ -41,6 +41,11 @@ def user_line(user=None):
     s = f"АВТОР: {who}; обращайся к автору в {rod}"
     if name:
         s += f"; можешь обращаться по имени — {name}"
+        pets = [p for p in (u.get("pet_names") or []) if p] if u.get("pet_names_on") else []
+        if pets:
+            s += (f" — или ласково: {', '.join(pets)} (бери формы только отсюда, не придумывай "
+                  "новых; ласковых обращений — одно-два на весь отзыв, к месту, а в диалоге — "
+                  "не в каждом ответе)")
     return s + "."
 
 

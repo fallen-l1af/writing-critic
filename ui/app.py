@@ -33,7 +33,7 @@ sys.path.insert(0, HERE)
 
 import face  # noqa: E402  (ui/face.py)
 import sheets as sheets_mod  # noqa: E402  (ui/sheets.py)
-from critic import config, pipeline  # noqa: E402
+from critic import config, petnames, pipeline  # noqa: E402
 from critic import motifs as motifs_mod  # noqa: E402
 from critic.provider import Provider, ProviderError  # noqa: E402
 
@@ -1329,40 +1329,180 @@ class App(tk.Tk):
         return persona_mod.for_prompt(user=config.load_user(self.cfg), limit=limit)
 
     def open_user_dialog(self):
-        """Как обращаться к автору: пол и имя (config.toml [user])."""
+        """Как обращаться к автору: пол, имя, ласковые обращения (config.toml [user]; D-204/D-207)."""
         w = tk.Toplevel(self)
         try: w.transient(self)
         except Exception: pass
         w.title("Как к вам обращаться")
         w.configure(bg=PANEL)
-        w.geometry("420x260")
+        w.geometry("480x400")
+        w.minsize(420, 400)
         u = config.load_user(self.cfg)
-        tk.Label(w, text="Имя (необязательно)", bg=PANEL, fg=WHITE, anchor="w").pack(fill="x", padx=14, pady=(14, 2))
-        name_var = tk.StringVar(value=u.get("name") or "")
-        tk.Entry(w, textvariable=name_var, bg="#2a2f40", fg=WHITE, insertbackground=WHITE,
-                 relief="flat").pack(fill="x", padx=14, ipady=5)
-        tk.Label(w, text="Пол", bg=PANEL, fg=WHITE, anchor="w").pack(fill="x", padx=14, pady=(12, 2))
-        gvar = tk.StringVar(value=u.get("gender") or "n")
+        # ready — имя, для которого список готов; edited — имя, при котором его правил автор;
+        # fresh — имя, для которого список придуман в этом окне; job — номер последнего запроса
+        st = {"ready": u["pet_names_for"], "edited": None, "fresh": None, "job": 0,
+              "pending": None, "saved": False, "auto": False}
+        known = {}                       # имя → список, уже бывший в этом окне (вернуть, если передумали)
+
+        def check(text, var, command=None, kind=tk.Checkbutton, **kw):
+            return kind(w, text=text, variable=var, command=command, bg=PANEL, fg=WHITE,
+                        selectcolor=PANEL, activebackground=PANEL, activeforeground=WHITE, **kw)
+
+        def entry(var):
+            e = tk.Entry(w, textvariable=var, bg="#2a2f40", fg=WHITE, insertbackground=WHITE,
+                         disabledbackground=PANEL, disabledforeground=MUTED, relief="flat")
+            e.pack(fill="x", padx=14, ipady=5)
+            return e
+
+        tk.Label(w, text="Пол", bg=PANEL, fg=WHITE, anchor="w").pack(fill="x", padx=14, pady=(14, 2))
+        gvar = tk.StringVar(value=u["gender"] or "n")
         for val, lbl in (("m", "мужской"), ("f", "женский"), ("n", "не указывать")):
-            tk.Radiobutton(w, text=lbl, value=val, variable=gvar, bg=PANEL, fg=WHITE,
-                           selectcolor=PANEL, activebackground=PANEL,
-                           activeforeground=WHITE).pack(anchor="w", padx=14)
+            check(lbl, gvar, lambda: on_gender(), tk.Radiobutton, value=val).pack(anchor="w", padx=14)
+
+        tk.Label(w, text="Имя (необязательно)", bg=PANEL, fg=WHITE, anchor="w").pack(fill="x", padx=14, pady=(12, 2))
+        name_var = tk.StringVar(value=u["name"])
+        name_ent = entry(name_var)
+
+        pet_on = tk.BooleanVar(value=u["pet_names_on"])
+        check("Ласковые обращения", pet_on, lambda: on_toggle()).pack(anchor="w", padx=14, pady=(12, 2))
+        pets_var = tk.StringVar(value=", ".join(u["pet_names"]))
+        pets_ent = entry(pets_var)
+        hint = tk.Label(w, text="", bg=PANEL, fg=MUTED, font=("Sans", 9), anchor="w",
+                        justify="left", wraplength=440)
+        hint.pack(fill="x", padx=14, pady=(4, 0))
+        idle_hint = "Через запятую. Можно поправить или удалить лишние."
+
+        def set_pets(text):
+            st["auto"] = True
+            pets_var.set(text)
+            st["auto"] = False
+            st["edited"] = None
+
+        def on_edit(*_):
+            if not st["auto"]:
+                st["edited"] = name_var.get().strip()
+
+        pets_var.trace_add("write", on_edit)
+
+        def suggest(force=False):
+            """Попросить модель голоса придумать обращения, если для этого имени их ещё нет."""
+            name = name_var.get().strip()
+            if not pet_on.get() or not name:
+                return
+            if not force and name in (st["ready"], st["edited"], st["pending"]):
+                return
+            owner = st["edited"] or st["ready"]
+            if owner:
+                known[owner] = pets_var.get()
+            st["job"] += 1
+            st["pending"] = st["ready"] = None
+            if not force and name in known:
+                set_pets(known[name])
+                st["ready"] = name
+                hint.config(text=idle_hint)
+                return
+            set_pets("")
+            if self.local_only.get():
+                hint.config(text="Включено «Только локально» — впишите обращения сами, через запятую.")
+                return
+            st["pending"] = name
+            hint.config(text=f"Придумываю обращения для имени «{name}»…")
+            threading.Thread(target=self._worker_petnames, daemon=True,
+                             args=(name, gvar.get(), self.m_voice.get(), done, st["job"])).start()
+
+        def done(job, name, forms, err):
+            if job != st["job"]:
+                return
+            st["pending"] = None
+            if st["saved"]:
+                self._store_petnames(name, forms, err)
+                return
+            if not w.winfo_exists():
+                return
+            if err:
+                hint.config(text=f"Не получилось придумать ({err[:120]}). Впишите свои, через запятую.")
+                return
+            if st["edited"] == name:
+                hint.config(text=idle_hint)
+                return
+            set_pets(", ".join(forms))
+            st["ready"] = st["fresh"] = name
+            hint.config(text=idle_hint)
+
+        def on_name(_ev=None):
+            # потеря фокуса самим окном (Alt+Tab) — ещё не конец ввода имени
+            if _ev is None or w.focus_lastfor() is not name_ent:
+                suggest()
+
+        def on_gender():
+            name = name_var.get().strip()
+            auto = st["edited"] != name and name and name in (st["fresh"], st["pending"])
+            suggest(force=bool(auto))
+
+        def on_toggle():
+            pets_ent.config(state="normal" if pet_on.get() else "disabled")
+            hint.config(text=idle_hint if pet_on.get() else "Критик будет звать вас только по имени.")
+            suggest(force=not pets_var.get().strip())
+
+        name_ent.bind("<FocusOut>", lambda e: w.after_idle(lambda: w.winfo_exists() and on_name(e)))
+        name_ent.bind("<Return>", lambda e: on_name())
 
         def save():
+            name = name_var.get().strip()
+            if name not in (st["ready"], st["edited"]):
+                suggest()
+            own = bool(name) and name in (st["ready"], st["edited"])
+            pets = petnames.parse_list(pets_var.get()) if own else []
             try:
-                config.save_user(self.cfg, name_var.get().strip(), gvar.get())
+                config.save_user(self.cfg, name, gvar.get(), pet_names_on=bool(pet_on.get()),
+                                 pet_names=pets, pet_names_for=name if own else "")
             except Exception as e:
                 self._sys(f"Не удалось сохранить: {e}")
                 return
+            st["saved"] = True
             self.cfg = config.load_config()
-            self._sys("Обращение к автору сохранено.")
+            self._sys("Обращение к автору сохранено."
+                      + (" Ласковые обращения придумываю…" if st["pending"] and not own else ""))
             w.destroy()
 
-        row = tk.Frame(w, bg=PANEL); row.pack(fill="x", padx=14, pady=14)
+        row = tk.Frame(w, bg=PANEL); row.pack(side="bottom", fill="x", padx=14, pady=14)
         tk.Button(row, text="Сохранить", command=save, bg="#20503a", fg=WHITE,
                   relief="flat", padx=14, pady=4).pack(side="left")
         tk.Button(row, text="Закрыть", command=w.destroy, bg="#2a2f40", fg=WHITE,
                   relief="flat", padx=10, pady=4).pack(side="right")
+
+        if pet_on.get():
+            hint.config(text=idle_hint)
+            suggest()
+        else:
+            pets_ent.config(state="disabled")
+            hint.config(text="Критик будет звать вас только по имени.")
+
+    def _worker_petnames(self, name, gender, model, done, job):
+        try:
+            forms, err = petnames.generate(config.provider_for(self.cfg, "voice"), model,
+                                           name, gender), ""
+        except Exception as e:
+            forms, err = [], str(e) or "сбой"
+        self._post(done, job, name, forms, err)
+
+    def _store_petnames(self, name, forms, err):
+        """Обращения пришли уже после «Сохранить»: дописать, если имя то же и список ещё не задан."""
+        u = config.load_user(config.load_config())
+        if u["name"] != name or not u["pet_names_on"] or u["pet_names_for"] == name:
+            return
+        if err:
+            self._sys(f"Не получилось придумать ласковые обращения ({err[:200]}). "
+                      "Впишите свои: «Как к вам обращаться».")
+            return
+        try:
+            config.save_user(self.cfg, name, u["gender"], pet_names=forms, pet_names_for=name)
+        except Exception as e:
+            self._sys(f"Не удалось сохранить обращения: {e}")
+            return
+        self.cfg = config.load_config()
+        self._sys("Буду звать вас ласково: " + ", ".join(forms)
+                  + ". Поправить — «Как к вам обращаться».")
 
     def open_persona_editor(self):
         """Редактор внешности и характера персонажа (persona.txt)."""

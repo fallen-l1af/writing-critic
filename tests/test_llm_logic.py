@@ -543,6 +543,87 @@ class TestAdvisorChat(unittest.TestCase):
         self.assertEqual(r["intensity"], 3)             # клампится
 
 
+class TestPetNames(unittest.TestCase):
+    class _Stub:
+        def __init__(self, raw): self.raw, self.calls = raw, []
+        def chat(self, model, messages, **kw):
+            self.calls.append(messages)
+            return self.raw
+
+    def test_generate_cleans_and_limits(self):
+        from critic import petnames
+        p = self._Stub('```json\n{"names": ["маш", "Машенька", "машенька", "Мария", "«Маруся»", '
+                       '"Машуля", "x1", 5]}\n```')
+        self.assertEqual(petnames.generate(p, "m", "Мария", "f"), ["Маш", "Машенька", "Маруся"])
+        self.assertIn("Мария", p.calls[0][1]["content"])
+        self.assertIn("женский", p.calls[0][1]["content"])
+
+    def test_generate_garbage_raises(self):
+        from critic import petnames
+        for raw in ("", None, "не знаю", "{битый}", '{"names": []}', '{"names": "Маш"}', '["Мария"]'):
+            with self.assertRaises(ValueError):
+                petnames.generate(self._Stub(raw), "m", "Мария")
+
+    def test_parse_user_list(self):
+        from critic import petnames
+        self.assertEqual(petnames.parse_list(" Даш, «Дашуля»;; даш ,Дашенька."),
+                         ["Даш", "Дашуля", "Дашенька"])
+        self.assertEqual(petnames.parse_list(""), [])
+
+    def test_user_line(self):
+        from critic import persona
+        u = {"name": "Даша", "gender": "f", "pet_names_on": True, "pet_names": ["Даш", "Дашуля"]}
+        self.assertIn("Даш, Дашуля", persona.user_line(u))
+        self.assertNotIn("Дашуля", persona.user_line(dict(u, pet_names_on=False)))
+        self.assertNotIn("Дашуля", persona.user_line(dict(u, name="")))
+
+
+class TestUserConfig(unittest.TestCase):
+    def _save(self, txt, *a, **kw):
+        import tempfile
+        import tomllib
+        from critic import config
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "config.toml"
+            p.write_text(txt, encoding="utf-8")
+            config.save_user({}, *a, path=p, **kw)
+            out = p.read_text(encoding="utf-8")
+        return out, tomllib.loads(out)
+
+    def test_defaults(self):
+        from critic import config
+        for u in (config.load_user({}), config.load_user(config.load_config())):
+            self.assertEqual((u["name"], u["gender"], u["pet_names_on"]), ("Даша", "f", True))
+            self.assertEqual(u["pet_names"], ["Даш", "Дашенька", "Дашуля"])
+        self.assertEqual(config.load_user({"user": {"name": "", "gender": "n"}})["name"], "")
+
+    def test_save_touches_only_user_section(self):
+        src = (ROOT / "config.toml").read_text(encoding="utf-8")
+        out, d = self._save(src, "Маша", "f", pet_names=["Маш", "Машуля"], pet_names_for="Маша")
+        self.assertEqual(d["user"]["name"], "Маша")
+        self.assertEqual(d["user"]["pet_names"], ["Маш", "Машуля"])
+        self.assertTrue(d["user"]["pet_names_on"])
+        self.assertEqual(d["provider"]["name"], "requesty")       # раньше имя автора писалось сюда
+        a, b = src.splitlines(), out.splitlines()
+        self.assertEqual(len(a), len(b))
+        changed = [y for x, y in zip(a, b) if x != y]
+        self.assertEqual(len(changed), 3)
+        self.assertIn("# m | f | n", out)                         # комментарии на месте
+
+    def test_save_adds_missing_keys_and_section(self):
+        old = '[provider]\nname = "requesty"\n\n[user]\nname = ""\ngender = ""   # пол\n\n[output]\nx = 1\n'
+        out, d = self._save(old, 'О"\\', "m", pet_names_on=False, pet_names=[], pet_names_for="")
+        self.assertEqual(d["user"], {"name": 'О"\\', "gender": "m", "pet_names_on": False,
+                                     "pet_names": [], "pet_names_for": ""})
+        self.assertEqual((d["provider"]["name"], d["output"]["x"]), ("requesty", 1))
+        out2, d2 = self._save(out, "Оля", "f", pet_names=["Оль, ]", "Олюшка"])
+        self.assertEqual(d2["user"]["pet_names"], ["Оль, ]", "Олюшка"])
+        out3, d3 = self._save(out2, "Оля", "f", pet_names=[])
+        self.assertEqual(d3["user"]["pet_names"], [])
+        _, d4 = self._save('[app]\nlanguage = "ru"\n', "Оля", "f")
+        self.assertEqual(d4["user"]["name"], "Оля")
+
+
 class TestProvider(unittest.TestCase):
     def test_no_key_raises(self):
         with self.assertRaises(ProviderError):

@@ -94,25 +94,65 @@ def provider_for(cfg, role="judge"):
                               retries=prm.get("llm_retries", 1))
 
 
+DEFAULT_USER = {"name": "Даша", "gender": "f", "pet_names_on": True,
+                "pet_names": ["Даш", "Дашенька", "Дашуля"], "pet_names_for": "Даша"}
+
+
 def load_user(cfg):
-    """Настройки обращения к автору: {name, gender} (gender: m|f|n)."""
-    u = (cfg or {}).get("user") or {}
-    return {"name": str(u.get("name") or "").strip(),
-            "gender": str(u.get("gender") or "").strip().lower()}
+    """Обращение к автору: {name, gender (m|f|n), pet_names_on, pet_names, pet_names_for}.
+
+    Нет секции [user] → DEFAULT_USER; пустое имя в конфиге — осознанное «без имени».
+    `pet_names_for` — имя, для которого составлен список (сменилось имя — нужен новый).
+    """
+    u = (cfg or {}).get("user") or DEFAULT_USER
+    pets = u.get("pet_names")
+    return {"name": str(u.get("name", DEFAULT_USER["name"]) or "").strip(),
+            "gender": str(u.get("gender", DEFAULT_USER["gender"]) or "").strip().lower(),
+            "pet_names_on": bool(u.get("pet_names_on", True)),
+            "pet_names": [str(x).strip() for x in pets if str(x).strip()]
+                         if isinstance(pets, list) else [],
+            "pet_names_for": str(u.get("pet_names_for") or "").strip()}
 
 
-def save_user(cfg, name="", gender="", path=None):
-    """Записать [user] name/gender в config.toml (аккуратным regex)."""
+def _toml(v):
+    if isinstance(v, bool):
+        return "true" if v else "false"
+    if isinstance(v, (list, tuple)):
+        return "[" + ", ".join(_toml(x) for x in v) + "]"
+    return f'"{_esc(v)}"'
+
+
+def _set_in_section(txt, section, values):
+    """Заменить/добавить ключи ТОЛЬКО внутри [section]; остальной текст и комментарии целы."""
+    m = re.search(rf"(?m)^\[{re.escape(section)}\][^\n]*$", txt)
+    if not m:
+        body = "".join(f"{k} = {_toml(v)}\n" for k, v in values.items())
+        return txt.rstrip("\n") + f"\n\n[{section}]\n{body}"
+    nxt = re.search(r"(?m)^(?:\[|# ===)", txt[m.end():])
+    end = m.end() + nxt.start() if nxt else len(txt)
+    head, sec, tail = txt[:m.end()], txt[m.end():end], txt[end:]
+    val = r'(?:"(?:[^"\\\n]|\\.)*"|\[(?:"(?:[^"\\]|\\.)*"|[^\]"])*\]|[^\s#]+)'
+    for k, v in values.items():
+        line = _toml(v)
+        sec, n = re.subn(rf"(?m)^([ \t]*{re.escape(k)}[ \t]*=[ \t]*){val}",
+                         lambda g, r=line: g.group(1) + r, sec, count=1)
+        if not n:
+            body = sec.rstrip("\n")
+            sec = body + f"\n{k} = {line}" + (sec[len(body):] or "\n")
+    return head + sec + tail
+
+
+def save_user(cfg, name="", gender="", pet_names_on=None, pet_names=None,
+              pet_names_for=None, path=None):
+    """Записать [user] в config.toml. Поля обращений со значением None не трогаем."""
     p = Path(path) if path else ROOT / "config.toml"
-    txt = p.read_text(encoding="utf-8")
-    if not re.search(r"(?m)^\[user\]\s*$", txt):
-        txt = txt.rstrip("\n") + f'\n\n[user]\nname = "{_esc(name)}"\ngender = "{_esc(gender)}"\n'
-    else:
-        for key, val in (("name", name), ("gender", gender)):
-            new, n = re.subn(rf'(?m)^(\s*{key}\s*=\s*")[^"]*(")',
-                             lambda m, v=val: m.group(1) + _esc(v) + m.group(2), txt, count=1)
-            txt = new if n else txt
-    p.write_text(txt, encoding="utf-8")
+    values = {"name": str(name or ""), "gender": str(gender or "")}
+    for k, v in (("pet_names_on", pet_names_on), ("pet_names", pet_names),
+                 ("pet_names_for", pet_names_for)):
+        if v is not None:
+            values[k] = v
+    p.write_text(_set_in_section(p.read_text(encoding="utf-8"), "user", values),
+                 encoding="utf-8")
     return p
 
 

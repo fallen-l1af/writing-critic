@@ -39,7 +39,7 @@
 ## Карта кода
 - `critic/`: `config`, `lang`, `normalize`, `knowledge`, `analyzer`, `forms`, `selector`, `provider`,
   `judge`, `consensus`, `verdict`, `voice`, `advisor`, `genre`, `pipeline`, `motifs`, `chunks`,
-  `persona`, `cli`, `__main__`.
+  `persona`, `petnames`, `cli`, `__main__`.
 - `ui/`: `app.py` (окно tkinter), `face.py`/`face2.py` (лица), `sheets*.py` + `sheets/`, `make_stickers.py`.
 - `concepts/`: `concepts.txt` (≈173), `labels.txt` (оси/каркасы/жанры, меню ярлыков), `rubric.txt`
   (веса, формула, порог), `examples.txt` (few-shot), `fixtures/` (PD-эталоны).
@@ -84,6 +84,6 @@ per-genre критерии — **D-192**; куски/полный бриф/бю�
 `calibrate_labels` (сверка с ожиданиями), `stability_report` (согласие по осям за N прогонов).
 
 ## Персонаж (не ломать)
-- Обращение к автору — из `config.toml [user]` (пол/имя); имя/роль персонажа — в `persona.txt`
+- Обращение к автору — из `config.toml [user]` (пол/имя/ласковые обращения, D-207); имя/роль персонажа — в `persona.txt`
   (раздел «## Имя и роль»; сейчас: **Поли**, **драматург**).
 - Одна модель для голоса и диалога; эмоции — одна на смысловой кусок; рассуждение, а не «справка».
