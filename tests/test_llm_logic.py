@@ -167,17 +167,18 @@ class TestProviders(unittest.TestCase):
     def _stream(self, *answers, body=None):
         """Спросить через подставную сеть: (ответ или ошибка, температуры запросов, что показано в строке ожидания)."""
         import critic.provider as prov
-        seq, temps, told = iter(answers), [], []
+        seq, temps, told, self.sent = iter(answers), [], [], []
 
         def urlopen(req, timeout):
-            temps.append(json.loads(req.data).get("temperature"))
+            self.sent.append(json.loads(req.data))
+            temps.append(self.sent[-1].get("temperature"))
             return self._answer("".join(f"data: {x if isinstance(x, str) else json.dumps(x)}\n\n"
                                         for x in next(seq)).encode("utf-8"))
 
         def ask():
             prov.follow(told.append)
             try:
-                return prov._post("https://b/v1", {}, body or {"model": "m", "temperature": 0.0}, 60, 1)
+                return prov._post("https://b/v1", {}, body or {"model": "m", "temperature": 0.0, "messages": []}, 60, 1)
             except ProviderError as e:
                 return str(e)
         with mock.patch.object(prov.urllib.request, "urlopen", urlopen), mock.patch.object(prov.time, "sleep"), \
@@ -198,16 +199,28 @@ class TestProviders(unittest.TestCase):
         broken = [part(content="Да")]
         self.assertIn("оборвалась", self._stream(broken, broken)[0])
 
+    LAP = "".join(f"пункт {i}: снова сверяю ярлык; " for i in range(40))
+    CIRCLE = [{"choices": [{"delta": {"reasoning": "Разбор. "}}]}] + [{"choices": [{"delta": {"reasoning": LAP}}]}] * 9
+    GOOD = [{"choices": [{"delta": {"content": "Да"}, "finish_reason": "stop"}]}]
+
+    def test_circle_is_answered_from_thoughts(self):
+        import critic.provider as prov
+        got, temps, told = self._stream(self.CIRCLE, self.GOOD)
+        self.assertEqual((got["choices"][0]["message"]["content"], temps), ("Да", [0.0, 0.0]))
+        self.assertIn("модель пошла по кругу, прошу ответить по её раздумьям", told)
+        notes, words = self.sent[1]["messages"]
+        self.assertEqual(notes, {"role": "assistant", "content": "Разбор. " + self.LAP})
+        self.assertEqual((words["content"], self.sent[1]["reasoning_effort"]), (prov.FINISH, "none"))
+
     def test_circle_is_asked_again_warmer(self):
-        lap = "".join(f"пункт {i}: снова сверяю ярлык; " for i in range(40))
-        circle = [{"choices": [{"delta": {"reasoning": lap}}]}] * 9
-        good = [{"choices": [{"delta": {"content": "Да"}, "finish_reason": "stop"}]}]
-        got, temps, told = self._stream(circle, good)
-        self.assertEqual((got["choices"][0]["message"]["content"], temps), ("Да", [0.0, 0.1]))
+        empty = [{"choices": [{"delta": {}, "finish_reason": "stop"}]}]
+        got, temps, told = self._stream(self.CIRCLE, empty, self.GOOD)
+        self.assertEqual((got["choices"][0]["message"]["content"], temps), ("Да", [0.0, 0.0, 0.1]))
+        self.assertEqual(self.sent[2]["messages"], [])
         self.assertIn("модель пошла по кругу, спрашиваю ещё раз", told)
-        got, temps, _ = self._stream(*[circle] * 7)
+        got, temps, _ = self._stream(*[self.CIRCLE] * 8)
         self.assertIn("по кругу", got)
-        self.assertEqual(temps, [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.5])
+        self.assertEqual(temps, [0.0, 0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.5])
 
     def test_parallel_tells_every_run(self):
         import critic.provider as prov

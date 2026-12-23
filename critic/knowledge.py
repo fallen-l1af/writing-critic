@@ -128,8 +128,11 @@ def examples_for(entries, concepts, facets, limit=6, preferred=None):
     elig = [e for e in (entries or [])
             if e.get("concept") in high
             and (set(cf.get(e.get("concept"), [])) & set(facets))]
-    by = {}
+    by, quotes = {}, set()
     for e in elig:
+        if e.get("quote") in quotes:         # одна цитата в двух ролях сбивает судью (D-237)
+            continue
+        quotes.add(e.get("quote"))
         by.setdefault(e["concept"], []).append(e)
     for cid in by:                       # внутри концепции — локальные/приоритетные первыми
         by[cid].sort(key=prio)

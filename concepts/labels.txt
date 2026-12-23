@@ -148,7 +148,7 @@ facets:
             fix: "дать в середине событие или открытие, после которого у героя меняется цель или понимание."
         - id: act_stakes
           question: "Растут ли ставки? rising=каждый акт повышает цену; flat=ровно; dropping=падают."
-          values: [rising, flat, dropping, unclear]
+          values: [rising, flat, dropping, n/a, unclear]
           evidence: required
           polarity: {ok: [rising], bad: [flat, dropping]}
           praise: {big: [rising]}
@@ -156,7 +156,7 @@ facets:
       five-act:
         - id: act_five
           question: "Есть ли пять актов, в т.ч. отдельный 4-й (спад)?"
-          values: [clear, partial, merged, unclear]
+          values: [clear, partial, merged, n/a, unclear]
           evidence: required
           polarity: {ok: [clear], bad: [merged]}
           concepts: [STR-001]
@@ -166,7 +166,7 @@ facets:
       freytag:
         - id: freytag_pyramid
           question: "Читается ли пирамида: экспозиция→нарастание→кульминация→спад→развязка?"
-          values: [clear, partial, no-falling, unclear]
+          values: [clear, partial, no-falling, n/a, unclear]
           evidence: required
           absence: [no-falling]
           polarity: {ok: [clear], bad: [no-falling]}
@@ -177,7 +177,7 @@ facets:
       kishotenketsu:
         - id: kisho_parts
           question: "Четыре части ки/сё/тэн/кэцу? complete=все; missing-ten=нет переворота; missing-ketsu=нет завершения/вывода; unclear=не разобрать."
-          values: [complete, missing-ten, missing-ketsu, unclear]
+          values: [complete, missing-ten, missing-ketsu, n/a, unclear]
           evidence: required
           absence: [missing-ten, missing-ketsu]
           polarity: {ok: [complete], bad: [missing-ten, missing-ketsu]}
@@ -188,7 +188,7 @@ facets:
               missing-ketsu: "добавить заключение, которое соединяет поворот с началом."
         - id: ten_change
           question: "«Тэн» переворачивает ожидание? yes=смена взгляда показана; weak=намёк; no=нет."
-          values: [yes, weak, no, unclear]
+          values: [yes, weak, no, n/a, unclear]
           evidence: required
           absence: [no]
           polarity: {ok: [yes], bad: [no]}
@@ -199,7 +199,7 @@ facets:
       story-circle:
         - id: circle_beats
           question: "Пройдены 8 шагов круга (зона комфорта→…→изменение)?"
-          values: [complete, partial, missing-change, unclear]
+          values: [complete, partial, missing-change, n/a, unclear]
           evidence: required
           absence: [missing-change]
           polarity: {ok: [complete], bad: [missing-change]}
@@ -207,7 +207,7 @@ facets:
       hero-journey:
         - id: journey_stages
           question: "Есть ли ключевые стадии пути героя (зов, порог, испытания, возвращение)?"
-          values: [complete, partial, missing-return, unclear]
+          values: [complete, partial, missing-return, n/a, unclear]
           evidence: required
           absence: [missing-return]
           polarity: {ok: [complete], bad: [missing-return]}
@@ -215,14 +215,14 @@ facets:
       mice:
         - id: mice_quota
           question: "Какой тип MICE и закрыт ли его вопрос?"
-          values: [closed, open, mixed, unclear]
+          values: [closed, open, mixed, n/a, unclear]
           evidence: required
           polarity: {ok: [closed], bad: [open]}
           concepts: [STR-009]
       story-spine:
         - id: spine_line
           question: "Есть ли одна линия цель→конфликт→развязка без провисаний?"
-          values: [clear, partial, diffuse, unclear]
+          values: [clear, partial, diffuse, n/a, unclear]
           evidence: required
           polarity: {ok: [clear], bad: [diffuse]}
           concepts: [STR-010]

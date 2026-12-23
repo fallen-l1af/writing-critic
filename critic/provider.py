@@ -30,10 +30,13 @@ BUSY_WAITS = (10, 20, 30, 30, 60, 60, 60)       # с: паузы, когда с�
 # всего ответа. Модель, которая уже присылала раздумья, долго молчать не должна; остальным даём больше.
 # Те же числа и те же слова — в web/worker.js: в браузере запросы делает он.
 QUIET, QUIET_THINKER = 300, 120
-# Раздумья пошли по кругу, если их конец уже встречался в них слово в слово несколько раз (D-230).
-# Вопрос, на котором это случилось, и следующие прогоны судьи задают сразу с большей температурой.
-# Греем понемногу: чем ближе к нулю, тем меньше прогоны расходятся (D-234).
+# Раздумья пошли по кругу, если их конец уже встречался в них слово в слово несколько раз (D-230). К этому времени
+# модель обычно всё решила, поэтому сначала просим её ответить по раздумьям до круга, не думая заново (D-237). Не вышло —
+# спрашиваем с начала, грея понемногу: чем ближе к нулю, тем меньше прогоны расходятся (D-234).
+# Удавшийся запрос помним: следующие прогоны на том же вопросе начинают с него.
 CIRCLE_TAIL, CIRCLE_TIMES, CIRCLE_STEP, CIRCLE_TRIES = 200, 4, 0.1, 5
+FINISH = ("Обдумывание закончено, твои заметки — выше. Больше ничего не обдумывай и не проверяй: сразу напиши по ним "
+          "окончательный ответ, полностью и в том виде, о котором тебя просили.")
 _thinkers, _cured = set(), {}
 _tell = ContextVar("tell", default=None)
 
@@ -44,7 +47,22 @@ def follow(tell):
 
 
 class Circle(Exception):
-    pass
+    """Раздумья пошли по кругу; `thoughts` — раздумья до него (пусто — ответить по ним нельзя)."""
+
+    def __init__(self, thoughts=""):
+        super().__init__("модель ходит по кругу в раздумьях")
+        self.thoughts = thoughts
+
+
+def finishing(body, thoughts):
+    """Запрос «ответь по своим раздумьям»."""
+    return {**body, "reasoning_effort": "none", "messages": [
+        *body["messages"], {"role": "assistant", "content": thoughts}, {"role": "user", "content": FINISH}]}
+
+
+def _complete(data):
+    choice = data["choices"][0]
+    return bool((choice["message"].get("content") or "").strip()) and choice.get("finish_reason") != "length"
 
 
 def _post(url, headers, body, timeout, retries):
@@ -52,14 +70,19 @@ def _post(url, headers, body, timeout, retries):
     tell = _tell.get() or (lambda _s: None)
     waits = list(BUSY_WAITS) if int(retries) else []
     same = url + json.dumps(body, sort_keys=True)
-    if same in _cured:
-        body = {**body, "temperature": _cured[same]}
+    question, body = body, _cured.get(same, body)
+    heat = body.get("temperature")
     attempt = circles = 0
+    finish = None
     while True:
         tell("жду ответа")
-        again, note = True, "сбой у сервиса, спрашиваю ещё раз"
+        again, circled, note = True, False, "сбой у сервиса, спрашиваю ещё раз"
         try:
             data = _stream(url, headers, body, timeout, tell)
+            if body is finish and not _complete(data):
+                raise Circle
+            if body is not question:
+                _cured[same] = body
             tell("готово")
             return data
         except urllib.error.HTTPError as e:
@@ -70,13 +93,12 @@ def _post(url, headers, body, timeout, retries):
                 time.sleep(waits.pop(0))
                 continue
             again = e.code in (500, 502, 503, 504)
-        except Circle:
-            last = ProviderError("модель ходит по кругу в раздумьях")
-            if "temperature" in body and circles < CIRCLE_TRIES:       # с той же температурой круг повторится
-                circles += 1
-                tell("модель пошла по кругу, спрашиваю ещё раз" + (f" ({circles})" if circles > 1 else ""))
-                _cured[same] = round(body["temperature"] + CIRCLE_STEP, 2)
-                body = {**body, "temperature": _cured[same]}
+            circled = body is finish and e.code == 400            # не умеет отвечать без раздумий
+        except Circle as e:
+            last, circled = ProviderError(str(e)), True
+            if finish is None and e.thoughts:
+                tell("модель пошла по кругу, прошу ответить по её раздумьям")
+                body = finish = finishing(question, e.thoughts)
                 time.sleep(1.5)
                 continue
         except TimeoutError:
@@ -84,6 +106,13 @@ def _post(url, headers, body, timeout, retries):
             note = "сервис замолчал, спрашиваю ещё раз"
         except Exception as e:
             last = ProviderError(f"Сбой запроса: {e}")
+        if circled and heat is not None and circles < CIRCLE_TRIES:       # с той же температурой круг повторится
+            circles += 1
+            tell("модель пошла по кругу, спрашиваю ещё раз" + (f" ({circles})" if circles > 1 else ""))
+            heat = round(heat + CIRCLE_STEP, 2)
+            body = {**question, "temperature": heat}
+            time.sleep(1.5)
+            continue
         if not again or attempt >= int(retries):
             tell("нет ответа")
             raise last
@@ -137,8 +166,9 @@ def _stream(url, headers, body, timeout, tell):
                 finish = choice.get("finish_reason") or finish
             if not content and len(thoughts) - checked > 1000:
                 checked = len(thoughts)
-                if thoughts.count(thoughts[-CIRCLE_TAIL:]) >= CIRCLE_TIMES:
-                    raise Circle
+                tail = thoughts[-CIRCLE_TAIL:]
+                if thoughts.count(tail) >= CIRCLE_TIMES:
+                    raise Circle("" if claude else thoughts[:thoughts.find(tail) + CIRCLE_TAIL])
             kind = "ответ" if content else "раздумья" if thoughts or thinks else "связь"
             if kind != shown or alive - told > 0.5:
                 note = (f"пишет ответ, {len(content)} зн." if content
