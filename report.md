@@ -1,27 +1,27 @@
 # Варианты промпта судьи, температура 0
 
-Ответов: 120. Рассказов, где ответили все варианты: 19; сводка — только по ним.
+Ответов: 123. Рассказов, где ответили все варианты: 20; сводка — только по ним.
 
 | вариант | ответов | кругов | рассказов с кругом | не разобрано | секунд | раздумий, зн. | первый проход без цитат, зн. | ярлыков по делу | с цитатой | выдумано цитат | без нужной цитаты | важных находок | прогоны совпали |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| old | 38 | 0 | 0 | 0 | 205 | 10526 | 6494 | 51 | 21 | 1.3 | 19.5 | 21 | 100% |
-| v3 | 38 | 0 | 0 | 0 | 164 | 10920 | 6473 | 70 | 53 | 2.0 | 0.7 | 33 | 100% |
-| v4 | 38 | 0 | 0 | 0 | 151 | 12239 | 6256 | 69 | 54 | 1.9 | 1.6 | 33 | 100% |
+| old | 39 | 0 | 0 | 0 | 206 | 10546 | 6538 | 51 | 21 | 1.3 | 19.6 | 21 | 100% |
+| v3 | 39 | 0 | 0 | 0 | 165 | 11072 | 6485 | 70 | 53 | 2.0 | 0.7 | 34 | 100% |
+| v4 | 39 | 0 | 0 | 0 | 151 | 12292 | 6227 | 69 | 54 | 1.9 | 1.5 | 34 | 100% |
 
 ## Согласие вариантов на одних и тех же рассказах
 
 | пара | рассказов | ярлыки | важные находки |
 |---|---|---|---|
-| old и v3 | 19 | 85% | 50% |
-| old и v4 | 19 | 85% | 50% |
-| v3 и v4 | 19 | 89% | 76% |
+| old и v3 | 20 | 85% | 50% |
+| old и v4 | 20 | 85% | 50% |
+| v3 и v4 | 20 | 89% | 76% |
 
 ## Что сдвинулось относительно первого варианта
 
 Оси, где значение менялось чаще всего.
 
-- v3: character-appeal.competence: some → yes (4); dialogue.presence: minimal → moderate (4); architecture.fit_freytag: strong → partial (3); dialogue.distinct_voices: yes → partial (3); architecture.fit_story-circle: partial → weak (3); prose.authorial_voice: distinct → generic (3); architecture.fit_kishotenketsu: none → partial (3); architecture.fit_freytag: partial → strong (2); architecture.fit_mice: partial → strong (2); architecture.turn_reframe: yes → no (2); architecture.fit_three-act: strong → partial (2); architecture.fit_kishotenketsu: none → weak (2)
-- v4: narration.person: third-omniscient → third-limited (4); dialogue.presence: minimal → moderate (4); architecture.fit_three-act: partial → weak (3); dialogue.presence: dominant → moderate (3); character-appeal.competence: some → yes (3); architecture.fit_kishotenketsu: none → weak (3); architecture.turn_reframe: yes → no (2); imagery.motif: absent → effective (2); ending.ending_type: twist-prepared → earned (2); architecture.inciting_incident: missing → early (2); architecture.fit_three-act: none → weak (2); hook.opening_line: strong → neutral (2)
+- v3: architecture.fit_kishotenketsu: none → partial (4); character-appeal.competence: some → yes (4); dialogue.presence: minimal → moderate (4); architecture.fit_freytag: strong → partial (3); dialogue.distinct_voices: yes → partial (3); architecture.fit_story-circle: partial → weak (3); prose.authorial_voice: distinct → generic (3); architecture.fit_freytag: partial → strong (2); architecture.fit_mice: partial → strong (2); architecture.turn_reframe: yes → no (2); architecture.fit_three-act: strong → partial (2); architecture.fit_kishotenketsu: none → weak (2)
+- v4: narration.person: third-omniscient → third-limited (4); dialogue.presence: minimal → moderate (4); architecture.fit_three-act: partial → weak (3); dialogue.presence: dominant → moderate (3); imagery.motif: absent → effective (3); character-appeal.competence: some → yes (3); architecture.fit_kishotenketsu: none → weak (3); architecture.turn_reframe: yes → no (2); character-appeal.competence: no → some (2); ending.ending_type: twist-prepared → earned (2); imagery.symbolism: none → organic (2); architecture.fit_freytag: partial → strong (2)
 
 ## Ответ по готовым раздумьям
 
@@ -39,6 +39,7 @@
 | chekhov-hameleon | 198 / 10 / 46 / 7 | 171 / 11 / 78 / 69 | 143 / 11 / 78 / 71 |
 | chekhov-hirurgiya | 230 / 13 / 45 / 12 | 168 / 10 / 73 / 61 | 263 / 24 / 75 / 56 |
 | chekhov-loshadinaya-familiya | 225 / 13 / 48 / 12 | 157 / 10 / 75 / 52 | 123 / 9 / 74 / 52 |
+| chekhov-silnye-oshchushcheniya | 213 / 11 / 52 / 22 | 214 / 17 / 75 / 65 | 170 / 14 / 77 / 70 |
 | chekhov-smert-chinovnika | 168 / 6 / 50 / 18 | 163 / 10 / 77 / 57 | 137 / 10 / 77 / 71 |
 | chekhov-zhivaya-hronologiya | 225 / 12 / 52 / 15 | 160 / 10 / 76 / 51 | 148 / 11 / 77 / 71 |
 | chekhov-znakomyy-muzhchina | 223 / 12 / 51 / 20 | 203 / 15 / 73 / 55 | 163 / 14 / 72 / 54 |
