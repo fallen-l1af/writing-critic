@@ -104,6 +104,25 @@ economy/branching`) перечислены в `meta.coverage_note` и `local_fac
 - `polarity.ok` кормит похвалу, `polarity.bad` — критику; остальное нейтрально.
 - Локальные facet'ы (`repetition/continuity/economy`) описаны как данные, не меню.
 
+### Провайдеры, роли и ключи (D-195)
+
+`config.toml`:
+```toml
+[providers.slot1]
+label = "requesty"
+kind  = "openai"        # openai | anthropic
+base_url = "https://router.requesty.ai/v1"
+key = "slot1"           # имя ключа в secrets.toml [keys]
+
+[roles]
+judge = "slot1"         # критик
+voice = "slot1"         # голос и диалог
+```
+- Слот 2 (`[providers.slot2]`, `kind="anthropic"`) — необязателен; если пуст, роли берут слот 1.
+- Ключи — только в `secrets.toml` (не в git): `[keys] slot1 = "…"` (старый одиночный `api_key` = слот 1).
+- `config.provider_for(cfg, role)` собирает клиент роли; адаптер выбирается по `kind`.
+- Правка через окно «Модели и провайдеры» (`config.save_providers`/`save_models`/`save_key`).
+
 ### Ловушка YAML (важно)
 
 PyYAML (YAML 1.1) читает `yes`/`no`/`on`/`off` как **булевы**. В `labels.txt` такие

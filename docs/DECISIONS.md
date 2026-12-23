@@ -1993,3 +1993,24 @@
   узнаваемость образа.
 - **Последствия.** `critic/motifs.py`, `critic/voice.py`; `docs/MOTIFS.md`, `persona.txt` (подсказка
   в формате).
+
+### D-195. Адаптеры провайдеров (OpenAI/Anthropic) и два слота base_url+key
+
+- **Выбор.** `critic/provider.py` — слой адаптеров: `OpenAIProvider` (как было) и `AnthropicProvider`
+  (нативный `/messages`, заголовок `x-api-key` + `anthropic-version`, обязательный `max_tokens`,
+  JSON просим в промпте — `response_format` нет); `make_provider(kind, ...)` выбирает адаптер по
+  полю **`kind`**, а не по строке `base_url`. Конфиг: два слота `[providers.slot1|slot2]`
+  (`label`, `kind`, `base_url`, `key`) и `[roles]` (`judge`, `voice`); ключи — в `secrets.toml`
+  секция `[keys]` (старый одиночный `api_key` = ключ слота 1). `config.provider_for(cfg, role)`
+  собирает клиент роли; слот 2 опционален — при пустом роли берут слот 1. UI: страница
+  **«Модели и провайдеры»** (два слота, «роль → провайдер + модель», подсказка-мел Neucha
+  «Для Claude поставь kind=anthropic» со стрелкой на выбор `kind`).
+- **Почему.** Claude (и Gemini-native) не OpenAI-совместимы, а хочется подключать их напрямую, не
+  городить шесть адаптеров.
+- **Почему не по base_url.** Снифинг URL хрупок: все шлюзы (requesty/OpenRouter/LiteLLM) выглядят
+  как OpenAI — выбираем явным `kind`.
+- **Побочно.** OpenAI-клиент повторяет запрос **без** `response_format` при HTTP 400 (некоторые
+  шлюзы его не принимают).
+- **Последствия.** `critic/provider.py`, `critic/config.py`, `config.toml`, `secrets.toml.example`,
+  `critic/pipeline.py`, `ui/app.py` (`open_models_dialog`, `_chalk_note`, кнопка в панели); README,
+  ARCHITECTURE, CONVENTIONS.

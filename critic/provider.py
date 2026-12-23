@@ -1,5 +1,11 @@
 # -*- coding: utf-8 -*-
-"""OpenAI-совместимый клиент (requesty и аналоги). DECISIONS D-19/D-34."""
+"""Клиенты LLM: OpenAI-совместимый (requesty и аналоги) и Anthropic (Claude).
+
+Слой адаптеров (D-195): `make_provider(kind, ...)` выбирает реализацию по полю `kind`
+из конфига, а не по строке base_url. Интерфейс общий:
+    chat(model, messages, temperature=0.0, json_mode=False, max_tokens=None, timeout=None) -> str
+`messages` = [{"role": "system"|"user"|"assistant", "content": str}].
+"""
 
 import json
 import time
@@ -11,7 +17,35 @@ class ProviderError(Exception):
     pass
 
 
-class Provider:
+def _post(url, headers, body, timeout, retries):
+    """POST JSON с повторами на 429/5xx. Возвращает распарсенный JSON."""
+    req = urllib.request.Request(url, data=json.dumps(body).encode("utf-8"), headers=headers)
+    last = None
+    for attempt in range(int(retries) + 1):
+        try:
+            with urllib.request.urlopen(req, timeout=int(timeout)) as r:
+                return json.load(r)
+        except urllib.error.HTTPError as e:
+            detail = e.read().decode("utf-8", "replace")[:400]
+            last = ProviderError(f"HTTP {e.code}: {detail}")
+            if e.code in (429, 500, 502, 503, 504) and attempt < int(retries):
+                time.sleep(1.5 * (attempt + 1))
+                continue
+            raise last
+        except Exception as e:
+            last = ProviderError(f"Сбой запроса: {e}")
+            if attempt < int(retries):
+                time.sleep(1.5 * (attempt + 1))
+                continue
+            raise last
+    raise last or ProviderError("Сбой запроса")
+
+
+class OpenAIProvider:
+    """OpenAI-совместимый endpoint: /chat/completions + Authorization: Bearer."""
+
+    kind = "openai"
+
     def __init__(self, base_url, api_key, timeout=90, retries=1):
         if not base_url:
             raise ProviderError("Не задан base_url в config.toml")
@@ -32,34 +66,73 @@ class Provider:
         if json_mode:
             body["response_format"] = {"type": "json_object"}
         if max_tokens:
-            body["max_tokens"] = max_tokens
-        req = urllib.request.Request(
-            self.url, data=json.dumps(body).encode("utf-8"),
-            headers={"Authorization": "Bearer " + self.key,
-                     "Content-Type": "application/json"})
+            body["max_tokens"] = int(max_tokens)
+        headers = {"Authorization": "Bearer " + self.key, "Content-Type": "application/json"}
         tmo = int(timeout) if timeout else self.timeout
-        last = None
-        for attempt in range(self.retries + 1):
-            try:
-                with urllib.request.urlopen(req, timeout=tmo) as r:
-                    data = json.load(r)
-                break
-            except urllib.error.HTTPError as e:
-                detail = e.read().decode("utf-8", "replace")[:400]
-                last = ProviderError(f"HTTP {e.code}: {detail}")
-                if e.code in (429, 500, 502, 503, 504) and attempt < self.retries:
-                    time.sleep(1.5 * (attempt + 1))
-                    continue
-                raise last
-            except Exception as e:
-                last = ProviderError(f"Сбой запроса: {e}")
-                if attempt < self.retries:
-                    time.sleep(1.5 * (attempt + 1))
-                    continue
-                raise last
-        else:
-            raise last or ProviderError("Сбой запроса")
+        try:
+            data = _post(self.url, headers, body, tmo, self.retries)
+        except ProviderError as e:
+            # некоторые шлюзы не принимают response_format → повторяем без него
+            if json_mode and "HTTP 400" in str(e):
+                body.pop("response_format", None)
+                data = _post(self.url, headers, body, tmo, self.retries)
+            else:
+                raise
         try:
             return data["choices"][0]["message"]["content"]
         except Exception:
             raise ProviderError(f"Неожиданный ответ: {str(data)[:300]}")
+
+
+class AnthropicProvider:
+    """Нативный Anthropic Messages API: /messages + x-api-key + anthropic-version."""
+
+    kind = "anthropic"
+
+    def __init__(self, base_url, api_key, timeout=90, retries=1):
+        if not base_url:
+            raise ProviderError("Не задан base_url в config.toml")
+        if not api_key:
+            raise ProviderError(
+                "Нет API-ключа Claude. Заполните ./secrets.toml (секция [keys]).")
+        self.url = base_url.rstrip("/") + "/messages"
+        self.key = api_key
+        self.timeout = max(10, int(timeout))
+        self.retries = max(0, int(retries))
+
+    def chat(self, model, messages, temperature=0.0, json_mode=False, max_tokens=None,
+             timeout=None):
+        if not model:
+            raise ProviderError("Не задан id модели Claude")
+        system = "\n\n".join(str(m.get("content") or "") for m in messages
+                             if m.get("role") == "system")
+        msgs = [{"role": "assistant" if m.get("role") == "assistant" else "user",
+                 "content": str(m.get("content") or "")}
+                for m in messages if m.get("role") != "system"]
+        # у Anthropic max_tokens обязателен; JSON просим в промпте (response_format нет)
+        body = {"model": model, "max_tokens": int(max_tokens or 8192),
+                "messages": msgs, "temperature": temperature}
+        if system:
+            body["system"] = system
+        headers = {"x-api-key": self.key, "anthropic-version": "2023-06-01",
+                   "Content-Type": "application/json"}
+        tmo = int(timeout) if timeout else self.timeout
+        data = _post(self.url, headers, body, tmo, self.retries)
+        try:
+            blocks = data.get("content") or []
+            txt = "".join(b.get("text", "") for b in blocks if isinstance(b, dict))
+            if not txt:
+                raise KeyError("no text blocks")
+            return txt
+        except Exception:
+            raise ProviderError(f"Неожиданный ответ: {str(data)[:300]}")
+
+
+Provider = OpenAIProvider        # обратная совместимость
+KINDS = {"openai": OpenAIProvider, "anthropic": AnthropicProvider}
+
+
+def make_provider(kind, base_url, api_key, timeout=90, retries=1):
+    """Выбрать адаптер по `kind` (неизвестный/пустой → openai-совместимый)."""
+    cls = KINDS.get(str(kind or "openai").strip().lower(), OpenAIProvider)
+    return cls(base_url, api_key, timeout=timeout, retries=retries)

@@ -109,11 +109,12 @@ flowchart LR
 - Провайдер: таймаут запроса `[params].llm_timeout` (90 с) и `llm_retries` (1 повтор для
   429/5xx); голосование судьи — первые `judge_parallel_first` (2) прогонов параллельно, дальше по
   одному, ранняя остановка при совпадении с **накопленным большинством** осей ≥ `vote_similarity` (0.85); индикатор шага в чате.
-- `config.toml` (в репозитории): `provider`, `base_url`, `models.judge/voice/chat`,
+- `config.toml` (в репозитории): `providers.slot1/slot2` (`label/kind/base_url`), `roles` (judge/voice), `models.judge/voice/chat`,
   `params`, `n_runs`-overrides, `soft_target_sentences`.
-- Секреты (вне репозитория, `chmod 600`): API-ключ. Путь — `WC_SECRETS` или
-  `~/.config/writing-critic/secrets`. Fallback — переменная окружения.
-- Адаптер OpenAI-совместимый: смена сервиса = правка `config.toml` + ключа.
+- Секреты (вне репозитория, `chmod 600`): ключи по слотам `[keys] slot1/slot2`. Путь — `WC_SECRETS`
+  или `~/.config/writing-critic/secrets`; устаревший одиночный `api_key` = слот 1.
+- Адаптеры LLM (`critic/provider.py`, D-195): `openai` (/chat/completions) и `anthropic` (/messages);
+  выбор — по полю `kind` слота; `config.provider_for(cfg, role)` собирает клиент роли.
 
 ## Интерфейс (OQ-01 — на согласовании)
 

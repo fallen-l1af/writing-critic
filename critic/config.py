@@ -6,6 +6,8 @@ import re
 import tomllib
 from pathlib import Path
 
+from . import provider as prov
+
 ROOT = Path(__file__).resolve().parent.parent
 
 
@@ -15,30 +17,81 @@ def load_config(path=None):
         return tomllib.load(f)
 
 
-def _read_key(path):
+def _read_secrets(path):
     try:
         with open(path, "rb") as f:
-            return (tomllib.load(f).get("api_key") or "").strip()
+            return tomllib.load(f)
     except Exception:
-        return ""
+        return {}
 
 
-def load_api_key(cfg):
-    """Порядок: config [secrets].path → env WC_SECRETS → env REQUESTY_API_KEY."""
+def load_key(cfg, name="slot1"):
+    """Ключ слота: secrets [keys].<name> → (slot1) legacy api_key → env."""
+    cfg = cfg or {}
+    d = {}
     rel = (cfg.get("secrets", {}) or {}).get("path")
     if rel:
         p = Path(rel)
-        if not p.is_absolute():
-            p = ROOT / p
-        key = _read_key(p)
-        if key:
-            return key
-    env_path = os.environ.get("WC_SECRETS")
-    if env_path:
-        key = _read_key(env_path)
-        if key:
-            return key
-    return os.environ.get("REQUESTY_API_KEY", "").strip()
+        d = _read_secrets(p if p.is_absolute() else ROOT / p)
+    if not d:
+        env_path = os.environ.get("WC_SECRETS")
+        if env_path:
+            d = _read_secrets(env_path)
+    keys = d.get("keys") or {}
+    k = str(keys.get(name) or "").strip()
+    if k:
+        return k
+    if name == "slot1":
+        legacy = str(d.get("api_key") or "").strip()
+        if legacy:
+            return legacy
+        return os.environ.get("REQUESTY_API_KEY", "").strip()
+    return ""
+
+
+def load_api_key(cfg):
+    """Обратная совместимость: ключ слота 1."""
+    return load_key(cfg, "slot1")
+
+
+def providers(cfg):
+    """Провайдеры-слоты: {name: {label, kind, base_url, key_name}}.
+
+    Если [providers] нет — создаём слот 1 из legacy [provider].base_url.
+    """
+    pv = (cfg or {}).get("providers") or {}
+    out = {}
+    for name, d in pv.items():
+        if isinstance(d, dict):
+            out[name] = {"label": d.get("label") or name,
+                         "kind": str(d.get("kind") or "openai").strip().lower(),
+                         "base_url": d.get("base_url") or "",
+                         "key_name": d.get("key") or name}
+    if not out:
+        legacy = (cfg or {}).get("provider") or {}
+        out["slot1"] = {"label": legacy.get("name") or "slot1", "kind": "openai",
+                        "base_url": legacy.get("base_url") or "", "key_name": "slot1"}
+    return out
+
+
+def roles(cfg):
+    """Роль → слот провайдера (judge — критик, voice — голос и диалог)."""
+    r = (cfg or {}).get("roles") or {}
+    return {"judge": r.get("judge") or "slot1", "voice": r.get("voice") or "slot1"}
+
+
+def provider_for(cfg, role="judge"):
+    """Готовый клиент LLM для роли: слот роли → адаптер по kind."""
+    pv = providers(cfg)
+    slot = roles(cfg).get(role) or "slot1"
+    if slot not in pv:
+        slot = next(iter(pv), "slot1")
+    p = pv.get(slot) or {}
+    prm = (cfg or {}).get("params", {}) or {}
+    return prov.make_provider(p.get("kind"), p.get("base_url"),
+                              load_key(cfg, p.get("key_name") or slot),
+                              timeout=prm.get("llm_timeout", 90),
+                              retries=prm.get("llm_retries", 1))
 
 
 def provider_conf(cfg):
@@ -87,4 +140,71 @@ def save_api_key(key, cfg=None):
         p.write_text(new, encoding="utf-8")
     else:
         p.write_text('# Секреты Writing Critic (в .gitignore)\napi_key = "%s"\n' % val, encoding="utf-8")
+    return p
+
+
+def _esc(v):
+    return str(v).replace("\\", "\\\\").replace('"', '\\"')
+
+
+def save_key(cfg, name, key, path=None):
+    """Записать ключ слота в secrets.toml в секцию [keys] (создать при отсутствии)."""
+    p = Path(path) if path else secrets_path(cfg)
+    val = _esc(key)
+    name_re = re.escape(str(name))
+    txt = p.read_text(encoding="utf-8") if p.exists() else \
+        "# Секреты Writing Critic (в .gitignore)\n"
+    if re.search(rf"(?m)^\s*{name_re}\s*=", txt):
+        new = re.sub(rf'(?m)^(\s*{name_re}\s*=\s*")[^"]*(")',
+                     lambda m: m.group(1) + val + m.group(2), txt, count=1)
+    elif re.search(r"(?m)^\[keys\]\s*$", txt):
+        new = re.sub(r"(?m)^(\[keys\]\s*)$",
+                     lambda m: m.group(1) + f'\n{name} = "{val}"', txt, count=1)
+    else:
+        new = txt.rstrip("\n") + f'\n\n[keys]\n{name} = "{val}"\n'
+    p.write_text(new, encoding="utf-8")
+    return p
+
+
+def _render_providers_block(providers, roles):
+    lines = ["# === providers (правятся в окне «Модели и провайдеры»; D-195) ==="]
+    for name, d in providers.items():
+        lines.append(f"[providers.{name}]")
+        lines.append(f'label = "{_esc(d.get("label", ""))}"')
+        lines.append(f'kind = "{_esc(d.get("kind", "openai"))}"')
+        lines.append(f'base_url = "{_esc(d.get("base_url", ""))}"')
+        if d.get("key_name"):
+            lines.append(f'key = "{_esc(d["key_name"])}"')
+        lines.append("")
+    lines.append("[roles]")
+    lines.append(f'judge = "{_esc(roles.get("judge", "slot1"))}"')
+    lines.append(f'voice = "{_esc(roles.get("voice", "slot1"))}"')
+    lines.append("# === /providers ===")
+    return "\n".join(lines)
+
+
+def save_providers(providers, roles, path=None):
+    """Перезаписать блок провайдеров и ролей в config.toml (между маркерами)."""
+    p = Path(path) if path else ROOT / "config.toml"
+    txt = p.read_text(encoding="utf-8")
+    block = _render_providers_block(providers, roles)
+    if "# === providers" in txt and "# === /providers ===" in txt:
+        new = re.sub(r"(?s)# === providers.*?# === /providers ===",
+                     lambda m: block, txt)
+    else:
+        new = txt.rstrip("\n") + "\n\n" + block + "\n"
+    p.write_text(new, encoding="utf-8")
+    return p
+
+def save_models(cfg, judge=None, voice=None, path=None):
+    """Записать id моделей ролей в [models] config.toml (аккуратным regex, без перезаписи)."""
+    p = Path(path) if path else ROOT / "config.toml"
+    txt = p.read_text(encoding="utf-8")
+    for key, val in (("judge", judge), ("voice", voice)):
+        if not val:
+            continue
+        new, n = re.subn(rf'(?m)^(\s*{key}\s*=\s*")[^"]*(")',
+                         lambda m, v=val: m.group(1) + _esc(v) + m.group(2), txt, count=1)
+        txt = new if n else txt.rstrip("\n") + f'\n{key} = "{_esc(val)}"\n'
+    p.write_text(txt, encoding="utf-8")
     return p

@@ -693,8 +693,8 @@ class App(tk.Tk):
                             command=self.open_persona_editor, bg="#2a2f40", fg=WHITE,
                             relief="flat", padx=10, pady=4, anchor="w"),
                   10).pack(anchor="w", pady=(6, 0))
-        self._reg(tk.Button(box, text="Заменить URL и API-токен",
-                            command=self.open_provider_dialog, bg="#2a2f40", fg=WHITE,
+        self._reg(tk.Button(box, text="Модели и провайдеры",
+                            command=self.open_models_dialog, bg="#2a2f40", fg=WHITE,
                             relief="flat", padx=10, pady=4, anchor="w"),
                   10).pack(anchor="w", pady=(6, 0))
 
@@ -717,13 +717,16 @@ class App(tk.Tk):
         tk.Label(rr, text="…", bg=PANEL, fg=WHITE).pack(side="left")
         tk.Spinbox(rr, from_=1, to=8, width=3, textvariable=self.rmax).pack(side="left", padx=4)
 
-        tk.Label(box, text="Модели (requesty id)", bg=PANEL, fg=WHITE,
+        tk.Label(box, text="Модели и провайдеры", bg=PANEL, fg=WHITE,
                  font=("Sans", 10, "bold")).pack(anchor="w", pady=(8, 0))
-        self.m_judge = self._combo(box, "Судья", self.pc["models"].get("judge") or MODELS[0])
+        self.m_judge = tk.StringVar(value=self.pc["models"].get("judge") or MODELS[0])
         # одна модель и для голоса (отзыв), и для диалога («Поболтать») — D-186
-        self.m_voice = self._combo(box, "Голос/диалог",
-                                   self.pc["models"].get("voice") or self.pc["models"].get("chat")
-                                   or MODELS[1])
+        self.m_voice = tk.StringVar(value=self.pc["models"].get("voice")
+                                    or self.pc["models"].get("chat") or MODELS[1])
+        self._models_lbl = tk.Label(box, text="", bg=PANEL, fg=MUTED, font=("Sans", 8),
+                                    wraplength=320, justify="left")
+        self._models_lbl.pack(anchor="w")
+        self._update_models_label()
 
         self.local_only = tk.BooleanVar(value=False)
         tk.Checkbutton(box, text="Только локально", variable=self.local_only,
@@ -1335,56 +1338,192 @@ class App(tk.Tk):
         tk.Button(row, text="Закрыть", command=w.destroy, bg="#2a2f40", fg=WHITE,
                   relief="flat", padx=10, pady=4).pack(side="right")
 
-    def open_provider_dialog(self):
-        """Меню «Заменить URL и API-токен»: правка base_url и ключа прямо из интерфейса."""
+    def _update_models_label(self):
+        """Короткая сводка «Судья/Голос — провайдер, тип» под кнопкой «Модели и провайдеры»."""
+        try:
+            pv = config.providers(self.cfg)
+            rl = config.roles(self.cfg)
+            j = pv.get(rl.get("judge"), {})
+            v = pv.get(rl.get("voice"), {})
+            self._models_lbl.configure(text=(
+                f"Судья: {self.m_judge.get()}  [{j.get('label','?')}, {j.get('kind','?')}]\n"
+                f"Голос/диалог: {self.m_voice.get()}  [{v.get('label','?')}, {v.get('kind','?')}]"))
+        except Exception:
+            pass
+
+    def _chalk_note(self, lines, arrow=None, size=None):
+        """Записка «мелом» (шрифт Neucha) на фоне PANEL; опц. стрелка (left/down).
+
+        Возвращает PhotoImage (урони его на Label и сохрани ссылку) либо None."""
+        size = int(size or max(13, int(round(max(15, self._ui_size + 5) * 1.4))))
+        ttf = os.path.join(ROOT, "ui", "fonts", "Neucha.ttf")
+        try:
+            import random
+
+            from PIL import Image, ImageDraw, ImageFont, ImageTk
+            if not os.path.exists(ttf):
+                raise FileNotFoundError(ttf)
+            f = ImageFont.truetype(ttf, size)
+            trk = max(1, int(round(size * 0.08)))
+
+            def lw(s):
+                return sum(f.getlength(c) for c in s) + trk * max(0, len(s) - 1)
+
+            pad = 6
+            aw = int(size * 1.7) if arrow == "left" else 0
+            ah = int(size * 1.3) if arrow == "down" else 0
+            line_h = int(size * 1.25)
+            tw = int(max(lw(l) for l in lines))
+            w = pad * 2 + aw + tw
+            h = pad * 2 + line_h * len(lines) + ah
+            mask = Image.new("L", (w, h), 0)
+            d = ImageDraw.Draw(mask)
+            x0, y = pad + aw, pad
+            for l in lines:
+                x = x0
+                for c in l:
+                    d.text((x, y), c, font=f, fill=255)
+                    x += f.getlength(c) + trk
+                y += line_h
+            lwd = max(2, int(size * 0.10))
+            hs = max(3, int(size * 0.22))
+            if arrow == "left":
+                ay = pad + line_h // 2
+                d.line([(pad + aw - 2, ay), (pad + 2, ay)], fill=255, width=lwd)
+                d.line([(pad + 2, ay), (pad + 2 + hs, ay - hs)], fill=255, width=lwd)
+                d.line([(pad + 2, ay), (pad + 2 + hs, ay + hs)], fill=255, width=lwd)
+            elif arrow == "down":
+                ax = pad + aw + tw // 2
+                y0 = pad + line_h * len(lines) + 1
+                d.line([(ax, y0), (ax, y0 + ah - 4)], fill=255, width=lwd)
+                d.line([(ax, y0 + ah - 4), (ax - hs, y0 + ah - 4 - hs)], fill=255, width=lwd)
+                d.line([(ax, y0 + ah - 4), (ax + hs, y0 + ah - 4 - hs)], fill=255, width=lwd)
+            px = mask.load()
+            for yy in range(h):
+                for xx in range(w):
+                    if px[xx, yy] and random.random() < 0.02:
+                        px[xx, yy] = 0
+            base = Image.new("RGB", (w, h), PANEL)
+            base = Image.composite(Image.new("RGB", (w, h), WHITE), base, mask)
+            return ImageTk.PhotoImage(base)
+        except Exception:
+            return None
+
+    def open_models_dialog(self):
+        """Страница «Модели и провайдеры»: два провайдера (slot1 обязателен, slot2 опционален),
+        привязка ролей (судья, голос/диалог) и выбор моделей (D-195)."""
         w = tk.Toplevel(self)
         try: w.transient(self)
         except Exception: pass
-        w.title("URL и API-токен")
+        w.title("Модели и провайдеры")
         w.configure(bg=PANEL)
-        w.geometry("560x250")
-        w.minsize(420, 230)
+        w.geometry("660x780")
+        w.minsize(560, 620)
 
-        tk.Label(w, text="URL провайдера (base_url)", bg=PANEL, fg=WHITE, anchor="w",
-                 font=("Sans", 10, "bold")).pack(fill="x", padx=14, pady=(14, 2))
-        url_var = tk.StringVar(value=self.pc.get("base_url") or "")
-        tk.Entry(w, textvariable=url_var, bg="#2a2f40", fg=WHITE, insertbackground=WHITE,
-                 relief="flat").pack(fill="x", padx=14, ipady=5)
+        pv = config.providers(self.cfg)
+        rl = config.roles(self.cfg)
+        s1 = pv.get("slot1", {})
+        s2 = pv.get("slot2", {})
 
-        tk.Label(w, text="API-токен", bg=PANEL, fg=WHITE, anchor="w",
-                 font=("Sans", 10, "bold")).pack(fill="x", padx=14, pady=(12, 2))
-        key_var = tk.StringVar(value=config.load_api_key(self.cfg) or "")
-        show_var = tk.BooleanVar(value=False)
-        key_entry = tk.Entry(w, textvariable=key_var, show="*", bg="#2a2f40", fg=WHITE,
-                             insertbackground=WHITE, relief="flat")
-        key_entry.pack(fill="x", padx=14, ipady=5)
+        def lab(parent, text, bold=False):
+            tk.Label(parent, text=text, bg=PANEL, fg=WHITE if bold else MUTED,
+                     font=("Sans", 10, "bold") if bold else ("Sans", 9),
+                     anchor="w").pack(fill="x", pady=(6, 0))
 
-        def toggle_show():
-            key_entry.configure(show="" if show_var.get() else "*")   # звёзды = по одной на символ
+        def ent(parent, var, show=None):
+            e = tk.Entry(parent, textvariable=var, bg="#2a2f40", fg=WHITE,
+                         insertbackground=WHITE, relief="flat", show=show)
+            e.pack(fill="x", pady=2)
+            return e
 
-        tk.Checkbutton(w, text="Показать токен", variable=show_var, command=toggle_show,
-                       bg=PANEL, fg=WHITE, selectcolor=PANEL, activebackground=PANEL,
-                       activeforeground=WHITE).pack(anchor="w", padx=14, pady=(8, 0))
+        def kind_row(parent, var):
+            r = tk.Frame(parent, bg=PANEL); r.pack(fill="x", pady=2)
+            tk.Label(r, text="Тип (kind)", bg=PANEL, fg=MUTED, font=("Sans", 9),
+                     width=12, anchor="w").pack(side="left")
+            ttk.Combobox(r, textvariable=var, values=["openai", "anthropic"], width=14,
+                         state="readonly").pack(side="left")
+            return r
+
+        f1 = tk.Frame(w, bg=PANEL); f1.pack(fill="x", padx=14, pady=(12, 0))
+        lab(f1, "Провайдер 1 (обязательный)", bold=True)
+        v1l = tk.StringVar(value=s1.get("label") or "requesty")
+        v1u = tk.StringVar(value=s1.get("base_url") or "")
+        v1k = tk.StringVar(value=config.load_key(self.cfg, s1.get("key_name") or "slot1") or "")
+        v1t = tk.StringVar(value=s1.get("kind") or "openai")
+        lab(f1, "Название (label)"); ent(f1, v1l)
+        kr = kind_row(f1, v1t)
+        ph = self._chalk_note(["Для Claude поставь kind=anthropic"], arrow="left")
+        if ph:
+            hl = tk.Label(kr, image=ph, bg=PANEL); hl.image = ph; hl.pack(side="left", padx=10)
+        lab(f1, "base_url — адрес модели"); ent(f1, v1u)
+        lab(f1, "api_key — пропуск (хранится в secrets.toml)"); ent(f1, v1k, show="*")
+
+        f2 = tk.Frame(w, bg=PANEL); f2.pack(fill="x", padx=14, pady=(12, 0))
+        on2 = tk.BooleanVar(value=bool(s2))
+        tk.Checkbutton(f2, text="Провайдер 2 (необязательный) — запасной аэродром",
+                       variable=on2, bg=PANEL, fg=WHITE, selectcolor=PANEL,
+                       activebackground=PANEL, activeforeground=WHITE).pack(anchor="w")
+        v2l = tk.StringVar(value=s2.get("label") or "")
+        v2u = tk.StringVar(value=s2.get("base_url") or "")
+        v2k = tk.StringVar(value=(config.load_key(self.cfg, "slot2") if s2 else ""))
+        v2t = tk.StringVar(value=s2.get("kind") or "openai")
+        lab(f2, "Название (label)"); ent(f2, v2l)
+        kind_row(f2, v2t)
+        lab(f2, "base_url"); ent(f2, v2u)
+        lab(f2, "api_key"); ent(f2, v2k, show="*")
+
+        fr = tk.Frame(w, bg=PANEL); fr.pack(fill="x", padx=14, pady=(14, 0))
+        lab(fr, "Роли: кто на каком провайдере и модели", bold=True)
+        rj = tk.StringVar(value=rl.get("judge") or "slot1")
+        rv = tk.StringVar(value=rl.get("voice") or "slot1")
+        mj = tk.StringVar(value=self.m_judge.get())
+        mv = tk.StringVar(value=self.m_voice.get())
+
+        def role_row(parent, name, rvar, mvar):
+            row = tk.Frame(parent, bg=PANEL); row.pack(fill="x", pady=3)
+            tk.Label(row, text=name, bg=PANEL, fg=WHITE, width=14, anchor="w").pack(side="left")
+            ttk.Combobox(row, textvariable=rvar, values=["slot1", "slot2"], width=8,
+                         state="readonly").pack(side="left", padx=4)
+            ttk.Combobox(row, textvariable=mvar, values=MODELS, width=34,
+                         state="normal").pack(side="left", fill="x", expand=True, padx=4)
+
+        role_row(fr, "Судья", rj, mj)
+        role_row(fr, "Голос/диалог", rv, mv)
+        lab(fr, "(модель можно вписать вручную — id зависит от провайдера)")
 
         def save():
-            url = url_var.get().strip()
-            key = key_var.get().strip()
-            if not url:
-                self._sys("URL не может быть пустым — ничего не изменено.")
+            providers = {"slot1": {"label": v1l.get().strip() or "slot1",
+                                   "kind": v1t.get().strip() or "openai",
+                                   "base_url": v1u.get().strip(), "key_name": "slot1"}}
+            if on2.get() and v2u.get().strip():
+                providers["slot2"] = {"label": v2l.get().strip() or "slot2",
+                                      "kind": v2t.get().strip() or "openai",
+                                      "base_url": v2u.get().strip(), "key_name": "slot2"}
+            if not providers["slot1"]["base_url"]:
+                self._sys("base_url слота 1 не может быть пустым — не сохранено.")
                 return
+            roles = {"judge": rj.get(), "voice": rv.get()}
+            for rk in ("judge", "voice"):
+                if roles[rk] == "slot2" and "slot2" not in providers:
+                    roles[rk] = "slot1"
             try:
-                config.save_base_url(url)
-                config.save_api_key(key, self.cfg)
+                config.save_providers(providers, roles)
+                config.save_models(self.cfg, judge=mj.get().strip(), voice=mv.get().strip())
+                config.save_key(self.cfg, "slot1", v1k.get().strip())
+                if "slot2" in providers:
+                    config.save_key(self.cfg, "slot2", v2k.get().strip())
             except Exception as e:
-                self._sys(f"Не удалось сохранить настройки провайдера: {e}")
+                self._sys(f"Не удалось сохранить: {e}")
                 return
             self.cfg = config.load_config()
             self.pc = config.provider_conf(self.cfg)
-            self._sys(f"Провайдер обновлён: URL={url}; токен: {'задан' if key else 'пуст'}.")
+            self.m_judge.set(mj.get().strip())
+            self.m_voice.set(mv.get().strip())
+            self._update_models_label()
+            self._sys(f"Сохранено: судья → {roles['judge']}, голос/диалог → {roles['voice']}.")
             w.destroy()
 
-        row = tk.Frame(w, bg=PANEL)
-        row.pack(fill="x", padx=14, pady=14)
+        row = tk.Frame(w, bg=PANEL); row.pack(fill="x", padx=14, pady=14)
         tk.Button(row, text="Сохранить", command=save, bg="#20503a", fg=WHITE,
                   relief="flat", padx=14, pady=4).pack(side="left")
         tk.Button(row, text="Закрыть", command=w.destroy, bg="#2a2f40", fg=WHITE,
@@ -1612,12 +1751,10 @@ class App(tk.Tk):
         self._chat_log.append("Пользователь: " + text[:300])
         self._chat_log = self._chat_log[-100:]
         self._begin()
-        _prm = self.pc.get("params", {})
         chat_model = self.m_voice.get() or self.pc["models"].get("chat")
         self._sys(f"Диалог…  (модель: {chat_model})")
-        ctx = {"base_url": self.pc["base_url"], "api_key": config.load_api_key(self.cfg),
-               "timeout": _prm.get("llm_timeout", 90), "retries": _prm.get("llm_retries", 1),
-               "chat_model": chat_model, "temperature": max(0.3, self.temperature.get()),
+        ctx = {"role": "voice", "chat_model": chat_model,
+               "temperature": max(0.3, self.temperature.get()),
                "brief": self._analysis_brief, "history": self._chat_context(),
                "persona": self._persona_text(), "motifs": self._motifs}
         threading.Thread(target=self._worker_chat, args=(text, ctx), daemon=True).start()
@@ -1877,8 +2014,7 @@ class App(tk.Tk):
     def _worker_chat(self, text, ctx):
         try:
             from critic import advisor
-            p = Provider(ctx["base_url"], ctx["api_key"],
-                         timeout=ctx["timeout"], retries=ctx["retries"])
+            p = config.provider_for(self.cfg, ctx.get("role", "voice"))
             res = advisor.chat(p, ctx["chat_model"], self._load_concepts(), text,
                                temperature=ctx["temperature"],
                                brief=ctx["brief"], history=ctx["history"],

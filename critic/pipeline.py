@@ -3,7 +3,6 @@
 
 from . import (analyzer, config, consensus, forms, genre, judge, lang as langmod,
                normalize, structures, verdict, voice)
-from . import provider as prov
 from .knowledge import (examples_for, load_concepts, load_examples,
                         load_examples_local, load_labels, load_rubric,
                         preferred_folders)
@@ -65,16 +64,15 @@ def review(text, cfg=None, use_llm=True, temperature=0.0, judge_fn=None, tone=No
         return out
 
     params = pc.get("params", {})
-    p = prov.Provider(pc["base_url"], config.load_api_key(cfg),
-                      timeout=params.get("llm_timeout", 90),
-                      retries=params.get("llm_retries", 1))
+    p_judge = config.provider_for(cfg, "judge")      # провайдер по роли (D-195)
+    p_voice = config.provider_for(cfg, "voice")
     jm = pc["models"].get("judge") or pc["models"].get("voice")
     # автоопределение жанра (лёгкой моделью) → включаем фильтр по жанру (D-54)
     if params.get("genre_autodetect", True):
         try:
             if progress:
                 progress("определяю жанр")
-            g = genre.detect(p, pc["models"].get("chat") or jm, ctx["norm"])
+            g = genre.detect(p_voice, pc["models"].get("chat") or jm, ctx["norm"])
             if g:
                 ctx["form"]["genre"] = g
                 ctx["selected"] = select(ctx["concepts"], ctx["form"])
@@ -95,7 +93,7 @@ def review(text, cfg=None, use_llm=True, temperature=0.0, judge_fn=None, tone=No
     hint = (f"РАСПОЗНАННЫЕ ЖАНРЫ (genre.detect): {', '.join(genres)}. "
             "Ось genre — мультизначная: перечисли все подходящие жанры.") if genres else ""
     items, meta = consensus.run_adaptive(
-        p, jm, ctx["labels"], ctx["facets"], ctx["norm"],
+        p_judge, jm, ctx["labels"], ctx["facets"], ctx["norm"],
         min_runs=params.get("n_runs_min", 2), max_runs=params.get("n_runs_max", 3),
         temperature=temperature, judge_fn=judge_fn, norm_text=ctx["norm"], few_shot=fs,
         parallel_first=params.get("judge_parallel_first", 2),
@@ -131,7 +129,7 @@ def review(text, cfg=None, use_llm=True, temperature=0.0, judge_fn=None, tone=No
     if progress:
         progress("пишу отзыв")
     try:
-        text_out = voice.compose(p, vm, script, tone=tone or pc.get("persona"),
+        text_out = voice.compose(p_voice, vm, script, tone=tone or pc.get("persona"),
                                  soft_target=tuple(pc.get("output", {}).get("soft_target_sentences", [4, 8])),
                                  guide=guide, motifs=motifs,
                                  timeout=params.get("voice_timeout", 90),

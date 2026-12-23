@@ -13,6 +13,84 @@ from critic.knowledge import load_labels, load_rubric  # noqa: E402
 from critic.provider import Provider, ProviderError  # noqa: E402
 
 
+class TestProviders(unittest.TestCase):
+    def test_make_provider_kind(self):
+        import critic.provider as prov
+        self.assertIsInstance(prov.make_provider("anthropic", "https://x/v1", "k"),
+                              prov.AnthropicProvider)
+        self.assertIsInstance(prov.make_provider("openai", "https://x/v1", "k"),
+                              prov.OpenAIProvider)
+        self.assertIsInstance(prov.make_provider("", "https://x/v1", "k"), prov.OpenAIProvider)
+
+    def test_anthropic_request_and_parse(self):
+        import critic.provider as prov
+        cap = {}
+
+        def fake_post(url, headers, body, timeout, retries):
+            cap.update(url=url, headers=headers, body=body)
+            return {"content": [{"type": "text", "text": "привет"}]}
+
+        orig = prov._post
+        prov._post = fake_post
+        try:
+            p = prov.AnthropicProvider("https://api.anthropic.com/v1", "secret")
+            out = p.chat("claude-x", [{"role": "system", "content": "sys"},
+                                      {"role": "user", "content": "hi"}], json_mode=True)
+        finally:
+            prov._post = orig
+        self.assertEqual(out, "привет")
+        self.assertTrue(cap["url"].endswith("/v1/messages"))
+        self.assertEqual(cap["headers"]["x-api-key"], "secret")
+        self.assertIn("anthropic-version", cap["headers"])
+        self.assertEqual(cap["body"]["system"], "sys")
+        self.assertEqual(cap["body"]["messages"], [{"role": "user", "content": "hi"}])
+        self.assertNotIn("response_format", cap["body"])
+        self.assertIn("max_tokens", cap["body"])
+
+    def test_openai_400_fallback_without_json_mode(self):
+        import critic.provider as prov
+        calls = []
+
+        def fake_post(url, headers, body, timeout, retries):
+            calls.append(dict(body))
+            if "response_format" in body:
+                raise prov.ProviderError("HTTP 400: bad response_format")
+            return {"choices": [{"message": {"content": "ok"}}]}
+
+        orig = prov._post
+        prov._post = fake_post
+        try:
+            p = prov.OpenAIProvider("https://gw/v1", "k")
+            out = p.chat("m", [{"role": "user", "content": "x"}], json_mode=True)
+        finally:
+            prov._post = orig
+        self.assertEqual(out, "ok")
+        self.assertEqual(len(calls), 2)
+        self.assertNotIn("response_format", calls[-1])
+
+    def test_provider_for_roles(self):
+        from critic import config
+        import critic.provider as prov
+        cfg = {"providers": {"slot1": {"kind": "openai", "base_url": "https://a/v1"},
+                             "slot2": {"kind": "anthropic", "base_url": "https://b/v1"}},
+               "roles": {"judge": "slot2", "voice": "slot1"}, "params": {}}
+        ok = config.load_key
+        config.load_key = lambda cfg, name="slot1": "k"
+        try:
+            self.assertIsInstance(config.provider_for(cfg, "judge"), prov.AnthropicProvider)
+            self.assertIsInstance(config.provider_for(cfg, "voice"), prov.OpenAIProvider)
+        finally:
+            config.load_key = ok
+
+    def test_providers_legacy_fallback(self):
+        from critic import config
+        cfg = {"provider": {"name": "requesty", "base_url": "https://r/v1"}}
+        pv = config.providers(cfg)
+        self.assertEqual(pv["slot1"]["kind"], "openai")
+        self.assertEqual(pv["slot1"]["base_url"], "https://r/v1")
+        self.assertEqual(config.roles(cfg), {"judge": "slot1", "voice": "slot1"})
+
+
 class TestMultiAxes(unittest.TestCase):
     def test_canon_multi_order_independent(self):
         vals = ["a", "b", "c"]

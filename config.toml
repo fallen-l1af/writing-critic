@@ -76,3 +76,22 @@ soft_target_sentences = [10, 30]
 [secrets]
 # Путь к файлу с ключом. По умолчанию — рядом с проектом (в .gitignore).
 path = "secrets.toml"
+
+# === providers (правятся в окне «Модели и провайдеры»; D-195) ===
+[providers.slot1]
+label = "requesty"
+kind = "openai"
+base_url = "https://router.requesty.ai/v1"
+key = "slot1"
+
+# слот 2 (необязательный). Для Claude: kind = "anthropic"
+# [providers.slot2]
+# label = "claude"
+# kind = "anthropic"
+# base_url = "https://api.anthropic.com/v1"
+# key = "slot2"
+
+[roles]
+judge = "slot1"
+voice = "slot1"
+# === /providers ===
