@@ -51,7 +51,7 @@ const pause = (ms) => new Promise((ok) => setTimeout(ok, ms));
 // tell: что сейчас с этим запросом — видно в строке ожидания.
 async function ask({ url, headers, body, timeout, retries }, tell) {
   for (let attempt = 0; ; attempt++) {
-    const res = await post(url, headers, body, Math.min(timeout, QUIET), tell);
+    const res = await post(url, headers, body, timeout, tell);
     if (!res.again || attempt >= retries) {
       tell(res.error ? "нет ответа" : "готово");
       return res.error ? { error: res.error } : { data: res.data };
@@ -63,12 +63,19 @@ async function ask({ url, headers, body, timeout, retries }, tell) {
 
 // Ответ просим потоком: он идёт минутами, а браузеры обрывают запрос, по которому долго нет ни байта.
 // Поэтому timeout здесь — предел молчания, а не всего ответа. Пустые «я ещё тут» от сервиса молчание не прерывают.
-const QUIET = 300;
+// Модель, которая уже присылала раздумья, долго молчать не должна; остальным даём больше.
+const QUIET = 300, QUIET_THINKER = 120, thinkers = new Set();
 
 async function post(url, headers, body, timeout, tell) {
   const abort = new AbortController();
-  let timer;
-  const alive = () => { clearTimeout(timer); timer = setTimeout(() => abort.abort(), timeout * 1000); };
+  const who = `${url} ${body.model}`;
+  let timer, limit;
+  const alive = (thinks) => {
+    if (thinks) thinkers.add(who);
+    limit = Math.min(timeout, thinkers.has(who) ? QUIET_THINKER : QUIET);
+    clearTimeout(timer);
+    timer = setTimeout(() => abort.abort(), limit * 1000);
+  };
   alive();
   if (headers["x-api-key"]) headers = { ...headers, "anthropic-dangerous-direct-browser-access": "true" };  // так Anthropic пускает страницы
   try {
@@ -84,7 +91,7 @@ async function post(url, headers, body, timeout, tell) {
     return await collect(r.body, alive, tell);
   } catch (e) {
     const quiet = abort.signal.aborted;
-    return { error: quiet ? `модель не отвечает ${timeout} с` : `нет связи с ${new URL(url).host} (${e.message})`, again: true, quiet };
+    return { error: quiet ? `модель не отвечает ${limit} с` : `нет связи с ${new URL(url).host} (${e.message})`, again: true, quiet };
   } finally {
     clearTimeout(timer);
   }
@@ -94,7 +101,7 @@ async function post(url, headers, body, timeout, tell) {
 // У OpenAI-совместимых сервисов кусок текста лежит в choices, у Anthropic — в событиях с полем type.
 async function collect(stream, alive, tell) {
   const reader = stream.pipeThrough(new TextDecoderStream()).getReader();
-  let rest = "", content = "", finish = null, ended = false, claude = false;
+  let rest = "", content = "", note = "", finish = null, ended = false, claude = false;
   for (;;) {
     const { done, value } = await reader.read();
     const lines = (rest + (value || "")).split(/\r?\n/);
@@ -105,7 +112,10 @@ async function collect(stream, alive, tell) {
       if (text === "[DONE]") { ended = true; continue; }
       let d;
       try { d = JSON.parse(text); } catch { continue; }
-      alive();
+      const delta = d.type ? d.delta : d.choices?.[0]?.delta;
+      const thinks = d.content_block?.type === "thinking" || !!(delta?.thinking || delta?.reasoning_content || delta?.reasoning);
+      alive(thinks);
+      note = thinks ? "размышляет" : note || "сервис на связи";
       if (d.error) return { error: `Сбой запроса: ${d.error.message || JSON.stringify(d.error).slice(0, 400)}`, again: true };
       if (d.type) {
         claude = true;
@@ -118,7 +128,8 @@ async function collect(stream, alive, tell) {
       content += choice?.delta?.content || "";
       finish = choice?.finish_reason || finish;
     }
-    if (content) tell(`пришло ${content.length} зн.`);
+    if (content) note = `пришло ${content.length} зн.`;
+    if (note) tell(note);
     if (done) break;
   }
   if (!ended && !finish) return { error: "Сбой запроса: связь оборвалась посреди ответа", again: true };
