@@ -1,27 +1,27 @@
 # Варианты промпта судьи, температура 0
 
-Ответов: 92. Рассказов, где ответили все варианты: 14; сводка — только по ним.
+Ответов: 95. Рассказов, где ответили все варианты: 15; сводка — только по ним.
 
 | вариант | ответов | кругов | рассказов с кругом | не разобрано | секунд | раздумий, зн. | первый проход без цитат, зн. | ярлыков по делу | с цитатой | выдумано цитат | без нужной цитаты | важных находок | прогоны совпали |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| old | 28 | 0 | 0 | 0 | 207 | 10707 | 6400 | 51 | 20 | 1.5 | 20.4 | 21 | 100% |
-| v3 | 28 | 0 | 0 | 0 | 163 | 10770 | 6370 | 71 | 55 | 1.7 | 0.4 | 34 | 100% |
-| v4 | 28 | 0 | 0 | 0 | 156 | 12634 | 6131 | 70 | 56 | 2.5 | 0.9 | 34 | 100% |
+| old | 30 | 0 | 0 | 0 | 207 | 10676 | 6465 | 51 | 21 | 1.5 | 19.7 | 21 | 100% |
+| v3 | 30 | 0 | 0 | 0 | 163 | 10807 | 6364 | 70 | 55 | 1.6 | 0.5 | 34 | 100% |
+| v4 | 29 | 0 | 0 | 0 | 157 | 12729 | 6146 | 69 | 56 | 2.4 | 1.1 | 34 | 100% |
 
 ## Согласие вариантов на одних и тех же рассказах
 
 | пара | рассказов | ярлыки | важные находки |
 |---|---|---|---|
-| old и v3 | 14 | 86% | 49% |
-| old и v4 | 14 | 86% | 50% |
-| v3 и v4 | 14 | 90% | 77% |
+| old и v3 | 15 | 85% | 50% |
+| old и v4 | 15 | 85% | 50% |
+| v3 и v4 | 15 | 89% | 76% |
 
 ## Что сдвинулось относительно первого варианта
 
 Оси, где значение менялось чаще всего.
 
-- v3: dialogue.presence: minimal → moderate (4); architecture.fit_freytag: strong → partial (3); dialogue.distinct_voices: yes → partial (3); architecture.fit_story-circle: partial → weak (3); architecture.fit_kishotenketsu: none → partial (3); architecture.fit_freytag: partial → strong (2); architecture.turn_reframe: yes → no (2); architecture.fit_three-act: strong → partial (2); architecture.fit_kishotenketsu: none → weak (2); dialogue.presence: dominant → moderate (2); imagery.motif: absent → effective (2); hook.opening_line: neutral → strong (2)
-- v4: dialogue.presence: minimal → moderate (4); dialogue.presence: dominant → moderate (3); architecture.fit_three-act: partial → weak (2); architecture.turn_reframe: yes → no (2); imagery.motif: absent → effective (2); narration.person: third-omniscient → third-limited (2); hook.opening_line: strong → neutral (2); architecture.fit_story-circle: partial → weak (2); architecture.fit_freytag: partial → weak (2); immersion.world_specificity: rich → generic (2); prose.authorial_voice: distinct → generic (2); arc.want_need_gap: partial → clear (1)
+- v3: dialogue.presence: minimal → moderate (4); architecture.fit_freytag: strong → partial (3); character-appeal.competence: some → yes (3); dialogue.distinct_voices: yes → partial (3); architecture.fit_story-circle: partial → weak (3); architecture.fit_kishotenketsu: none → partial (3); architecture.fit_freytag: partial → strong (2); architecture.turn_reframe: yes → no (2); architecture.fit_three-act: strong → partial (2); architecture.fit_kishotenketsu: none → weak (2); dialogue.presence: dominant → moderate (2); imagery.motif: absent → effective (2)
+- v4: dialogue.presence: minimal → moderate (4); dialogue.presence: dominant → moderate (3); narration.person: third-omniscient → third-limited (3); architecture.fit_three-act: partial → weak (2); architecture.turn_reframe: yes → no (2); imagery.motif: absent → effective (2); architecture.inciting_incident: missing → early (2); architecture.fit_three-act: none → weak (2); hook.opening_line: strong → neutral (2); pacing.pace: slow → steady (2); architecture.fit_story-circle: partial → weak (2); character-appeal.competence: some → yes (2)
 
 ## Ответ по готовым раздумьям
 
@@ -45,7 +45,7 @@
 | doyle-poslednee-delo-holmsa-nachalo | 176 / 8 / 54 / 29 | 160 / 11 / 67 / 47 | 264 / 24 / 60 / 53 |
 | doyle-v-pustom-dome-nachalo | 253 / 17 / 42 / 12 | 133 / 9 / 58 / 44 | 109 / 8 / 55 / 38 |
 | gogol-viy-nachalo | 197 / 9 / 51 / 14 | 158 / 10 / 69 / 56 | 107 / 8 / 58 / 31 |
-| london-sila-silnyh-nachalo | 211 / 10 / 53 / 28 | 166 / 11 / не разобран |  |
+| london-sila-silnyh-nachalo | 211 / 10 / 53 / 28 | 166 / 11 / 64 / 45 | 174 / 15 / 62 / 38 |
 | london-vkus-myasa-nachalo | 201 / 9 / 57 / 28 | 137 / 8 / 73 / 45 | 139 / 11 / 76 / 66 |
 | poe-serdce-oblichitel | 185 / 7 / 65 / 42 | 141 / 9 / 72 / 60 | 115 / 9 / 72 / 65 |
 | reid-legenda-o-belom-kone | 223 / 13 / 44 / 16 | 200 / 15 / 67 / 59 | 183 / 15 / 68 / 60 |
