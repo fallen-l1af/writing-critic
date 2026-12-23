@@ -1417,8 +1417,8 @@ class App(tk.Tk):
         except Exception: pass
         w.title("Модели и провайдеры")
         w.configure(bg=PANEL)
-        w.geometry("660x780")
-        w.minsize(560, 620)
+        w.geometry("800x800")
+        w.minsize(680, 640)
 
         pv = config.providers(self.cfg)
         rl = config.roles(self.cfg)
