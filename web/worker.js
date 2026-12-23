@@ -78,7 +78,7 @@ const pause = (ms) => new Promise((ok) => setTimeout(ok, ms));
 async function ask({ url, headers, body: question, timeout, retries, finish: words, must }, tell) {
   const waits = retries ? [10, 20, 30, 30, 60, 60, 60] : [];     // как BUSY_WAITS в critic/provider.py
   const same = url + JSON.stringify(question);
-  let body = cured.get(same) || question, heat = body.temperature, circles = 0, finish = null;
+  let body = cured.get(same) || question, heat = body.temperature, circles = 0, finish = null, lucky = false;
   for (let attempt = 0; ; attempt++) {
     const res = await post(url, headers, body, timeout, tell);
     if (/^HTTP 429/.test(res.error) && !res.error.includes("insufficient_quota")) {
@@ -92,8 +92,10 @@ async function ask({ url, headers, body: question, timeout, retries, finish: wor
     }
     if (body === finish && (res.data ? !complete(res.data) : /^HTTP 400/.test(res.error)))     // не умеет отвечать без раздумий
       Object.assign(res, { data: null, error: "модель ходит по кругу в раздумьях", again: true, circle: true });
-    if (res.circle && !finish && res.thoughts && decided(must, res.thoughts)) {
-      tell("модель пошла по кругу, прошу ответить по её раздумьям");
+    if ((res.circle || res.broken && must.length) && !finish && res.thoughts && decided(must, res.thoughts)) {
+      tell(res.circle ? "модель пошла по кругу, прошу ответить по её раздумьям"
+        : "связь оборвалась, прошу ответить по готовым раздумьям");
+      lucky = !res.circle;                            // после обрыва это случай, а не лекарство от круга: не запоминаем
       body = finish = { ...question, reasoning_effort: "none", messages: [...question.messages,
         { role: "assistant", content: res.thoughts }, { role: "user", content: words }] };
       await pause(1500);
@@ -109,7 +111,7 @@ async function ask({ url, headers, body: question, timeout, retries, finish: wor
       continue;
     }
     if (!res.again || attempt >= retries) {
-      if (res.data && body !== question) cured.set(same, body);
+      if (res.data && body !== question && !lucky) cured.set(same, body);
       tell(res.error ? "нет ответа" : "готово");
       return res.error ? { error: res.error } : { data: res.data };
     }
@@ -177,7 +179,10 @@ async function collect(stream, alive, tell) {
   const reader = stream.pipeThrough(new TextDecoderStream()).getReader();
   let rest = "", content = "", thoughts = "", checked = 0, note = "", finish = null, ended = false, claude = false;
   for (;;) {
-    const { done, value } = await reader.read();
+    const { done, value } = await reader.read().catch((e) => {
+      if (e.name === "AbortError") throw e;
+      return { done: true };                          // обрыв связи — просто конец: ответ без завершения считается оборванным
+    });
     const lines = (rest + (value || "")).split(/\r?\n/);
     rest = done ? "" : lines.pop();
     for (const line of lines) {
@@ -216,7 +221,8 @@ async function collect(stream, alive, tell) {
     if (note) tell(content ? `пишет ответ, ${content.length} зн.` : note);
     if (done) break;
   }
-  if (!ended && !finish) return { error: "Сбой запроса: связь оборвалась посреди ответа", again: true };
+  if (!ended && !finish)
+    return { error: "Сбой запроса: связь оборвалась посреди ответа", again: true, broken: true, thoughts: claude ? "" : thoughts };
   if (claude) return { data: { content: [{ type: "text", text: content }], stop_reason: finish } };
   return { data: { choices: [{ message: { role: "assistant", content }, finish_reason: finish }] } };
 }

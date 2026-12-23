@@ -7,6 +7,7 @@
 `messages` = [{"role": "system"|"user"|"assistant", "content": str}].
 """
 
+import http.client
 import json
 import re
 import time
@@ -55,6 +56,14 @@ class Circle(Exception):
         self.thoughts = thoughts
 
 
+class Broken(ProviderError):
+    """Связь оборвалась посреди ответа; `thoughts` — раздумья, которые успели прийти."""
+
+    def __init__(self, thoughts=""):
+        super().__init__("связь оборвалась посреди ответа")
+        self.thoughts = thoughts
+
+
 def must_name(body):
     """Оси меню судьи из запроса: пока в раздумьях названы не все, отвечать по ним рано. У прочих запросов пусто."""
     text = "\n".join(str(m.get("content")) for m in body.get("messages") or [])
@@ -88,6 +97,7 @@ def _post(url, headers, body, timeout, retries):
     heat = body.get("temperature")
     attempt = circles = 0
     finish = None
+    lucky = False                                 # ответ по раздумьям после обрыва — случай, а не лекарство от круга
     while True:
         tell("жду ответа")
         again, circled, note = True, False, "сбой у сервиса, спрашиваю ещё раз"
@@ -95,7 +105,7 @@ def _post(url, headers, body, timeout, retries):
             data = _stream(url, headers, body, timeout, tell)
             if body is finish and not _complete(data):
                 raise Circle
-            if body is not question:
+            if body is not question and not lucky:
                 _cured[same] = body
             tell("готово")
             return data
@@ -113,6 +123,14 @@ def _post(url, headers, body, timeout, retries):
             if finish is None and e.thoughts and decided(question, e.thoughts):
                 tell("модель пошла по кругу, прошу ответить по её раздумьям")
                 body = finish = finishing(question, e.thoughts)
+                time.sleep(1.5)
+                continue
+        except Broken as e:
+            last = ProviderError(f"Сбой запроса: {e}")
+            if finish is None and must_name(question) and decided(question, e.thoughts):
+                tell("связь оборвалась, прошу ответить по готовым раздумьям")
+                body = finish = finishing(question, e.thoughts)
+                lucky = True
                 time.sleep(1.5)
                 continue
         except TimeoutError:
@@ -135,6 +153,16 @@ def _post(url, headers, body, timeout, retries):
         time.sleep(1.5 * attempt)
 
 
+def _lines(r):
+    """Строки потока. Обрыв связи — просто конец: ответ без завершения и так считается оборванным."""
+    try:
+        yield from r
+    except TimeoutError:
+        raise
+    except (OSError, http.client.HTTPException):
+        return
+
+
 def _stream(url, headers, body, timeout, tell):
     """Один запрос. Собирает поток в тот же JSON, что приходит без потока: у OpenAI-совместимых сервисов кусок
     текста лежит в choices, у Anthropic — в событиях с полем type."""
@@ -148,7 +176,7 @@ def _stream(url, headers, body, timeout, tell):
         content = thoughts = note = shown = ""
         checked = told = 0
         finish, ended, claude = None, False, False
-        for raw in r:
+        for raw in _lines(r):
             line = raw.decode("utf-8", "replace").strip()
             try:
                 d = json.loads(line[5:]) if line.startswith("data:") else None
@@ -191,7 +219,7 @@ def _stream(url, headers, body, timeout, tell):
                 shown, told = kind, alive
                 tell(note)
     if not ended and not finish:
-        raise ProviderError("связь оборвалась посреди ответа")
+        raise Broken("" if claude else thoughts)
     if claude:
         return {"content": [{"type": "text", "text": content}], "stop_reason": finish}
     return {"choices": [{"message": {"role": "assistant", "content": content}, "finish_reason": finish}]}

@@ -223,6 +223,22 @@ class TestProviders(unittest.TestCase):
         _got, temps, _told = self._stream(named, self.GOOD, body=body)
         self.assertEqual(temps, [0.0, 0.0])
 
+    def test_broken_stream_is_answered_from_ready_thoughts(self):
+        import critic.judge as judge
+        menu = judge.menu_text({"facets": {"hook": {"axes": [{"id": "opening_line", "evidence": "required", "values": ["strong"]}]}}},
+                               ["hook"])
+        body = {"model": "m", "temperature": 0.0, "messages": [{"role": "user", "content": menu}]}
+        cut = [{"choices": [{"delta": {"reasoning": "opening_line: strong."}}]}]
+        got, temps, told = self._stream(cut, self.GOOD, body=body)
+        self.assertEqual((got["choices"][0]["message"]["content"], temps), ("Да", [0.0, 0.0]))
+        self.assertEqual(self.sent[1]["messages"][1], {"role": "assistant", "content": "opening_line: strong."})
+        self.assertIn("связь оборвалась, прошу ответить по готовым раздумьям", told)
+        early = [{"choices": [{"delta": {"reasoning": "Начну разбор."}}]}]
+        self._stream(early, self.GOOD, body=body)
+        self.assertEqual(self.sent[1]["messages"], body["messages"])
+        self._stream(cut, self.GOOD)                                  # не судья: закончены ли раздумья, не узнать
+        self.assertEqual(self.sent[1]["messages"], [])
+
     def test_circle_is_asked_again_warmer(self):
         empty = [{"choices": [{"delta": {}, "finish_reason": "stop"}]}]
         got, temps, told = self._stream(self.CIRCLE, empty, self.GOOD)
@@ -1077,6 +1093,19 @@ class TestInventedEvidence(unittest.TestCase):
         for bad in ("", "…", "Анна убила мужа", "Анна вошла в тёмный дом и закричала от ужаса",
                     "зажгла лампу … Анна вошла", "Анна … она … дверь", "вошла\", \"убила", "тояло утро", "Анна вош"):
             self.assertFalse(judge.quote_in_text(bad, text), bad)
+
+    def test_miscopied_quote_becomes_the_real_one(self):
+        story = "Ему захотелось во что бы то ни стало завладеть им. Он лёг на диван и… помер. Стояло у́тро в саду."
+        plain = judge._plain(story)
+        for said, real in (("Ему захотелось во что бы то ни было завладеть им", "Ему захотелось во что бы то ни стало завладеть им"),
+                           ("Придя домой... он лег на диван и… помер.", "он лег на диван и… помер."),
+                           ("ему хотелось во что бы то ни стало", "Ему захотелось во что бы то ни стало"),
+                           ("стояло утро в саду", "стояло утро в саду"),
+                           ("Стояла утро в саду", "Стояло у́тро в саду")):
+            self.assertEqual(judge.real_quote(said, story, plain), real)
+            self.assertTrue(judge.quote_in_text(real, plain), real)
+        for fake in ("", "герой не меняется в ходе сцены", "Был пасмурный вторник", "диван... сад", "он лёг на стол и уснул"):
+            self.assertEqual(judge.real_quote(fake, story, plain), fake)
 
     def test_judge_drops_invented_and_missing(self):
         d = self._once(("hook", "opening_line", "weak", "Был пасмурный вторник"),
