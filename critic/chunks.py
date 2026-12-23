@@ -10,6 +10,8 @@
 
 from collections import OrderedDict
 
+from . import quotes as quotes_mod
+
 facets_ru = {
     "architecture": "Структура", "worldbuilding": "Мир", "character-appeal": "Персонажи",
     "arc": "Арка героя", "theme": "Тема", "dialogue": "Диалог", "prose": "Стиль/проза",
@@ -432,6 +434,8 @@ def brief(script, chunks, concept_names=None, max_minor=None, intents=None):
             lines.append(_line("-", e, concept_names))
         for it in c["notes"][:NOTES_MAX]:
             lines.append(_note_line(it))
+        if c.get("quote"):
+            lines.append(quotes_mod.brief_line(c["quote"]))
         if c.get("guide"):
             lines.append("  раздел методички: " + "; ".join("§" + g for g in c["guide"]))
     return "\n".join(lines)

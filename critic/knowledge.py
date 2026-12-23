@@ -41,6 +41,21 @@ def load_examples(path=None):
         return yaml.safe_load(f)
 
 
+def load_quotes(path=None):
+    """Цитаты для голоса: quotes.txt + quotes_local.txt (не-PD, если файл есть)."""
+    out = []
+    for p in ([path] if path else [C / "quotes.txt", C / "quotes_local.txt"]):
+        if Path(p).exists():
+            with open(p, encoding="utf-8") as f:
+                out += (yaml.safe_load(f) or {}).get("quotes") or []
+    return out
+
+
+def load_manifest(path=None):
+    with open(path or C / "fixtures" / "manifest.txt", encoding="utf-8") as f:
+        return yaml.safe_load(f)
+
+
 def load_literature(path=None):
     with open(path or C / "literature.txt", encoding="utf-8") as f:
         return yaml.safe_load(f)
@@ -60,7 +75,7 @@ def preferred_folders(path=None):
     return {x for x in out if x}
 
 
-def _author_folder(fixture):
+def author_folder(fixture):
     m = __import__("re").match(r"(sources/(?:pd|local)/[^/]+)", fixture or "")
     return m.group(1) if m else ""
 
@@ -97,7 +112,7 @@ def examples_for(entries, concepts, facets, limit=6, preferred=None):
     def prio(e):
         # приоритет — ТОЛЬКО по выбранным (preferred) авторам; «локальность» сама
         # по себе приоритета НЕ даёт (локальный автор без выбора → неприоритетный).
-        return 0 if _author_folder(e.get("fixture", "")) in preferred else 1
+        return 0 if author_folder(e.get("fixture", "")) in preferred else 1
 
     elig = [e for e in (entries or [])
             if e.get("concept") in high

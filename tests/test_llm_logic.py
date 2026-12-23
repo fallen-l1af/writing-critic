@@ -230,6 +230,120 @@ class TestIntentsAndNotes(unittest.TestCase):
         self.assertIn("[ведущее]", b)
 
 
+class TestQuotes(unittest.TestCase):
+    POE, WELLS = "sources/pd/poe", "sources/pd/wells"
+
+    @staticmethod
+    def _q(text, author, folder, *axes):
+        return {"text": text, "author": author, "title": "Т", "folder": folder,
+                "axes": {tuple(a.split(".")) for a in axes}, "why": "w", "rank": 0}
+
+    def _chunks(self, *axes, level="significant"):
+        from critic import chunks
+        crit = [{"facet": f, "axis": a, "value": "x", "level": level, "severity": 0.9 - i / 10}
+                for i, (f, a) in enumerate(x.split(".") for x in axes)]
+        return chunks.build({"critique_significant": crit})
+
+    def test_pool_is_verbatim_and_signed(self):
+        import re as _re
+        from critic import quotes
+        from critic.knowledge import C, load_quotes
+        for e in load_quotes(C / "quotes.txt"):
+            txt = (C / "fixtures" / e["fixture"]).read_text(encoding="utf-8")
+            self.assertIn(e["quote"], _re.sub(r"\s+", " ", txt))
+        pool = quotes.pool()
+        self.assertTrue(all(q["author"] and q["axes"] for q in pool))
+        for folder in (self.POE, self.WELLS, "sources/pd/doyle", "sources/pd/verne"):
+            self.assertTrue(any(q["folder"] == folder for q in pool), folder)
+
+    def test_attach_preferred_first_and_budget(self):
+        from critic import chunks, quotes
+        cs = self._chunks("theme.controlling_idea", "dialogue.subtext")
+        before = chunks.total_budget(cs)[0]
+        pool = [self._q("чужая цитата о теме", "Чехов", "sources/pd/chekhov", "theme.controlling_idea"),
+                self._q("цитата любимого автора", "По", self.POE, "dialogue.subtext")]
+        got = quotes.attach(cs, pool, preferred={self.POE})
+        self.assertEqual([q["author"] for q in got], ["По"])       # тем мало — одна цитата
+        self.assertEqual(chunks.total_budget(cs)[0], before + quotes.QUOTE_BONUS)
+        self.assertIn("ЦИТАТА [Ц1]", chunks.brief({}, cs))
+
+    def test_attach_limit_distinct_and_stable(self):
+        from critic import quotes
+        axes = ("theme.controlling_idea", "dialogue.subtext", "arc.agency",
+                "character-appeal.flaw", "worldbuilding.specificity")
+        pool = [self._q(f"цитата {i} про {a}", au, fo, a) for i, a in enumerate(axes)
+                for au, fo in (("По", self.POE), ("Уэллс", self.WELLS))]
+        runs = [quotes.attach(self._chunks(*axes), pool, preferred={self.POE, self.WELLS},
+                              seed="h") for _ in range(3)]
+        self.assertEqual(len(runs[0]), quotes.QUOTES_MAX)
+        self.assertEqual({q["author"] for q in runs[0]}, {"По", "Уэллс"})
+        self.assertEqual([q["n"] for q in runs[0]], [1, 2])
+        self.assertEqual(runs[0], runs[1])
+        self.assertEqual(runs[1], runs[2])
+
+    def test_attach_spreads_over_clusters(self):
+        from critic import quotes
+        cs = self._chunks("arc.agency", "architecture.climax", "theme.controlling_idea",
+                          "worldbuilding.specificity")
+        pool = [self._q("цитата про героя", "По", self.POE, "arc.agency"),
+                self._q("цитата про пик", "Уэллс", self.WELLS, "architecture.climax"),
+                self._q("цитата про смысл", "Уэллс", self.WELLS, "theme.controlling_idea")]
+        got = quotes.attach(cs, pool, preferred={self.POE, self.WELLS})
+        self.assertEqual([q["axis"] for q in got], ["arc.agency", "theme.controlling_idea"])
+
+    def test_attach_skips_minor_foreign_axis_and_own_story(self):
+        from critic import quotes
+        pool = [self._q("Минутная стрелка двигалась", "По", self.POE, "theme.controlling_idea")]
+        self.assertEqual(quotes.attach(self._chunks("arc.agency"), pool, preferred=set()), [])
+        self.assertEqual(quotes.attach(self._chunks("theme.controlling_idea"), pool, preferred=set(),
+                                       story="Тут Минутная  стрелка\nдвигалась сама."), [])
+        self.assertEqual(quotes.attach(self._chunks("prose.density", level="minor"),
+                                       pool, preferred=set()), [])
+
+    def test_render(self):
+        from critic import quotes
+        qs = [{"n": 1, "text": "Тихо «скрипнул» пол.", "author": "По", "title": "Дом"},
+              {"n": 2, "text": "и стало темно", "author": "Уэллс", "title": ""}]
+        out = quotes.render("[умилена] Гляди: «[Ц1]» Видишь? А тут [ц 2], вот. [Ц1] [Ц7]", qs)
+        self.assertEqual(out, "[умилена] Гляди: «Тихо „скрипнул“ пол» (По, «Дом»). Видишь? "
+                              "А тут «…и стало темно…» (Уэллс), вот.")
+        typed = quotes.render("Вот: «Тихо «скрипнул» пол.» Да.", qs)   # модель переписала сама
+        self.assertEqual(typed, "Вот: «Тихо „скрипнул“ пол» (По, «Дом»). Да.")
+        self.assertEqual(quotes.used("нет меток [Ц9]", qs), set())
+
+    def test_compose_inserts_quote_and_asks_again_if_missing(self):
+        from critic import quotes
+
+        class P:
+            def __init__(self, *answers):
+                self.answers, self.seen = list(answers), []
+
+            def chat(self, model, msgs, **kw):
+                self.seen.append(msgs)
+                return self.answers.pop(0)
+
+        body = "[задумчива] Похоже, ты хотел тайну. Но она спряталась. Жалко же! "
+        cs = self._chunks("theme.controlling_idea")
+        quotes.attach(cs, [self._q("Старик умер молча", "По", self.POE, "theme.controlling_idea")],
+                      preferred=set())
+        p = P(body, body + "Смотри: [Ц1] Попробуй так же.")
+        out = voice.compose(p, "m", {}, chunks=cs)
+        self.assertEqual(len(p.seen), 2)
+        self.assertIn("4–7", p.seen[0][1]["content"])
+        self.assertIn("[Ц1]", p.seen[1][-1]["content"])
+        self.assertIn("«Старик умер молча…» (По, «Т»).", out)
+        self.assertNotIn("[Ц", out)
+
+    def test_compose_without_quotes_forbids_inventing(self):
+        class P:
+            def chat(self, model, msgs, **kw):
+                self.prompt = msgs[1]["content"]
+                return "Раз. Два! Три?"
+        p = P()
+        voice.compose(p, "m", {}, chunks=self._chunks("theme.controlling_idea"))
+        self.assertIn("Не цитируй писателей по памяти", p.prompt)
+
+
 class TestPersonaUser(unittest.TestCase):
     def test_meta_and_user_line(self):
         from critic import persona

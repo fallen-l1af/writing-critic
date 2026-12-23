@@ -1,0 +1,304 @@
+# =====================================================================
+# QUOTES — литературные цитаты для голоса критика (D-208)
+# ---------------------------------------------------------------------
+# Роль: показать автору, как приём работает у классика. Судья их НЕ видит
+# (few-shot судьи — examples.txt). Отбирает цитаты код (critic/quotes.py):
+# тема отзыва → ось находки → цитата; приоритетные авторы — первыми.
+# Дополнительно голос берёт удачные примеры из examples.txt / examples_local.txt.
+#
+# Поля:
+#   fixture — файл эталона (автор и название берутся из manifest.txt);
+#   quote   — ТОЧНАЯ подстрока fixture, 20–220 знаков (проверяет линтер);
+#   shows   — оси «facet.axis» из labels.txt, которые цитата показывает УДАЧНО;
+#   why     — одной строкой, что в ней работает (подсказка голосу).
+# Предисловия и примечания переводчиков/издателей цитатами автора не считаются.
+# Не-PD — в quotes_local.txt (тот же формат, в .gitignore).
+# =====================================================================
+
+meta:
+  schema: 1
+  updated: 2026-12-23
+
+quotes:
+
+  - id: QT-001
+    fixture: sources/pd/poe/ru-PD_poe-serdce-oblichitel.txt
+    quote: "Да! я был, — как и теперь я, — нервозен, очень, очень, страшно нервозен; но зачем вы хотите называть меня сумасшедшим?"
+    shows: [hook.opening_line, hook.genre_promise]
+    why: "первая же фраза спорит с читателем, и уже хочется знать, что рассказчик натворил"
+
+  - id: QT-002
+    fixture: sources/pd/poe/ru-PD_poe-serdce-oblichitel.txt
+    quote: "Слушайте же и наблюдайте, как здраво, как спокойно я могу рассказать вам всю историю."
+    shows: [prose.authorial_voice, dialogue.distinct_voices]
+    why: "голос выдаёт героя: чем спокойнее он себя называет, тем меньше ему веришь"
+
+  - id: QT-003
+    fixture: sources/pd/poe/ru-PD_poe-serdce-oblichitel.txt
+    quote: "Минутная стрелка на часах двигалась скорее, чем моя рука."
+    shows: [pacing.pace, pacing.pace_matches_form]
+    why: "время нарочно растянуто там, где страшнее всего"
+
+  - id: QT-004
+    fixture: sources/pd/poe/ru-PD_poe-serdce-oblichitel.txt
+    quote: "Цели здесь не было никакой, страсти — никакой. Я любил этого старика."
+    shows: [character-appeal.roundness, character-appeal.flaw]
+    why: "в герое сталкиваются любовь и злодейство, поэтому он не плоский"
+
+  - id: QT-005
+    fixture: sources/pd/poe/ru-PD_poe-serdce-oblichitel.txt
+    quote: "Он становился все громче, громче и громче! А полицейские все еще шутливо болтали и смеялись."
+    shows: [tension-rhythm.wave, pacing.event_density]
+    why: "напряжение растёт на контрасте: внутри грохот, а вокруг болтовня"
+
+  - id: QT-006
+    fixture: sources/pd/poe/ru-PD_poe-serdce-oblichitel.txt
+    quote: "Я задыхался, а полицейские все еще ничего не слышали."
+    shows: [immersion.pov_consistency, prose.psychic_distance]
+    why: "мы заперты в голове героя и знаем только то, что слышит он"
+
+  - id: QT-007
+    fixture: sources/pd/poe/ru-PD_poe-serdce-oblichitel.txt
+    quote: "Это был тихий, глухой, быстрый звук, очень похожий на тот, который производят часы, завернутые в хлопчатую бумагу."
+    shows: [immersion.sensory_channels, imagery.motif]
+    why: "страх приходит через звук, и этот же звук потом возвращается"
+
+  - id: QT-008
+    fixture: sources/pd/poe/ru-PD_poe-serdce-oblichitel.txt
+    quote: "Я сознаюсь! подымите доски! вот здесь — здесь! Это бьется его гнусное сердце!"
+    shows: [architecture.climax, ending.emotional_landing, architecture.freytag_pyramid]
+    why: "пик и развязка сходятся в одном выкрике, после которого добавлять нечего"
+
+  - id: QT-009
+    fixture: sources/pd/doyle/ru-PD_doyle-poslednee-delo-holmsa.txt
+    quote: "— Вы опасаетесь чего-то? — спросил я. — Да. — Чего же? — Выстрела из-за угла."
+    shows: [architecture.inciting_incident, dialogue.dialogue_function]
+    why: "четыре короткие реплики, и история уже сдвинулась с места"
+
+  - id: QT-010
+    fixture: sources/pd/doyle/ru-PD_doyle-poslednee-delo-holmsa.txt
+    quote: "Он, как паук, сидит в центре своей паутины, а паутина расходится тысячами нитей, и он всегда чувствует содрогание каждой нити."
+    shows: [imagery.imagery_system, prose.density, imagery.symbolism]
+    why: "один образ объясняет всю власть злодея, второй уже не нужен"
+
+  - id: QT-011
+    fixture: sources/pd/doyle/ru-PD_doyle-poslednee-delo-holmsa.txt
+    quote: "— Все, о чем я хочу сказать, вы уже подумали, — ответил он. — Как, вероятно, и вы о моем ответе вам, — сказал я."
+    shows: [dialogue.subtext, dialogue.distinct_voices]
+    why: "враги говорят вежливо, а под словами идёт поединок"
+
+  - id: QT-012
+    fixture: sources/pd/doyle/ru-PD_doyle-poslednee-delo-holmsa.txt
+    quote: "Вы должны сойти с дороги, мистер Холмс, или вас растопчут."
+    shows: [tension-rhythm.stakes, architecture.act_stakes]
+    why: "цена поражения названа прямо и касается самого героя"
+
+  - id: QT-013
+    fixture: sources/pd/doyle/ru-PD_doyle-poslednee-delo-holmsa.txt
+    quote: "— Что же он сделает? — То, что сделал бы я."
+    shows: [architecture.causal_chain, arc.agency]
+    why: "каждый ход вытекает из предыдущего: противник отвечает, а не просто мешает"
+
+  - id: QT-014
+    fixture: sources/pd/doyle/ru-PD_doyle-poslednee-delo-holmsa.txt
+    quote: "— Опасность — спутница моего ремесла, — заметил я."
+    shows: [character-appeal.likeability_hook, character-appeal.competence]
+    why: "характер виден в одной спокойной реплике под угрозой"
+
+  - id: QT-015
+    fixture: sources/pd/doyle/ru-PD_doyle-poslednee-delo-holmsa.txt
+    quote: "Альпийская палка Холмса стояла по-прежнему у скалы, куда он поставил ее. Но самого Холмса не было, и я тщетно звал его."
+    shows: [prose.show_tell, tone.emotional_temperature]
+    why: "беда показана оставленной вещью, а слово «погиб» не произнесено"
+
+  - id: QT-016
+    fixture: sources/pd/doyle/ru-PD_doyle-poslednee-delo-holmsa.txt
+    quote: "Я крикнул, но в ответ до моего слуха донесся все тот же дикий крик водопада."
+    shows: [ending.final_image, ending.emotional_landing]
+    why: "потеря остаётся звуком, и объяснять чувство не приходится"
+
+  - id: QT-017
+    fixture: sources/pd/doyle/ru-PD_doyle-poslednee-delo-holmsa.txt
+    quote: "если бы я был уверен, что исполнится ваше первое предположение, то, ради общественного блага, с радостью согласился бы на второе"
+    shows: [theme.controlling_idea, theme.position_opposition, arc.change_evidence]
+    why: "идея звучит как выбор героя с ценой, а не как мораль"
+
+  - id: QT-018
+    fixture: sources/pd/doyle/ru-PD_doyle-v-pustom-dome.txt
+    quote: "Ну, а что касается пропасти, то выбраться из нее было не очень трудно по той простой причине, что я там никогда и не был."
+    shows: [architecture.turn_reframe, architecture.ten_change, ending.ending_type]
+    why: "одна фраза переворачивает всё, что мы считали известным"
+
+  - id: QT-019
+    fixture: sources/pd/doyle/ru-PD_doyle-v-pustom-dome.txt
+    quote: "Я вскочил, вытаращив на него свои глаза, и, простояв так две-три секунды, в первый и, по-видимому, в последний раз в жизни лишился чувств."
+    shows: [prose.show_tell, character-appeal.roundness]
+    why: "потрясение сыграно телом, без слов «я был потрясён»"
+
+  - id: QT-020
+    fixture: sources/pd/doyle/ru-PD_doyle-v-pustom-dome.txt
+    quote: "Длинный сюртук букиниста оставался на нем, но все прочие принадлежности, как то белый парик, борода и книги лежали на столе."
+    shows: [immersion.world_specificity, worldbuilding.specificity]
+    why: "несколько точных вещей рассказывают целый фокус с переодеванием"
+
+  - id: QT-021
+    fixture: sources/pd/doyle/ru-PD_doyle-odinokaya-velosipedistka.txt
+    quote: "Вы видите, Уотсон, приплюснутые кончики пальцев, характерные для обеих профессий?"
+    shows: [character-appeal.competence, genre-contract.fairplay, genre-contract.crime_conventions]
+    why: "герой умён на наших глазах: улику видим и мы"
+
+  - id: QT-022
+    fixture: sources/pd/wells/ru-PD_wells-ostrov-epiornisa.txt
+    quote: "Человек со шрамом на лице перегнулся через стол и посмотрел на мой сверток."
+    shows: [hook.opening_line, hook.orientation_speed, immersion.grounding]
+    why: "шрам, стол, свёрток: с первой строки есть кто, где и вопрос"
+
+  - id: QT-023
+    fixture: sources/pd/wells/ru-PD_wells-ostrov-epiornisa.txt
+    quote: "Он клюнул меня в лицо… — Человек показал на свой шрам."
+    shows: [ending.setup_payoff, architecture.promise_payoff]
+    why: "шрам из первой строки рассказа наконец получил объяснение"
+
+  - id: QT-024
+    fixture: sources/pd/wells/ru-PD_wells-ostrov-epiornisa.txt
+    quote: "Потом он чирикнул и клюнул песок с таким развязным видом, как будто родиться на триста лет позже времени — сущий пустяк."
+    shows: [humor.laugh_lands, character-appeal.likeability_hook]
+    why: "в птенца влюбляешься с первого жеста, и это ещё и смешно"
+
+  - id: QT-025
+    fixture: sources/pd/wells/ru-PD_wells-ostrov-epiornisa.txt
+    quote: "Я говорил ему прямо, что я больше не намерен показывать пятки перед подобным проклятым анахронизмом."
+    shows: [humor.comedy_mechanics, humor.humor_type, prose.authorial_voice]
+    why: "важный тон сталкивается с погоней на пальму, отсюда и смех"
+
+  - id: QT-026
+    fixture: sources/pd/wells/ru-PD_wells-ostrov-epiornisa.txt
+    quote: "Помню, еще мальчишкой я часто мечтал о приключениях Робинзона Крузо, но теперь оказалось, что этакий остров скучнее сборника воскресных проповедей."
+    shows: [arc.lie_believed, arc.want_need_gap]
+    why: "мечта героя разбилась о то, что он получил"
+
+  - id: QT-027
+    fixture: sources/pd/wells/ru-PD_wells-ostrov-epiornisa.txt
+    quote: "Если бы было чем выкопать яму в коралловых скалах, я бы похоронил его."
+    shows: [arc.change_evidence, arc.arc_type, ending.emotional_landing]
+    why: "перемена видна в желании поступка, а не в признании «я изменился»"
+
+  - id: QT-028
+    fixture: sources/pd/wells/ru-PD_wells-ostrov-epiornisa.txt
+    quote: "Во всяком случае у меня не хватило духу есть его."
+    shows: [theme.theme_delivery, theme.on_the_nose]
+    why: "вывод о дружбе спрятан в поступке, морали никто не читает"
+
+  - id: QT-029
+    fixture: sources/pd/wells/ru-PD_wells-ostrov-epiornisa.txt
+    quote: "Челнок был черен, как смертный грех, а струйки воды перед его носом сверкали жидким огнем."
+    shows: [immersion.sensory_channels, prose.density]
+    why: "два точных сравнения, и ночь на воде уже видно"
+
+  - id: QT-030
+    fixture: sources/pd/wells/ru-PD_wells-ostrov-epiornisa.txt
+    quote: "— Десять дней меня носило, — продолжал человек со шрамом. — Рассказывать об этом недолго, не правда ли? Каждый день походил на другой."
+    shows: [pacing.drag, pacing.pace_matches_form]
+    why: "пустые дни честно пролистаны одной репликой"
+
+  - id: QT-031
+    fixture: sources/pd/wells/ru-PD_wells-krasnaya-komnata.txt
+    quote: "— Могу вас уверить, — сказал я, — что потребуется очень осязаемое привидение, чтобы испугать меня."
+    shows: [hook.genre_promise, arc.lie_believed, character-appeal.flaw]
+    why: "самоуверенность героя обещает, что именно её и проверят"
+
+  - id: QT-032
+    fixture: sources/pd/wells/ru-PD_wells-krasnaya-komnata.txt
+    quote: "Чудовищная тень его корчилась на стене, передразнивая его движения."
+    shows: [imagery.motif, tone.tone_consistency]
+    why: "тень сыграла жутко ещё до того, как началось страшное"
+
+  - id: QT-033
+    fixture: sources/pd/wells/ru-PD_wells-krasnaya-komnata.txt
+    quote: "позади меня двигалась одна тень, а впереди, вверх по лестнице, бежала другая"
+    shows: [genre-contract.horror_conventions, genre-contract.dread_vs_shock]
+    why: "пугает ожидание: ничего ещё не случилось, а уже не по себе"
+
+  - id: QT-034
+    fixture: sources/pd/wells/ru-PD_wells-krasnaya-komnata.txt
+    quote: "В то время, как я стоял, раскрыв рот, свеча у подножья кровати погасла, и тени, казалось, приблизились ко мне еще на один шаг."
+    shows: [tension-rhythm.wave, tension-rhythm.scene_goal_outcome]
+    why: "каждая погасшая свеча делает положение хуже"
+
+  - id: QT-035
+    fixture: sources/pd/wells/ru-PD_wells-krasnaya-komnata.txt
+    quote: "там вообще нет призрака, но хуже, гораздо хуже…"
+    shows: [architecture.turn_reframe, theme.controlling_idea]
+    why: "вместо обещанного призрака рассказ открывает другое, и смысл меняется"
+
+  - id: QT-036
+    fixture: sources/pd/wells/ru-PD_wells-neopytnoe-prividenie.txt
+    quote: "— Нет, — произнес он в ответ настойчивому вопросу моих глаз, — я не член клуба, я — призрак."
+    shows: [humor.laugh_lands, genre-contract.comedy_conventions]
+    why: "страшное сказано тоном неловкого извинения"
+
+  - id: QT-037
+    fixture: sources/pd/wells/ru-PD_wells-neopytnoe-prividenie.txt
+    quote: "Повернулся кругом, приосанился, откинул голову, поднял руки, распростер ладони по установленному для привидений образцу и пошел ко мне навстречу."
+    shows: [humor.comedy_mechanics, character-appeal.roundness, prose.show_tell]
+    why: "характер неудачника показан движениями, шаг за шагом"
+
+  - id: QT-038
+    fixture: sources/pd/wells/ru-PD_wells-neopytnoe-prividenie.txt
+    quote: "Характер, — продолжал он, — остается тем же самым, если существо стало и бестелесным."
+    shows: [worldbuilding.world_consistency, genre-contract.world_rules]
+    why: "правило чудесного мира названо сразу, и дальше рассказ его держится"
+
+  - id: QT-039
+    fixture: sources/pd/verne/ru-PD_verne-v-2889-godu.txt
+    quote: "Проснувшись, Франц Бенет протянул руку к фонотелефоту, — аппарату, позволявшему не только слышать, но и видеть на расстоянии."
+    shows: [worldbuilding.world_delivery, worldbuilding.exposition_load, genre-contract.spec_conventions]
+    why: "чудо будущего входит в рассказ обычным утренним жестом"
+
+  - id: QT-040
+    fixture: sources/pd/verne/ru-PD_verne-v-2889-godu.txt
+    quote: "Часть реклам публиковалась особым способом, который был изобретен одним бедняком, умершим впоследствии от голода."
+    shows: [theme.theme_delivery, theme.on_the_nose, tone.emotional_temperature]
+    why: "горькая мысль сказана мимоходом, и от этого бьёт сильнее"
+
+  - id: QT-041
+    fixture: sources/pd/verne/ru-PD_verne-v-2889-godu.txt
+    quote: "— Какой же? — Повернуть Луну!"
+    shows: [genre-contract.spec_conventions, humor.laugh_lands]
+    why: "размах фантазии уместился в два слова"
+
+  - id: QT-042
+    fixture: sources/pd/verne/ru-PD_verne-v-2889-godu.txt
+    quote: "— Когда же наступила смерть? — Я думаю, лет сто тому назад."
+    shows: [humor.comedy_mechanics, dialogue.subtext]
+    why: "серьёзный вопрос и невозмутимый ответ, смешно без подсказок"
+
+  - id: QT-043
+    fixture: sources/pd/verne/ru-PD_verne-v-2889-godu.txt
+    quote: "Каждый поступок в жизни это — равнодействующая мелких, но последовательных мыслей, которые нужно выявить, чтобы создать живой образ."
+    shows: [character-appeal.gmc, character-appeal.roundness]
+    why: "герой этого рассказа прямо называет, из чего берётся живой персонаж"
+
+  - id: QT-044
+    fixture: sources/pd/twain/ru-PD_twain-lyudoedy-v-poezde.txt
+    quote: "Гаррис пришелся мне по вкусу. Он мог бы быть получше приготовлен — не спорю"
+    shows: [tone.tone_consistency, tone.register_matches_genre, humor.humor_type]
+    why: "ужасное рассказано светским тоном, и тон ни разу не срывается"
+
+  - id: QT-045
+    fixture: sources/pd/twain/ru-PD_twain-lyudoedy-v-poezde.txt
+    quote: "— Я мог бы привязаться к вам не меньше, как к покойному Гаррису."
+    shows: [ending.final_image, dialogue.subtext]
+    why: "вежливое прощание, от которого холодок по спине"
+
+  - id: QT-046
+    fixture: sources/pd/twain/ru-PD_twain-lyudoedy-v-poezde.txt
+    quote: "Господа, я отклоняю от себя честь избрания в пользу м-ра Джона Ван-Ностранда из Нью-Джерси."
+    shows: [humor.humor_type, genre-contract.comedy_conventions]
+    why: "парламентская вежливость там, где решают, кого съесть"
+
+  - id: QT-047
+    fixture: sources/pd/twain/ru-PD_twain-lyudoedy-v-poezde.txt
+    quote: "Наступили четвертые сутки и миновали, затем пятые!"
+    shows: [pacing.pace, pacing.event_density]
+    why: "голодные дни сжаты в строчку, и темп не провисает"

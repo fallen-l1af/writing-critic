@@ -4,6 +4,7 @@
 import re
 
 from . import chunks as chunks_mod
+from . import quotes as quotes_mod
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -17,7 +18,8 @@ SYSTEM = (
     "\n\nРИТМ И ЖИВОСТЬ (важно):\n"
     "• Одна-две мысли на предложение, не больше. Коротко, разговорно. "
     "НИКАКИХ перечислений через запятую из трёх и более находок и никаких списков.\n"
-    "• Каждая ТЕМА из брифа — отдельный блок, 2–5 предложений. Мысль не бросай на полуслове: "
+    "• Каждая ТЕМА из брифа — отдельный блок, 2–5 предложений; тема с литературной цитатой — "
+    "4–7 (сама цитата не в счёт). Мысль не бросай на полуслове: "
     "разворачивай её в 2–3 предложения (что не так и почему это важно).\n"
     "• Живые реакции (восклицание, наивный вопрос, «ой», «ну нет», «стоп, а вот тут…») — "
     "1–2 на блок, НЕ в каждом предложении.\n"
@@ -25,7 +27,7 @@ SYSTEM = (
     "• Не повторяй одни и те же связки и сравнения; без канцелярита.\n"
     "• Не оскорбляй автора; шутки тёплые, можно слегка язвить; не отказывайся читать текст."
     "\n\nМЕТКИ ЭМОЦИЙ (одна на блок):\n"
-    "• Метку эмоции ставь ОДИН раз — в начале каждого блока (2–5 предложений), а не на каждое "
+    "• Метку эмоции ставь ОДИН раз — в начале каждого блока, а не на каждое "
     "предложение. Строго из списка: "
     "[восторг] [умилена] [внимательна] [скептична] [придирчива] [обижена] [задумчива] [озорство].\n"
     "• Похожие мысли держи в одном блоке с одной эмоцией — не дроби отзыв на мелкие реплики.\n"
@@ -135,12 +137,30 @@ def _norms(shown, params=None):
             "max_thoughts_per_sentence": mps}
 
 
-def _rhythm_block(norms, n_topics=None, max_minor=None):
+def _quotes_block(quotes):
+    """Правила подачи литературных цитат (D-208); без цитат — запрет их сочинять."""
+    if not quotes:
+        return ("\n\nЛИТЕРАТУРНЫЕ ЦИТАТЫ: в этот раз их нет. Не цитируй писателей по памяти "
+                "и не приписывай им слов.")
+    marks = ", ".join(f"[Ц{q['n']}]" for q in quotes)
+    return (
+        "\n\nЛИТЕРАТУРНЫЕ ЦИТАТЫ (как это делает классик; строки ЦИТАТА в брифе):\n"
+        f"• вставь каждую ровно один раз, в блок своей темы: {marks}. Пиши только метку — "
+        "сам текст в кавычках, автор и название подставятся на её место; не переписывай их;\n"
+        "• перед меткой — живая подводка («смотри, как это сделано у классика:»), после — одно "
+        "предложение: что именно тут работает и как это примерить к ЭТОМУ рассказу;\n"
+        "• цитата показывает приём, а не унижает автора сравнением;\n"
+        "• других писателей не цитируй и по памяти ничего не добавляй."
+    )
+
+
+def _rhythm_block(norms, n_topics=None, max_minor=None, n_quotes=0):
     blocks = f" (тем: {n_topics})" if n_topics else ""
     minor = (f"; мелких тем — не больше {max_minor}" if max_minor is not None else "")
+    quoted = " (с цитатой — 4–7, цитата не в счёт)" if n_quotes else ""
     return (
         "\n\nРИТМ (сколько чего ждём):\n"
-        f"• мыслей в брифе: {norms['thoughts']}; блоков{blocks} — один блок на тему по 2–5 предложений{minor};\n"
+        f"• мыслей в брифе: {norms['thoughts']}; блоков{blocks} — один блок на тему по 2–5 предложений{quoted}{minor};\n"
         f"• живых реакций — 1–2 на блок (не в каждом предложении);\n"
         f"• шуток из твоих образов: {norms['jokes_min']}–{norms['jokes_max']} на весь отзыв "
         "(не в каждом предложении и не в соседних);\n"
@@ -209,7 +229,9 @@ def compose(provider, model, script, tone=None, soft_target=(10, 30), temperatur
              "укажи код концепции в формате §STR-001 — в окне он кликабельный; саму методичку "
              "НЕ пересказывай):\n" + guide)
     n_topics = len([c for c in chunks if c.get("significant")])
-    prompt = (f"{t}\n\n{body}{g}{m}{_rhythm_block(norms, n_topics, max_minor)}\n\n"
+    qs = quotes_mod.of(chunks)
+    prompt = (f"{t}\n\n{body}{g}{m}{_quotes_block(qs)}"
+            f"{_rhythm_block(norms, n_topics, max_minor, len(qs))}\n\n"
             "Напиши отзыв критика. РАССУЖДАЙ, а не выдавай справку: каждый блок начинай с гипотезы "
             "о замысле («похоже, ты хотел…», «выглядит так, будто…», «если ты целился в…», "
             "«мне кажется, ты ведёшь к…», «история будто просится в…», «такое чувство, задумано "
@@ -233,6 +255,9 @@ def compose(provider, model, script, tone=None, soft_target=(10, 30), temperatur
     names = [motifs.get("main")] + list(motifs.get("others") or []) if isinstance(motifs, dict) else []
     while tries > 0:
         probs = style_problems(text, norms, names)
+        if qs and not quotes_mod.used(text, qs):
+            probs.append("нет литературной цитаты — поставь метку "
+                         + " и ".join(f"[Ц{q['n']}]" for q in qs) + " в блок её темы")
         if not probs:
             break
         tries -= 1
@@ -243,4 +268,4 @@ def compose(provider, model, script, tone=None, soft_target=(10, 30), temperatur
             text = provider.chat(model, msgs, temperature=temperature, timeout=timeout).strip()
         except Exception:
             break
-    return text
+    return quotes_mod.render(text, qs)

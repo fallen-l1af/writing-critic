@@ -39,10 +39,10 @@
 ## Карта кода
 - `critic/`: `config`, `lang`, `normalize`, `knowledge`, `analyzer`, `forms`, `selector`, `provider`,
   `judge`, `consensus`, `verdict`, `voice`, `advisor`, `genre`, `pipeline`, `motifs`, `chunks`,
-  `persona`, `petnames`, `cli`, `__main__`.
+  `persona`, `petnames`, `quotes`, `cli`, `__main__`.
 - `ui/`: `app.py` (окно tkinter), `face.py`/`face2.py` (лица), `sheets*.py` + `sheets/`, `make_stickers.py`.
 - `concepts/`: `concepts.txt` (≈173), `labels.txt` (оси/каркасы/жанры, меню ярлыков), `rubric.txt`
-  (веса, формула, порог), `examples.txt` (few-shot), `fixtures/` (PD-эталоны).
+  (веса, формула, порог), `examples.txt` (few-shot), `quotes.txt` (литературные цитаты для голоса, D-208), `fixtures/` (PD-эталоны).
 - `docs/`: `VISION`, `ARCHITECTURE`, `CONVENTIONS`, `GLOSSARY`, `WRITING_GUIDE`, `DECISIONS`, `JOURNAL`,
   `PERSONA`, `MOTIFS`, `EMOTIONS`, `TAGS`, `STICKERS`.
 
@@ -77,6 +77,8 @@ per-genre критерии — **D-192**; куски/полный бриф/бю�
 - Tk-виджеты: `Text.count(...)` / `ypixels` / `dlineinfo` возвращают то кортеж, то число;
   `Text.image_create` **не принимает** `tags` (использовать `window_create` + `tag_add`).
 - Поведение меняем **данными** (`concepts/`) там, где возможно; код — только механика.
+- Литературную цитату в отзыв вставляет **код** (`critic/quotes.py`, метка `[Ц1]`): голос пишет только
+  подводку и связь с рассказом (D-208).
 - Не выдумывать факты: суть отзыва приходит из скрипта разбора (улики), не из модели.
 
 ## Инструменты

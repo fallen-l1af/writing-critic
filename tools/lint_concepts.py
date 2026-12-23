@@ -13,6 +13,7 @@ lint_concepts.py — линтер базы знаний (concepts.txt, labels.tx
     - каждый LLM-facet (detect=llm/hybrid) имеет оси в labels.txt;
     - facet'ы labels.txt ∈ словарю facet'ов;
     - значения polarity в labels ∈ values оси;
+    - цитаты голоса (quotes.txt) — дословные, с осями из labels.txt;
     - facet_families в rubric: ключи ∈ facet'ам словаря, семейства ∈ family.
   warnings:
     - yaml-only наблюдения (неточные ссылки и т.п.)
@@ -179,6 +180,42 @@ def main():
                     if ax["id"] == lab.get("axis") and lab.get("value") not in ax["values"]:
                         errors.append(f"examples_local:{eid}: label value «{lab.get('value')}» "
                                       f"не в меню {lab['facet']}.{lab.get('axis')}")
+
+    # --- quotes.txt / quotes_local.txt (литературные цитаты для голоса, D-208)
+    sys.path.insert(0, ROOT)
+    from critic.knowledge import load_labels
+    from critic.quotes import LEN_MAX, LEN_MIN, ok_values
+    ok_axes = {".".join(k) for k in ok_values(load_labels())}
+    fixtures = {f.get("file") for f in
+                yaml.safe_load(open(os.path.join(C, "fixtures", "manifest.txt"),
+                                    encoding="utf-8")).get("fixtures", [])}
+    qids = set()
+    for fn in ("quotes.txt", "quotes_local.txt"):
+        fq = os.path.join(C, fn)
+        if not os.path.exists(fq):
+            continue
+        for e in (yaml.safe_load(open(fq, encoding="utf-8")) or {}).get("quotes") or []:
+            qid = f"{fn}:{e.get('id', '?')}"
+            if qid in qids:
+                errors.append(f"{qid}: id повторяется")
+            qids.add(qid)
+            q = _re.sub(r"\s+", " ", e.get("quote") or "").strip()
+            if not LEN_MIN <= len(q) <= LEN_MAX:
+                errors.append(f"{qid}: длина цитаты {len(q)} вне {LEN_MIN}–{LEN_MAX}")
+            if not e.get("why"):
+                errors.append(f"{qid}: нет поля why")
+            for ax in e.get("shows") or [None]:
+                if ax not in ok_axes:
+                    errors.append(f"{qid}: ось «{ax}» не найдена в labels.txt или без polarity.ok")
+            fx = e.get("fixture") or ""
+            fpath = os.path.join(C, "fixtures", fx)
+            if not os.path.isfile(fpath):
+                (warnings if fn == "quotes_local.txt" else errors).append(
+                    f"{qid}: fixture не найден: {fx}")
+            elif q not in _re.sub(r"\s+", " ", open(fpath, encoding="utf-8").read()):
+                errors.append(f"{qid}: цитата не найдена дословно в {fx}")
+            if fn == "quotes.txt" and fx not in fixtures:
+                errors.append(f"{qid}: {fx} нет в manifest.txt (нужны автор и название)")
 
     # --- отчёт
     for w in warnings:

@@ -2,7 +2,7 @@
 """Оркестрация: локальный контур + LLM-половина (судья → консенсус → вердикт → голос)."""
 
 from . import (analyzer, chunks, config, consensus, forms, genre, judge,
-               lang as langmod, normalize, structures, verdict, voice)
+               lang as langmod, normalize, quotes, structures, verdict, voice)
 from .knowledge import (examples_for, load_concepts, load_examples,
                         load_examples_local, load_labels, load_rubric,
                         preferred_folders)
@@ -132,6 +132,14 @@ def review(text, cfg=None, use_llm=True, temperature=0.0, judge_fn=None, tone=No
     cnames = {c["id"]: c.get("name", "") for c in (_cs.get("concepts") if isinstance(_cs, dict) else _cs)}
     out["intents"] = ints
     out["chunk_brief"] = chunks.brief(script, cchunks, concept_names=cnames, intents=ints)
+    # цитаты — после chunk_brief: в диалог метки [Ц1] не нужны (D-208)
+    try:
+        out["quotes"] = quotes.attach(cchunks, quotes.pool(ctx["labels"]),
+                                      story=ctx["norm"], seed=ctx["hash"])
+    except Exception as e:                       # битый файл цитат не должен ронять отзыв
+        out["quotes"] = []
+        if progress:
+            progress(f"цитаты не подобраны: {e}")
     lo, hi = chunks.total_budget(cchunks)                    # цель длины — из кусков (D-198)
     cfg_st = (pc.get("output", {}) or {}).get("soft_target_sentences")
     if cfg_st and progress:
