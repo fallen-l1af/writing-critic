@@ -1043,13 +1043,17 @@ class App(tk.Tk):
         return "внимательна"
 
     # -------------------------------------------------------------- чат
-    def _append(self, tag, who, text):
+    def _append(self, tag, who, text, copy=False):
         self.chat.configure(state="normal")
         if who:
             self.chat.insert("end", who + " ", "who")      # в строку (текст справа от лица)
         i0 = self.chat.index("end-1c")
-        self.chat.insert("end", text.strip() + "\n\n", tag)
+        self.chat.insert("end", text.strip(), tag)
         self._tag_refs(i0, "end-1c")
+        if copy:
+            bg = CRITIC if tag.startswith("critic") else CHAT
+            self._copy_mark(text.strip(), bg=bg)
+        self.chat.insert("end", "\n\n", tag)
         self.chat.see("end")
         self._gutter_redraw()
 
@@ -1098,6 +1102,29 @@ class App(tk.Tk):
         except Exception:
             pass
 
+    def _copy_text(self, text):
+        """Положить текст в буфер обмена (тихо, без сообщений)."""
+        try:
+            self.clipboard_clear()
+            self.clipboard_append(text or "")
+        except Exception:
+            pass
+
+    def _copy_mark(self, text, bg=CHAT):
+        """Значок «копировать» (два квадрата) в конце сообщения: клик кладёт текст в буфер."""
+        try:
+            self.chat.configure(state="normal")
+            cv = tk.Canvas(self.chat, width=18, height=16, bg=bg, highlightthickness=0,
+                           cursor="hand2")
+            cv.create_rectangle(2, 2, 10, 10, outline=MUTED, width=1)
+            cv.create_rectangle(7, 6, 15, 14, outline=ACCENT, width=1)
+            cv.bind("<Button-1>", lambda _e, t=text: self._copy_text(t))
+            self.chat.insert("end", " ")
+            self.chat.window_create("end", window=cv)
+            return cv
+        except Exception:
+            return None
+
     def _chat_copy(self, _ev=None):
         try:
             sel = self.chat.get("sel.first", "sel.last")
@@ -1131,13 +1158,16 @@ class App(tk.Tk):
         self.chat.configure(state="normal")
         self.chat.insert("end", "Я\n", ("who", "uwho"))
         if len(t) <= LIMIT and t.count("\n") < 10:   # короткое и без «полотна» строк
-            self.chat.insert("end", t + "\n\n", "user")
+            self.chat.insert("end", t, "user")
+            self._copy_mark(t, bg=USER)
+            self.chat.insert("end", "\n\n", "user")
             self.chat.see("end")
             return
         tag = f"um{self._msg_seq}"; self._msg_seq += 1
         short = t[:LIMIT].rstrip() + " …"
         self.chat.insert("end", short, ("user", tag))
         self._msg_toggle(tag, t, short)
+        self._copy_mark(t, bg=USER)
         self.chat.see("end")
 
     def _msg_toggle(self, tag, full, short):
@@ -1169,7 +1199,7 @@ class App(tk.Tk):
         self.chat.see("end")
         self._gutter_redraw()
     def _critic(self, t, indent=False):
-        self._append("criticind" if indent else "critic", None, t)
+        self._append("criticind" if indent else "critic", None, t, copy=True)
         self._flush_face()
     def _sys(self, t): self._append("sys", "•", t)
 
@@ -2175,6 +2205,7 @@ class App(tk.Tk):
         def step(i):
             if i >= n:
                 self._flush_face()                 # последнее поле
+                self._copy_mark(text.strip(), bg=CRITIC)   # копировать весь отзыв
                 if vote:
                     self._sys(f"прогонов судьи: {vote.get('runs', '?')}"
                               + ("  ⚠ достигнут максимум" if vote.get("maxed") else ""))
