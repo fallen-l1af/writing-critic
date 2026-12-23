@@ -1,27 +1,27 @@
 # Варианты промпта судьи, температура 0
 
-Ответов: 102. Рассказов, где ответили все варианты: 16; сводка — только по ним.
+Ответов: 108. Рассказов, где ответили все варианты: 17; сводка — только по ним.
 
 | вариант | ответов | кругов | рассказов с кругом | не разобрано | секунд | раздумий, зн. | первый проход без цитат, зн. | ярлыков по делу | с цитатой | выдумано цитат | без нужной цитаты | важных находок | прогоны совпали |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| old | 32 | 0 | 0 | 0 | 208 | 10810 | 6452 | 51 | 20 | 1.4 | 20.4 | 21 | 100% |
-| v3 | 32 | 0 | 0 | 0 | 163 | 10779 | 6434 | 70 | 55 | 1.5 | 0.6 | 34 | 100% |
-| v4 | 32 | 0 | 0 | 0 | 155 | 12605 | 6189 | 69 | 55 | 2.2 | 1.4 | 34 | 100% |
+| old | 34 | 0 | 0 | 0 | 207 | 10717 | 6494 | 50 | 20 | 1.4 | 20.4 | 20 | 100% |
+| v3 | 34 | 0 | 0 | 0 | 162 | 10691 | 6348 | 70 | 53 | 1.4 | 0.8 | 34 | 100% |
+| v4 | 34 | 0 | 0 | 0 | 152 | 12384 | 6203 | 69 | 54 | 2.2 | 1.6 | 34 | 100% |
 
 ## Согласие вариантов на одних и тех же рассказах
 
 | пара | рассказов | ярлыки | важные находки |
 |---|---|---|---|
-| old и v3 | 16 | 86% | 49% |
-| old и v4 | 16 | 86% | 49% |
-| v3 и v4 | 16 | 90% | 77% |
+| old и v3 | 17 | 85% | 49% |
+| old и v4 | 17 | 85% | 48% |
+| v3 и v4 | 17 | 90% | 77% |
 
 ## Что сдвинулось относительно первого варианта
 
 Оси, где значение менялось чаще всего.
 
-- v3: dialogue.presence: minimal → moderate (4); architecture.fit_freytag: strong → partial (3); character-appeal.competence: some → yes (3); dialogue.distinct_voices: yes → partial (3); architecture.fit_story-circle: partial → weak (3); architecture.fit_kishotenketsu: none → partial (3); architecture.fit_freytag: partial → strong (2); architecture.turn_reframe: yes → no (2); architecture.fit_three-act: strong → partial (2); architecture.fit_kishotenketsu: none → weak (2); dialogue.presence: dominant → moderate (2); imagery.motif: absent → effective (2)
-- v4: dialogue.presence: minimal → moderate (4); dialogue.presence: dominant → moderate (3); narration.person: third-omniscient → third-limited (3); architecture.fit_three-act: partial → weak (2); architecture.turn_reframe: yes → no (2); imagery.motif: absent → effective (2); ending.ending_type: twist-prepared → earned (2); architecture.inciting_incident: missing → early (2); architecture.fit_three-act: none → weak (2); hook.opening_line: strong → neutral (2); pacing.pace: slow → steady (2); architecture.fit_story-circle: partial → weak (2)
+- v3: character-appeal.competence: some → yes (4); dialogue.presence: minimal → moderate (4); architecture.fit_freytag: strong → partial (3); dialogue.distinct_voices: yes → partial (3); architecture.fit_story-circle: partial → weak (3); architecture.fit_kishotenketsu: none → partial (3); architecture.fit_freytag: partial → strong (2); architecture.turn_reframe: yes → no (2); architecture.fit_three-act: strong → partial (2); architecture.fit_kishotenketsu: none → weak (2); dialogue.presence: dominant → moderate (2); imagery.motif: absent → effective (2)
+- v4: dialogue.presence: minimal → moderate (4); architecture.fit_three-act: partial → weak (3); dialogue.presence: dominant → moderate (3); narration.person: third-omniscient → third-limited (3); character-appeal.competence: some → yes (3); architecture.turn_reframe: yes → no (2); imagery.motif: absent → effective (2); ending.ending_type: twist-prepared → earned (2); architecture.inciting_incident: missing → early (2); architecture.fit_three-act: none → weak (2); hook.opening_line: strong → neutral (2); pacing.pace: slow → steady (2)
 
 ## Ответ по готовым раздумьям
 
@@ -51,3 +51,4 @@
 | poe-serdce-oblichitel | 185 / 7 / 65 / 42 | 141 / 9 / 72 / 60 | 115 / 9 / 72 / 65 |
 | reid-legenda-o-belom-kone | 223 / 13 / 44 / 16 | 200 / 15 / 67 / 59 | 183 / 15 / 68 / 60 |
 | saltykov-muzhik-dvuh-generalov | 206 / 11 / 47 / 14 | 156 / 10 / 75 / 68 | 143 / 12 / 76 / 59 |
+| wells-neopytnoe-prividenie-nachalo | 194 / 9 / 47 / 18 | 146 / 9 / 60 / 33 | 109 / 9 / 60 / 36 |
