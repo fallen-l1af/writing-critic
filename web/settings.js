@@ -230,11 +230,14 @@ function block(slot) {
   check.type = "checkbox";
   check.onchange = () => toggle(slot, check.checked);
   const body = el("div", "slot"), key = field(slot, "key", "Ключ (api_key)", "password");
+  const seen = el("input"), peek = el("label", "use peek", seen, "Показать ключ");
+  seen.type = "checkbox";
+  seen.onchange = () => { key.input.type = seen.checked ? "text" : "password"; };
   if (slot === FREE) {
     const link = el("a", "", "Получить ключ");
     Object.assign(link, { href: about.free.key_url, target: "_blank", rel: "noopener noreferrer" });
     body.append(el("p", "note", about.free.about), el("p", "note", about.free.steps + " ", link),
-      el("p", "note", about.free.privacy), key.node);
+      el("p", "note", about.free.privacy), key.node, peek);
   } else {
     const kind = el("select"), name = field(slot, "label", "Название"),
       address = field(slot, "url", "base_url — адрес сервиса", "url", "https://api.openai.com/v1");
@@ -246,11 +249,12 @@ function block(slot) {
         for (const [k, f] of [["label", name], ["url", address]]) p[k] = f.input.value = CLAUDE[k];
       done(settle(slot));
     };
-    body.append(name.node, el("label", "", "Тип", kind), address.node, key.node);
+    body.append(name.node, el("label", "", "Тип", kind), address.node, key.node, peek);
   }
   body.append(...menu.nodes);
   slots[slot] = {
     key: key.input,
+    hide() { seen.checked = false; seen.onchange(); },
     draw() {
       check.checked = p.on;
       title.textContent = slot === FREE ? `Использовать провайдера 0 — бесплатная модель на ${label(slot)}`
@@ -264,6 +268,7 @@ function block(slot) {
 
 export function openModels() {
   draw();
+  for (const s of Object.values(slots)) s.hide();       // открыли заново — ключи снова скрыты
   say();
   before = JSON.stringify(mine.roles);
   dialog.showModal();

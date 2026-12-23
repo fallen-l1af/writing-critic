@@ -122,6 +122,7 @@ dialog .main { background: #2f4a3a; }
 #models section { margin-top: 12px; }
 #models .use { display: flex; align-items: center; gap: 10px; cursor: pointer; }
 #models .slot { padding-left: 28px; }
+#models .peek { margin: 6px 0 10px; color: var(--muted); font-size: 0.9375rem; }
 .role { display: grid; grid-template-columns: 8.5em 1fr 1.3fr; gap: 8px; align-items: center; margin-top: 8px; }
 .models { margin-top: 8px; }
 .models input { flex: 1; min-width: 12em; width: auto; }
