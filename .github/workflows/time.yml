@@ -4,6 +4,12 @@ name: Время разбора
 
 on:
   workflow_dispatch:
+    inputs:
+      do:
+        description: run — время разборов, probe — предел длины запроса
+        type: choice
+        options: [run, probe]
+        default: run
 
 permissions:
   contents: write
@@ -37,6 +43,6 @@ jobs:
             python tools/time_report.py report --out out > "$RUNNER_TEMP/report.md" && mv "$RUNNER_TEMP/report.md" out/report.md || true
             git -C out add -A && git -C out commit -qm "Замеры времени" && git -C out push -q origin gemma-time || true
           }
-          python tools/time_report.py run --out out --hours 5 & job=$!
+          python tools/time_report.py ${{ inputs.do }} --out out --hours 5 & job=$!
           while kill -0 $job 2>/dev/null; do sleep 180; save; done
           code=0; wait $job || code=$?; save; exit $code

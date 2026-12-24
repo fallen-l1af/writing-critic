@@ -6,9 +6,8 @@ app.py — отдельное окно приложения (между GUI и C
 Возможности:
   • слева — лицо персонажа с живой мимикой (ui/face.py);
   • справа — чат: ваш рассказ, отзыв критика, дальнейшее обсуждение (как в соцсети);
-  • панель настроек ПЕРЕД запуском: режим (анализ/советник), тон персонажа
-    (энтузиазм/обидчивость/язвительность), порог значимости, число прогонов судьи,
-    модели (судья/голос), температура, режим «только локальный анализ».
+  • панель настроек: прошлые чаты, персонаж, обращение к автору, модели, число прогонов судьи,
+    приоритетные авторы. Тон персонажа — в persona.txt (D-251).
 
 Запуск:  python ui/app.py     (нужен tkinter: python3 -t«tk»)
 
@@ -37,7 +36,7 @@ import sheets as sheets_mod  # noqa: E402  (ui/sheets.py)
 import text_size  # noqa: E402  (ui/text_size.py)
 from bubble import Bubble  # noqa: E402  (ui/bubble.py)
 from past import PastChats  # noqa: E402  (ui/past.py)
-from critic import config, guide, persona, petnames, pipeline, provider, reader, session  # noqa: E402
+from critic import address, config, guide, persona, petnames, pipeline, provider, reader, session  # noqa: E402
 from critic import motifs as motifs_mod  # noqa: E402
 from critic import knowledge  # noqa: E402
 from critic.config import MODELS, VOICE_FIRST  # noqa: E402
@@ -55,6 +54,10 @@ MUTED = "#9fb0c8"
 ACCENT = "#3a7b8f"
 STORY = "#3a3050"           # кнопки рассказа: открыть файл и разобрать (D-245)
 LINK = "#7fcfe3"            # ссылка на методичку: светлее ACCENT, чтобы читалась на фоне сообщения
+
+USER_MENU = "Как к [тебе|вам] обращаться"
+INPUT_HINT = ("[Вставь|Вставьте] рассказ и [нажми|нажмите] «Разобрать рассказ» или [напиши|напишите] что угодно "
+              "и [нажми|нажмите] «Поболтать» (Ctrl+Enter).")
 
 GUTTER_W = 156          # ширина поля картинок (стартовое значение; дальше — по размеру шрифта)
 FACE_LINES = 3          # высота картинки эмоции = 3 строки текста (D-179)
@@ -141,6 +144,7 @@ class App(tk.Tk):
         super().__init__()
         self.title("Writing Critic")
         self.configure(bg=BG)
+        self._dark()
         self.geometry("1120x740")
         self.cfg = config.load_config()
         self.pc = config.provider_conf(self.cfg)
@@ -155,6 +159,7 @@ class App(tk.Tk):
         self._sheet = sheets_mod.load(self._read_sheet_pref())
         self._blink_on = False                  # моргание: глаза закрыты
         self._blink_job = None
+        self._reply_at = self._reply_top = None  # начало ответа критика, пока он появляется
         self._hint_shown = False                 # плашка «Похоже на рассказ» уже показана
         self._analysis_brief = ""                 # конспект последнего разбора (для чата)
         self._chat_log = []                      # недавний диалог для контекста
@@ -219,12 +224,16 @@ class App(tk.Tk):
         # ввод фиксируем ВНИЗУ (пакуем до чата), чтобы он всегда был виден
         inp = tk.Frame(right, bg=CHAT)
         inp.pack(side="bottom", fill="x", padx=14, pady=12)
-        tk.Label(inp, text="Вставьте текст и выберите: «Поболтать» — поговорить с критиком, "
-                           "«Разобрать рассказ» — полный разбор (или «Выгрузить рассказ из файла»)",
-                 bg=CHAT, fg=MUTED, font=("Sans", 9), anchor="w").pack(fill="x", pady=(0, 4))
         self.input = self._reg(tk.Text(inp, height=6, bg=PANEL, fg=WHITE, wrap="word",
                                        relief="flat", padx=8, pady=6), 12)
         self.input.pack(fill="x")
+        self._input_hint = self._reg(tk.Label(self.input, text=self._you(INPUT_HINT), bg=PANEL, fg=MUTED, justify="left",
+                                              cursor="xterm"), 12)
+        self._input_hint.bind("<Button-1>", lambda e: self.input.focus_set())
+        for seq in ("<<Modified>>", "<Configure>"):
+            self.input.bind(seq, self._hint_fit)
+        for seq in ("<Control-Return>", "<Control-KP_Enter>"):
+            self.input.bind(seq, lambda e: (self.on_send(), "break")[1])
         self._hand_family = self._pick_hand_font()
         self._caption_photo = None
 
@@ -313,9 +322,7 @@ class App(tk.Tk):
                                 lmargin1=28, lmargin2=28)
 
         self._apply_ui_font()           # сохранённый размер — и подписям, и картинке лица (D-177, D-219)
-        self._sys("Если написал что-то крутое, жми «Разобрать рассказ». Если хочешь просто "
-                  "поговорить или обсудить разобранное, не стесняйся — кнопка «Поболтать» "
-                  "для этого и создана.")
+        self._sys(address.greeting(config.load_user(self.cfg)))
         self._no_key("judge", "voice")          # новичок без ключа: сразу сказать, где взять (D-221)
         self._idle_on = False
         self._idle_job = None
@@ -336,6 +343,47 @@ class App(tk.Tk):
         self.update()                          # высоту блоков с лицами можно считать только в готовом окне
         self._restore_chat()
 
+    def _dark(self):
+        """Списки, счётчики и полосы прокрутки — в цветах окна, а не светлые системные (D-251)."""
+        field, edge, hover = "#2a2f40", "#454c62", "#3a4058"
+        st = ttk.Style(self)
+        st.theme_use("clam")
+        st.configure("TCombobox", fieldbackground=field, background=field, foreground=WHITE, arrowcolor=WHITE,
+                     insertcolor=WHITE, bordercolor=edge, lightcolor=field, darkcolor=field, selectbackground=field,
+                     selectforeground=WHITE, padding=3)
+        st.map("TCombobox", fieldbackground=[("readonly", field)], background=[("active", hover)],
+               bordercolor=[("focus", LINK)], selectbackground=[("!readonly", "focus", "#3f6f9f")])
+        st.configure("Vertical.TScrollbar", background=hover, troughcolor=PANEL, bordercolor=PANEL, lightcolor=hover,
+                     darkcolor=hover, arrowcolor=MUTED)
+        st.map("Vertical.TScrollbar", background=[("active", edge)])
+        for name, value in {
+                "*TCombobox*Listbox.background": field, "*TCombobox*Listbox.foreground": WHITE,
+                "*TCombobox*Listbox.selectBackground": "#3f6f9f", "*TCombobox*Listbox.selectForeground": WHITE,
+                "*Spinbox.background": field, "*Spinbox.foreground": WHITE, "*Spinbox.buttonBackground": hover,
+                "*Spinbox.insertBackground": WHITE, "*Spinbox.highlightBackground": edge, "*Spinbox.relief": "flat",
+                "*Scrollbar.background": hover, "*Scrollbar.activeBackground": edge, "*Scrollbar.troughColor": PANEL,
+                "*Scrollbar.highlightThickness": 0, "*Scrollbar.borderWidth": 0}.items():
+            self.option_add(name, value)
+
+    def _you(self, text):
+        """Подсказка в том обращении, которое выбрал автор: [ты|вы] (critic/address.py)."""
+        return address.you(text, config.load_user(self.cfg))
+
+    def _readdress(self):
+        """Сменились имя, пол или «ты» на «вы»: переписать подписи окна."""
+        self._user_btn.config(text=self._you(USER_MENU))
+        self._input_hint.config(text=self._you(INPUT_HINT))
+        self._caption_render()
+
+    def _hint_fit(self, _ev=None):
+        """Подсказка внутри поля ввода видна, пока поле пустое."""
+        self.input.edit_modified(False)
+        if self.input.compare("end-1c", "==", "1.0"):
+            self._input_hint.config(wraplength=max(200, self.input.winfo_width() - 30))
+            self._input_hint.place(x=11, y=8)
+        else:
+            self._input_hint.place_forget()
+
     def _open_wide(self):
         """Открыть окно широко (по экрану), чтобы нижние кнопки не обрезались."""
         self.update_idletasks()
@@ -352,7 +400,8 @@ class App(tk.Tk):
 
     def _caption_render(self):
         """Подпись-стрелка: белый рукописный текст (Neucha, PIL); стрелка-примитив с загибом."""
-        lines = ["прикрепил или напечатал рассказ?", "жми сюда"]
+        lines = [self._you("[прикрепил или напечатал рассказ?|прикрепила или напечатала рассказ?|рассказ уже в поле?|"
+                           "прикрепили или напечатали рассказ?]"), self._you("[жми|жмите] сюда")]
         size = int(max(15, self._ui_size + 5) * 1.5)   # на четверть меньше прежнего ×2
         ttf = os.path.join(ROOT, "ui", "fonts", "Neucha.ttf")
         try:
@@ -725,15 +774,14 @@ class App(tk.Tk):
         self.past = PastChats(box, self, PANEL, WHITE, MUTED)
         self.past.pack(fill="x", pady=(6, 0))
 
-        self._reg(tk.Label(box, text="Размер интерфейса и текста:", bg=PANEL, fg=WHITE),
-                  10, True).pack(anchor="w", pady=(6, 0))
-        sr = tk.Frame(box, bg=PANEL); sr.pack(anchor="w")
-        self._reg(tk.Button(sr, text="A−", command=lambda: self._change_ui_font(-1),
-                            bg="#2a2f40", fg=WHITE, relief="flat", padx=10, pady=2),
-                  10).pack(side="left")
-        self._reg(tk.Button(sr, text="A+", command=lambda: self._change_ui_font(+1),
-                            bg="#2a2f40", fg=WHITE, relief="flat", padx=10, pady=2),
-                  10).pack(side="left", padx=4)
+        self._user_btn = self._reg(tk.Button(box, text=self._you(USER_MENU),
+                                             command=self.open_user_dialog, bg="#2a2f40", fg=WHITE,
+                                             relief="flat", padx=10, pady=4, anchor="w"), 10)
+        self._user_btn.pack(anchor="w", pady=(6, 0))
+        self._reg(tk.Button(box, text="Персонаж: внешность и характер",
+                            command=self.open_persona_editor, bg="#2a2f40", fg=WHITE,
+                            relief="flat", padx=10, pady=4, anchor="w"),
+                  10).pack(anchor="w", pady=(6, 0))
 
         tk.Label(box, text="Лист эмоций", bg=PANEL, fg=WHITE,
                  font=("Sans", 10, "bold")).pack(anchor="w", pady=(8, 0))
@@ -745,52 +793,7 @@ class App(tk.Tk):
         for seq in WHEEL:
             sheet_cb.bind(seq, self._wheel_over_combo)
 
-        self._reg(tk.Button(box, text="Персонаж: внешность и характер",
-                            command=self.open_persona_editor, bg="#2a2f40", fg=WHITE,
-                            relief="flat", padx=10, pady=4, anchor="w"),
-                  10).pack(anchor="w", pady=(6, 0))
-        self._reg(tk.Button(box, text="Как к вам обращаться",
-                            command=self.open_user_dialog, bg="#2a2f40", fg=WHITE,
-                            relief="flat", padx=10, pady=4, anchor="w"),
-                  10).pack(anchor="w", pady=(6, 0))
-        self._reg(tk.Button(box, text="Модели и провайдеры",
-                            command=self.open_models_dialog, bg="#2a2f40", fg=WHITE,
-                            relief="flat", padx=10, pady=4, anchor="w"),
-                  10).pack(anchor="w", pady=(6, 0))
-
-        tk.Label(box, text="Тон персонажа", bg=PANEL, fg=WHITE,
-                 font=("Sans", 10, "bold")).pack(anchor="w", pady=(8, 0))
-        self.t_ent = self._slider(box, "Энтузиазм", 0.97)
-        self.t_off = self._slider(box, "Обидчивость", 0.10)
-        self.t_sas = self._slider(box, "Язвительность", 0.35)
-
-        tk.Label(box, text="Анализ", bg=PANEL, fg=WHITE,
-                 font=("Sans", 10, "bold")).pack(anchor="w", pady=(8, 0))
-        self.thr = self._slider(box, "Порог значимости", 0.5)
-        self.temperature = self._slider(box, "Температура", 0.0)
-
-        self._runs_row = rr = tk.Frame(box, bg=PANEL)     # видна, пока судья платный (D-242)
-        tk.Label(rr, text="Прогонов судьи:", bg=PANEL, fg=WHITE).pack(side="left")
-        self.rmin = tk.IntVar(value=self.pc["params"].get("n_runs_min", 2))
-        self.rmax = tk.IntVar(value=self.pc["params"].get("n_runs_max", 5))
-        tk.Spinbox(rr, from_=1, to=5, width=3, textvariable=self.rmin).pack(side="left", padx=4)
-        tk.Label(rr, text="…", bg=PANEL, fg=WHITE).pack(side="left")
-        tk.Spinbox(rr, from_=1, to=8, width=3, textvariable=self.rmax).pack(side="left", padx=4)
-
-        self._models_head = tk.Label(box, text="Модели и провайдеры", bg=PANEL, fg=WHITE, font=("Sans", 10, "bold"))
-        self._models_head.pack(anchor="w", pady=(8, 0))
-        self.m_judge = tk.StringVar(value=self.pc["models"].get("judge") or MODELS[0])
-        # одна модель и для голоса (отзыв), и для диалога («Поболтать») — D-186
-        self.m_voice = tk.StringVar(value=self.pc["models"].get("voice")
-                                    or self.pc["models"].get("chat") or MODELS[1])
-        self._models_lbl = tk.Label(box, text="", bg=PANEL, fg=MUTED, font=("Sans", 8),
-                                    wraplength=320, justify="left")
-        self._models_lbl.pack(anchor="w")
-        self._update_models_label()
-
         # ---- приоритетные авторы: ВЫПАДАЮЩЕЕ меню с галочками → concepts/preferred_authors.txt
-        tk.Label(box, text="Приоритетные авторы", bg=PANEL, fg=WHITE,
-                 font=("Sans", 10, "bold")).pack(anchor="w", pady=(8, 0))
         self._author_vars = {}
         self._authors_entries = []
         self._authors_popup = None
@@ -813,9 +816,56 @@ class App(tk.Tk):
         self._authors_btn = tk.Button(box, text="Приоритетные авторы ▾",
                                       command=self._open_authors_popup, bg="#2a2f40",
                                       fg=WHITE, relief="flat", padx=10, pady=4, anchor="w")
-        self._authors_btn.pack(anchor="w", pady=(2, 0))
+        self._authors_btn.pack(anchor="w", pady=(8, 0))
         self._update_authors_label()
+
+        sr = tk.Frame(box, bg=PANEL); sr.pack(anchor="w", pady=(8, 0))
+        tk.Label(sr, text="Размер текста:", bg=PANEL, fg=WHITE).pack(side="left")
+        for sign, step in (("A−", -1), ("A+", +1)):
+            self._reg(tk.Button(sr, text=sign, command=lambda n=step: self._change_ui_font(n),
+                                bg="#2a2f40", fg=WHITE, relief="flat", padx=10, pady=2),
+                      10).pack(side="left", padx=(4, 0))
+
+        self._reg(tk.Button(box, text="Модели и провайдеры",
+                            command=self.open_models_dialog, bg="#2a2f40", fg=WHITE,
+                            relief="flat", padx=10, pady=4, anchor="w"),
+                  10).pack(anchor="w", pady=(8, 0))
+        self.m_judge = tk.StringVar(value=self.pc["models"].get("judge") or MODELS[0])
+        # одна модель и для голоса (отзыв), и для диалога («Поболтать») — D-186
+        self.m_voice = tk.StringVar(value=self.pc["models"].get("voice")
+                                    or self.pc["models"].get("chat") or MODELS[1])
+        self._models_lbl = tk.Label(box, text="", bg=PANEL, fg=MUTED, font=("Sans", 8),
+                                    wraplength=320, justify="left")
+        self._models_lbl.pack(anchor="w")
+
+        self._runs_row = rr = tk.Frame(box, bg=PANEL)     # видна, пока судья платный (D-242)
+        tk.Label(rr, text="Прогонов судьи:", bg=PANEL, fg=WHITE).pack(side="left")
+        self.rmin = tk.IntVar(value=self.pc["params"].get("n_runs_min", 2))
+        self.rmax = tk.IntVar(value=self.pc["params"].get("n_runs_max", 5))
+        tk.Spinbox(rr, from_=1, to=5, width=3, textvariable=self.rmin).pack(side="left", padx=4)
+        tk.Label(rr, text="…", bg=PANEL, fg=WHITE).pack(side="left")
+        tk.Spinbox(rr, from_=1, to=8, width=3, textvariable=self.rmax).pack(side="left", padx=4)
+        for v in (self.rmin, self.rmax):
+            v.trace_add("write", self._save_runs)
+        self._update_models_label()
         self._seed_ui_fonts(box)            # масштабируем подписи/кнопки настроек
+
+    def _save_runs(self, name, *_a):
+        """Число прогонов судьи помним между запусками; «не меньше» не бывает больше, чем «не больше»."""
+        try:
+            lo, hi = min(5, max(1, self.rmin.get())), min(8, max(1, self.rmax.get()))
+        except tk.TclError:                    # поле пустое: число ещё печатают
+            return
+        if lo > hi:
+            lo, hi = (lo, lo) if name == str(self.rmin) else (hi, hi)
+        for v, n in ((self.rmin, lo), (self.rmax, hi)):
+            if v.get() != n:
+                v.set(n)
+        if (lo, hi) != (self.pc["params"].get("n_runs_min"), self.pc["params"].get("n_runs_max")):
+            try:
+                config.save_runs(self.cfg, lo, hi)
+            except OSError as e:
+                self._sys(f"Не удалось сохранить число прогонов: {e}")
 
     def _wrap_settings(self):
         """Перенос длинных подписей настроек по ширине панели (вместо обрезки)."""
@@ -865,16 +915,20 @@ class App(tk.Tk):
         self._authors_popup = top
         top.title("Приоритетные авторы")
         top.configure(bg=PANEL)
-        top.geometry(f"+{self._authors_btn.winfo_rootx()}+"
-                     f"{self._authors_btn.winfo_rooty() + self._authors_btn.winfo_height()}")
-        tk.Label(top, text="Отметьте приоритетных авторов", bg=PANEL, fg=WHITE,
+        tk.Label(top, text=self._you("[Отметь|Отметьте] приоритетных авторов"), bg=PANEL, fg=WHITE,
                  font=("Sans", 10, "bold")).pack(anchor="w", padx=10, pady=(8, 4))
         for label, f in self._authors_entries:
-            tk.Checkbutton(top, text=label, variable=self._author_vars[f], bg=PANEL,
+            tk.Checkbutton(top, text=label, variable=self._author_vars[f], command=self._save_prefs, bg=PANEL,
                            fg=WHITE, selectcolor=PANEL, activebackground=PANEL,
-                           anchor="w").pack(anchor="w", padx=10)
-        tk.Button(top, text="Готово", command=lambda: (self._save_prefs(), top.destroy()),
+                           activeforeground=WHITE, anchor="w").pack(anchor="w", padx=10)
+        tk.Button(top, text="Готово", command=top.destroy,
                   bg="#20503a", fg=WHITE, relief="flat", padx=12, pady=4).pack(pady=8)
+        top.update_idletasks()
+        btn, ht = self._authors_btn, top.winfo_reqheight() + 40              # 40 — заголовок окна
+        y = btn.winfo_rooty() + btn.winfo_height()
+        if y + ht > self.winfo_screenheight():                               # снизу не влезает — над кнопкой
+            y = max(0, btn.winfo_rooty() - ht)
+        top.geometry(f"+{btn.winfo_rootx()}+{y}")
         top.bind("<FocusOut>", lambda e: top.destroy() if top.winfo_exists() else None)
 
     def _update_authors_label(self):
@@ -886,24 +940,8 @@ class App(tk.Tk):
         try:
             knowledge.save_preferred(folders)
             self._update_authors_label()
-            self._sys("Приоритет авторов сохранён: " + (", ".join(folders) or "—"))
         except Exception as e:
             self._sys(f"Не удалось сохранить приоритеты: {e}")
-
-    def _slider(self, parent, label, init):
-        f = tk.Frame(parent, bg=PANEL); f.pack(fill="x")
-        tk.Label(f, text=label, bg=PANEL, fg=MUTED, width=16, anchor="w",
-                 font=("Sans", 9)).pack(side="left")
-        var = tk.DoubleVar(value=init)
-        ttk.Scale(f, from_=0.0, to=1.0, variable=var, length=150).pack(side="left")
-        return var
-
-    def _combo(self, parent, label, value):
-        f = tk.Frame(parent, bg=PANEL); f.pack(fill="x", pady=2)
-        tk.Label(f, text=label, bg=PANEL, fg=MUTED, width=12, anchor="w").pack(side="left")
-        var = tk.StringVar(value=value)
-        ttk.Combobox(f, textvariable=var, values=MODELS, width=30).pack(side="left")
-        return var
 
     # ------------------------------------------------------------------ лицо
     def set_face(self, ent, off, sas):
@@ -1122,9 +1160,20 @@ class App(tk.Tk):
         if copy:
             self._copy_mark(text.strip(), tag)
         self.chat.insert("end", "\n\n", tag)
-        self.chat.see("end")
+        self._follow()
         self._gutter_redraw()
         return i0
+
+    def _follow(self):
+        """Показать новое: ответ критика — с первой строки (`_reply_at`), остальное — конец чата."""
+        if not self._reply_at:
+            self.chat.see("end")
+        elif self._reply_top in (None, self.chat.index("@0,0")):     # автор сам листает — не дёргать
+            self.chat.yview(self._reply_at)
+            self._reply_top = self.chat.index("@0,0")
+
+    def _reply_from_here(self):
+        self._reply_at, self._reply_top = self.chat.index("end-1c"), None
 
     # --- чат: только чтение, но с выделением/копированием
     def _chat_key(self, e):
@@ -1308,7 +1357,7 @@ class App(tk.Tk):
     def _critic(self, t, indent=False):
         self._append("criticind" if indent else "critic", None, t, copy=True)
         self._flush_face()
-    def _sys(self, t): return self._append("sys", "•", t)
+    def _sys(self, t): return self._append("sys", "•", self._you(t))
 
     def _no_key(self, *roles):
         """Нет ключа для роли → сообщение со ссылкой на «Модели и провайдеры» (D-223)."""
@@ -1319,9 +1368,10 @@ class App(tk.Tk):
         except ProviderError:
             pass
         menu = "«Модели и провайдеры»"
-        text = f"Чтобы критик ответил, нужен ключ API. Впишите его в меню {menu}: "
+        text = f"Чтобы критик ответил, нужен ключ API. [Впиши|Впишите] его в меню {menu}: "
         text += ("там есть бесплатные модели и подсказка, где взять ключ."
                  if config.free_services() else "без ключа модели недоступны.")
+        text = self._you(text)
         start = self._sys(text)
         self._link(start, text.index(menu), text.index(menu) + len(menu), "open_models", self.open_models_dialog)
         return True
@@ -1372,7 +1422,7 @@ class App(tk.Tk):
         """Вернуть чат прошлого запуска. Текст, на который не успели ответить, — снова в поле ввода."""
         old = session.load(SESSION_FILE)
         if old:
-            self._show_chat(old, "Это ваш прошлый чат. Начать заново — «Новый чат».")
+            self._show_chat(old, "Это [твой|ваш] прошлый чат. Начать заново — «Новый чат».")
         self.past.draw()
 
     def _show_chat(self, old, note=""):
@@ -1390,7 +1440,6 @@ class App(tk.Tk):
             if m.get("who") == "user":
                 self._user(text)
             elif m.get("who") == "review":
-                self._sys(m.get("meta", ""))
                 self._draw_review(text)
                 self._sys(m.get("runs", ""))
             else:
@@ -1421,7 +1470,7 @@ class App(tk.Tk):
         """Убрать открытый чат в папку прошлых. False — не вышло, с экрана его убирать нельзя."""
         if not self._items and not draft or session.save(self._chat_file(self._chat_id), self._chat_data(draft)):
             return True
-        self._sys("Не удалось сохранить этот чат: проверьте место на диске и права на папку ui/chats.")
+        self._sys("Не удалось сохранить этот чат: [проверь|проверьте] место на диске и права на папку ui/chats.")
         return False
 
     def _new_chat(self):
@@ -1429,7 +1478,7 @@ class App(tk.Tk):
         if self._busy or self._items and not self._put_away():
             return
         self._blank_chat()
-        self._sys("Новый чат. Вставьте текст: «Поболтать» — поговорить, "
+        self._sys("Новый чат. [Вставь|Вставьте] текст: «Поболтать» — поговорить, "
                   "«Разобрать рассказ» — полный разбор.")
         self._sys("Образы на сегодня — " + motifs_mod.label(self._motifs) + ".")
 
@@ -1579,7 +1628,7 @@ class App(tk.Tk):
         w = tk.Toplevel(self)
         try: w.transient(self)
         except Exception: pass
-        w.title("Как к вам обращаться")
+        w.title(self._you(USER_MENU))
         w.configure(bg=PANEL)
         u = config.load_user(self.cfg)
         # ready — имя, для которого список готов; edited — имя, при котором его правил автор;
@@ -1603,6 +1652,11 @@ class App(tk.Tk):
         for val, lbl in (("m", "мужской"), ("f", "женский"), ("n", "не указывать")):
             check(lbl, gvar, lambda: on_gender(), tk.Radiobutton, value=val).pack(anchor="w", padx=14)
 
+        fvar = tk.BooleanVar(value=u["formal"])
+        tk.Label(w, text="Обращение", bg=PANEL, fg=WHITE, anchor="w").pack(fill="x", padx=14, pady=(12, 2))
+        for val, lbl in ((False, "на «ты»"), (True, "на «вы»")):
+            check(lbl, fvar, kind=tk.Radiobutton, value=val).pack(anchor="w", padx=14)
+
         tk.Label(w, text="Имя (необязательно)", bg=PANEL, fg=WHITE, anchor="w").pack(fill="x", padx=14, pady=(12, 2))
         name_var = tk.StringVar(value=u["name"])
         name_ent = entry(name_var)
@@ -1614,6 +1668,7 @@ class App(tk.Tk):
         hint = tk.Label(w, text="", bg=PANEL, fg=MUTED, font=("Sans", 9), anchor="nw",
                         justify="left", wraplength=440, height=3)
         hint.pack(fill="x", padx=14, pady=(4, 0))
+        only_name = self._you("Критик будет звать [тебя|вас] только по имени.")
         idle_hint = "Через запятую. Можно поправить или удалить лишние."
 
         def set_pets(text):
@@ -1661,7 +1716,7 @@ class App(tk.Tk):
             if not w.winfo_exists():
                 return
             if err:
-                hint.config(text=f"Не получилось придумать ({err[:120]}). Впишите свои, через запятую.")
+                hint.config(text=self._you(f"Не получилось придумать ({err[:120]}). [Впиши|Впишите] свои, через запятую."))
                 return
             if st["edited"] == name:
                 hint.config(text=idle_hint)
@@ -1682,7 +1737,7 @@ class App(tk.Tk):
 
         def on_toggle():
             pets_ent.config(state="normal" if pet_on.get() else "disabled")
-            hint.config(text=idle_hint if pet_on.get() else "Критик будет звать вас только по имени.")
+            hint.config(text=idle_hint if pet_on.get() else only_name)
             suggest(force=not pets_var.get().strip())
 
         name_ent.bind("<FocusOut>", lambda e: w.after_idle(lambda: w.winfo_exists() and on_name(e)))
@@ -1696,12 +1751,14 @@ class App(tk.Tk):
             pets = petnames.parse_list(pets_var.get()) if own else []
             try:
                 config.save_user(self.cfg, name, gvar.get(), pet_names_on=bool(pet_on.get()),
-                                 pet_names=pets, pet_names_for=name if own else "")
+                                 pet_names=pets, pet_names_for=name if own else "",
+                                 formal=bool(fvar.get()))
             except Exception as e:
                 self._sys(f"Не удалось сохранить: {e}")
                 return
             st["saved"] = True
             self.cfg = config.load_config()
+            self._readdress()
             self._sys("Обращение к автору сохранено."
                       + (" Ласковые обращения придумываю…" if st["pending"] and not own else ""))
             w.destroy()
@@ -1717,7 +1774,7 @@ class App(tk.Tk):
             suggest()
         else:
             pets_ent.config(state="disabled")
-            hint.config(text="Критик будет звать вас только по имени.")
+            hint.config(text=only_name)
         w.update_idletasks()                 # размер — по содержимому: шрифты зависят от масштаба экрана
         wd, ht = max(480, w.winfo_reqwidth()), max(400, w.winfo_reqheight())
         w.geometry(f"{wd}x{ht}")
@@ -1738,7 +1795,7 @@ class App(tk.Tk):
             return
         if err:
             self._sys(f"Не получилось придумать ласковые обращения ({err[:200]}). "
-                      "Впишите свои: «Как к вам обращаться».")
+                      "[Впиши|Впишите] свои: «" + USER_MENU + "».")
             return
         try:
             config.save_user(self.cfg, name, u["gender"], pet_names=forms, pet_names_for=name)
@@ -1746,8 +1803,8 @@ class App(tk.Tk):
             self._sys(f"Не удалось сохранить обращения: {e}")
             return
         self.cfg = config.load_config()
-        self._sys("Буду звать вас ласково: " + ", ".join(forms)
-                  + ". Поправить — «Как к вам обращаться».")
+        self._sys("Буду звать [тебя|вас] ласково: " + ", ".join(forms)
+                  + ". Поправить — «" + USER_MENU + "».")
 
     def open_persona_editor(self):
         """Редактор внешности и характера персонажа (persona.txt)."""
@@ -1793,7 +1850,7 @@ class App(tk.Tk):
         if config.free_judge(self.cfg):
             self._runs_row.pack_forget()
         else:
-            self._runs_row.pack(anchor="w", pady=4, before=self._models_head)
+            self._runs_row.pack(anchor="w", pady=4)
         try:
             pv = config.providers(self.cfg)
             rl = config.roles(self.cfg)
@@ -1912,7 +1969,7 @@ class App(tk.Tk):
                     chosen[role, s] = p[role + "_model"]
 
         def lab(parent, text, bold=False, **kw):
-            la = tk.Label(parent, text=text, bg=PANEL, fg=WHITE if bold else MUTED, anchor="w",
+            la = tk.Label(parent, text=self._you(text), bg=PANEL, fg=WHITE if bold else MUTED, anchor="w",
                           justify="left", wraplength=wrap,
                           font=("Sans", 10, "bold") if bold else ("Sans", 9))
             la.pack(fill="x", **(kw or {"pady": (6, 0)}))
@@ -2000,7 +2057,7 @@ class App(tk.Tk):
             w.geometry(size)
 
         def say(text):
-            err.config(text=text)
+            err.config(text=self._you(text))
             fit()
 
         def toggle(slot):
@@ -2149,7 +2206,7 @@ class App(tk.Tk):
                     tk.Button(row, text="Убрать", command=lambda m=m: remove(m), bg="#2a2f40", fg=WHITE,
                               relief="flat", padx=8, pady=0, font=("Sans", 9)).pack(side="right")
                     tk.Label(row, text=m, bg=PANEL, fg=WHITE, font=("Sans", 9)).pack(side="left")
-                    tk.Label(row, text=mark[1], bg=PANEL, fg=MUTED, font=("Sans", 9)).pack(side="left", padx=8)
+                    tk.Label(row, text=self._you(mark[1]), bg=PANEL, fg=MUTED, font=("Sans", 9)).pack(side="left", padx=8)
                 btns = tk.Frame(tail, bg=PANEL); btns.pack(fill="x")
                 tk.Button(btns, text="Проверить заново", bg="#2a2f40", fg=WHITE, relief="flat", padx=10, pady=2,
                           command=lambda: (probe(slot, shown(), again=True), draw())).pack(side="left")
@@ -2158,7 +2215,7 @@ class App(tk.Tk):
                               relief="flat", padx=10, pady=2).pack(side="left", padx=8)
                 url, key = model_key(slot, "")[1:3]
                 lab(tail, "Проверка — один короткий вопрос каждой модели." if url and key else
-                    "Чтобы проверить модели, впишите ключ." if url else "Чтобы проверить модели, впишите base_url и ключ.")
+                    "Чтобы проверить модели, [впиши|впишите] ключ." if url else "Чтобы проверить модели, [впиши|впишите] base_url и ключ.")
                 if slot == config.FREE:
                     lab(tail, f"Бесплатны не все модели {free['label']}: за остальные он спишет деньги.", pady=(2, 0))
                 fit()
@@ -2206,7 +2263,7 @@ class App(tk.Tk):
             tk.Label(row, text="Тип (kind)", bg=PANEL, fg=MUTED, font=("Sans", 9),
                      width=12, anchor="w").pack(side="left")
             combo(row, ["openai", "anthropic"], width=14, textvariable=var[slot + ".kind"]).pack(side="left")
-            ph = self._chalk_note(["Для Claude поставь kind=anthropic"], arrow="left") if slot == "slot1" else None
+            ph = self._chalk_note([self._you("Для Claude [поставь|поставьте] kind=anthropic")], arrow="left") if slot == "slot1" else None
             if ph:
                 hl = tk.Label(row, image=ph, bg=PANEL); hl.image = ph; hl.pack(side="left", padx=10)
             ent(b, slot + ".url", "base_url — адрес модели")
@@ -2223,9 +2280,9 @@ class App(tk.Tk):
             for role, name in (("judge", "Судья"), ("voice", "Голос")):
                 slot, mod = roles[role], model[role].get().strip()
                 if slot != config.FREE and not var[slot + ".url"].get().strip():
-                    hint = f"Впишите base_url провайдера {slot[-1]}: пока его нет, модели работают по-прежнему."
+                    hint = f"[Впиши|Впишите] base_url провайдера {slot[-1]}: пока его нет, модели работают по-прежнему."
                 elif not mod:
-                    hint = f"{name} пока на прежней модели: впишите новую."
+                    hint = f"{name} пока на прежней модели: [впиши|впишите] новую."
                 else:
                     chosen[role, slot] = mod
                     good[role] = (slot, mod)
@@ -2239,7 +2296,7 @@ class App(tk.Tk):
                     continue
                 d = {k: var[f"{slot}.{k}"].get().strip() for k in ("label", "kind", "url")}
                 if on[slot].get() and not d["url"]:
-                    hint = hint or f"Провайдер {slot[-1]} включится, когда впишете base_url."
+                    hint = hint or f"Провайдер {slot[-1]} включится, когда [впишешь|впишете] base_url."
                 if slot in known or d["url"] or d["label"]:
                     out[slot] = {"label": d["label"] or f"провайдер {slot[-1]}", "kind": d["kind"],
                                  "base_url": d["url"], "on": bool(on[slot].get() and d["url"]) or slot in used,
@@ -2338,13 +2395,17 @@ class App(tk.Tk):
                   fg=WHITE, relief="flat", padx=10, pady=4).pack(side="left", padx=4)
         tk.Button(btns, text="Закрыть", command=w.destroy, bg="#2a2f40",
                   fg=WHITE, relief="flat", padx=12, pady=4).pack(side="right", padx=10)
+        contents = guide.contents(txt) if name == "WRITING_GUIDE.md" else None
+        if contents:
+            tk.Button(btns, text="Оглавление", command=lambda: t.yview("toc"), bg="#2a2f40",
+                      fg=WHITE, relief="flat", padx=12, pady=4).pack(side="left", padx=(14, 0))
         fr = tk.Frame(w, bg=PANEL); fr.pack(fill="both", expand=True)
         sb = tk.Scrollbar(fr); sb.pack(side="right", fill="y")
         t = tk.Text(fr, wrap="word", bg=PANEL, fg=WHITE, padx=14, pady=10,
                     font=("Sans", self._guide_size), yscrollcommand=sb.set)
         t.pack(fill="both", expand=True)
         sb.config(command=t.yview)
-        self._render_md(t, self._reflow(txt))
+        self._render_md(t, self._reflow(txt), contents)
         self._guide_text = t
         self._apply_guide_font()
         t.tag_configure("hit", background="#3a3050")
@@ -2364,6 +2425,44 @@ class App(tk.Tk):
         except Exception:
             pass
 
+    def _contents(self, t, contents):
+        """Оглавление: разделы раскрываются, статья открывается по щелчку. n — который это заголовок (метка head{n})."""
+        def link(tag, command):
+            t.tag_bind(tag, "<Button-1>", lambda _e: command())
+            t.tag_bind(tag, "<Enter>", lambda _e: t.configure(cursor="hand2"))
+            t.tag_bind(tag, "<Leave>", lambda _e: t.configure(cursor=""))
+
+        def go(n):
+            t.tag_remove("hit", "1.0", "end")
+            t.tag_add("hit", f"head{n}", f"head{n} lineend")
+            t.yview(f"head{n}")
+
+        def fold(n):
+            shut = not int(t.tag_cget(f"items{n}", "elide"))
+            t.tag_configure(f"items{n}", elide=shut)
+            t.configure(state="normal")
+            at = t.index(f"sec{n}.first")
+            t.insert(f"{at}+1c", "▸" if shut else "▾", ("toc", f"sec{n}"))
+            t.delete(at)
+            t.configure(state="disabled")
+
+        t.mark_set("toc", "end-1c")
+        t.mark_gravity("toc", "left")
+        t.tag_configure("toc", spacing1=3, spacing3=3)
+        t.tag_configure("tocitem", foreground=LINK, lmargin1=36, lmargin2=36, spacing1=3, spacing3=3)
+        t.insert("end", "Оглавление\n", ("h2",))
+        for s in contents:
+            n = s["n"]
+            t.insert("end", f"{'▸' if s['items'] else '  '} {s['title']}\n", ("toc", f"sec{n}"))
+            link(f"sec{n}", lambda n=n, fn=fold if s["items"] else go: fn(n))
+            t.tag_configure(f"items{n}", elide=True)
+            for i in [{"title": "Весь раздел", "n": n}] + s["items"] if s["items"] else []:
+                t.insert("end", i["title"] + "\n", ("tocitem", f"items{n}", f"go{n}.{i['n']}"))
+                link(f"go{n}.{i['n']}", lambda n=i["n"]: go(n))
+        t.insert("end", "\n")
+        t.mark_set("toc_end", "end-1c")
+        t.mark_gravity("toc_end", "left")
+
     @staticmethod
     def _guide_anchor(t, name):
         """Место в методичке по коду статьи или названию раздела: сначала — среди заголовков."""
@@ -2380,7 +2479,7 @@ class App(tk.Tk):
                 if c.lower() in title:
                     return idx
         for c in cands:                           # запасной путь — любое вхождение
-            pos = t.search(c, "1.0", stopindex="end", nocase=True)
+            pos = t.search(c, "toc_end" if "toc_end" in t.mark_names() else "1.0", stopindex="end", nocase=True)
             if pos:
                 return pos
         return None
@@ -2449,7 +2548,7 @@ class App(tk.Tk):
         только убирая хвостовые пробелы у строк."""
         return "\n".join(ln.rstrip() for ln in md.split("\n"))
 
-    def _render_md(self, t, md):
+    def _render_md(self, t, md, contents=None):
         """Простейший рендер Markdown в текстовом виджете (без внешних зависимостей)."""
         t.tag_configure("h1", font=("Sans", 16, "bold"), spacing1=8, spacing3=4)
         t.tag_configure("h2", font=("Sans", 14, "bold"), spacing1=8, spacing3=4)
@@ -2458,7 +2557,7 @@ class App(tk.Tk):
         t.tag_configure("italic", font=("Sans", 11, "italic"))
         t.tag_configure("code", font=("Mono", 10), background="#101319")
         t.tag_configure("quote", foreground=MUTED, lmargin1=18, lmargin2=18)
-        in_code = False
+        in_code, heads = False, 0
         for ln in md.split("\n"):
             s = ln.rstrip()
             if s.strip().startswith("```"):
@@ -2469,8 +2568,15 @@ class App(tk.Tk):
                 continue
             m = re.match(r"^(#{1,6})\s+(.*)$", s)
             if m:
+                if heads == 1 and contents:
+                    self._contents(t, contents)
+                t.mark_set(f"head{heads}", "end-1c")
+                t.mark_gravity(f"head{heads}", "left")
+                heads += 1
                 tag = "h1" if len(m.group(1)) == 1 else ("h2" if len(m.group(1)) == 2 else "h3")
                 self._md_ins(t, m.group(2) + "\n", (tag,))
+                continue
+            if s == "---":
                 continue
             if s.startswith("> "):
                 self._md_ins(t, s[2:] + "\n", ("quote",))
@@ -2510,7 +2616,7 @@ class App(tk.Tk):
             return
         text = self.input.get("1.0", "end").strip()
         if not text:
-            self._sys("Пустой текст — вставьте реплику или откройте файл.")
+            self._sys("Пустой текст — [вставь|вставьте] реплику или [открой|откройте] файл.")
             return
         if self._no_key("voice"):               # написанное остаётся в поле ввода
             self.open_models_dialog()
@@ -2525,7 +2631,7 @@ class App(tk.Tk):
         chat_model = self.m_voice.get() or self.pc["models"].get("chat")
         self._sys_loading("Диалог")
         ctx = {"role": "voice", "chat_model": chat_model,
-               "temperature": max(0.3, self.temperature.get()),
+               "temperature": 0.3,
                "brief": self._analysis_brief, "history": session.recent(self._chat_log),
                "persona": self._persona_text(), "motifs": self._motifs}
         threading.Thread(target=self._worker_chat, args=(text, ctx), daemon=True).start()
@@ -2535,7 +2641,7 @@ class App(tk.Tk):
             return
         text = self.input.get("1.0", "end").strip()
         if not text:
-            self._sys("Пустой текст — вставьте рассказ или откройте файл.")
+            self._sys("Пустой текст — [вставь|вставьте] рассказ или [открой|откройте] файл.")
             return
         if self._no_key("judge", "voice"):
             self.open_models_dialog()
@@ -2551,16 +2657,10 @@ class App(tk.Tk):
         cfg["models"]["judge"] = self.m_judge.get()
         cfg["models"]["voice"] = self.m_voice.get()
         cfg["params"] = dict(self.pc["params"])
-        cfg["params"]["n_runs_min"] = int(self.rmin.get())
-        cfg["params"]["n_runs_max"] = int(self.rmax.get())
-        ctx = {"cfg": cfg, "temperature": self.temperature.get(), "tone": self._tone(),
+        ctx = {"cfg": cfg, "temperature": cfg["params"].get("temperature", 0.0),
                "motifs": self._motifs}
         self.bubble.start(text, cfg)
         threading.Thread(target=self._worker_analysis, args=(text, ctx), daemon=True).start()
-
-    def _tone(self):
-        return {"enthusiasm": self.t_ent.get(), "offense": self.t_off.get(),
-                "sass": self.t_sas.get()}
 
     def _refresh_typing(self, _ev=None):
         """«Набор» = в поле есть НЕпробельный текст (одни пробелы/переводы строк не считаются)."""
@@ -2750,7 +2850,7 @@ class App(tk.Tk):
     def _worker_analysis(self, text, ctx):
         try:
             res = pipeline.review(text, cfg=ctx["cfg"],
-                                  temperature=ctx["temperature"], tone=ctx["tone"],
+                                  temperature=ctx["temperature"],
                                   motifs=ctx["motifs"],
                                   progress=self._watch())
             self._post(self._done_analysis, res)
@@ -2788,7 +2888,9 @@ class App(tk.Tk):
         txt = res.get("reply", "")
         if res.get("ids"):
             txt += f"\n\n[концепции: {', '.join(res['ids'])}]"
+        self._reply_from_here()
         self._critic(txt, indent=True)
+        self._reply_at = None
         self._chat_log.append("Критик: " + (txt or "")[:300])
         self._chat_log = self._chat_log[-session.LOG_MAX:]
         self._keep({"who": "critic", "text": txt, "mood": emo})
@@ -2799,14 +2901,13 @@ class App(tk.Tk):
     def _done_analysis(self, res):
         self.bubble.stop()
         self._stop_loading()
-        meta = session.meta_line(res)
-        self._sys(meta)
+        meta = session.meta_line(res)                     # только для диалога: в чате её нет (D-251)
         self._analysis_brief = session.brief(res, meta)   # развёрнутый конспект разбора
         self._chat_log.append("Разбор рассказа: " + meta)
         self._chat_log = self._chat_log[-session.LOG_MAX:]
         vote = res.get("vote") or {}
         runs = f"прогонов судьи: {vote.get('runs', '?')}" + ("  ⚠ достигнут максимум" if vote.get("maxed") else "")
-        self._keep({"who": "review", "text": res["review"], "meta": meta, "runs": runs})
+        self._keep({"who": "review", "text": res["review"], "runs": runs})
         self._animate_critic(res["review"], res.get("script"), runs)       # закончит сам, дописав отзыв
 
     def _ref_tag(self, start, a, b, cid):
@@ -2844,7 +2945,7 @@ class App(tk.Tk):
         self.chat.insert("end", text, tag)
         self._tag_refs(i0, "end-1c")
         self._tag_links(i0, links)
-        self.chat.see("end")
+        self._follow()
         self._gutter_redraw()
 
     def _review_piece(self, i, emo, sent, start, links):
@@ -2859,7 +2960,7 @@ class App(tk.Tk):
         self._copy_mark(text.strip(), "criticind")   # копировать весь отзыв
         self._insert("\n", "criticind")
         self._flush_face()                         # последнее поле
-        self.chat.see("end")
+        self._follow()
 
     def _draw_review(self, text):
         for i, piece in enumerate(session.pieces(text, allowed=set(face.MOODS))):
@@ -2870,11 +2971,13 @@ class App(tk.Tk):
         """Отзыв по мыслям: у каждой мысли своя эмоция (метки [эмоция]); одинаковые подряд —
         одна картинка и одна «плашка» без нового абзаца."""
         seq = session.pieces(text, allowed=set(face.MOODS))
+        self._reply_from_here()
 
         def step(i):
             if i >= len(seq):
                 self._review_end(text)
                 self._sys(runs)
+                self._reply_at = None
                 self._face_from_script(script, None)
                 self._finish()
                 return
@@ -2886,14 +2989,13 @@ class App(tk.Tk):
         step(0)
 
     def _face_from_script(self, script, res):
+        ent, off, sas = persona.tone().values()
         if not script:
-            self.set_face(self.t_ent.get(), self.t_off.get(), self.t_sas.get())
+            self.set_face(ent, off, sas)
             return
         pr = len(script.get("praise_significant", [])) + 0.5 * len(script.get("praise_minor", []))
         cr = len(script.get("critique_significant", [])) + 0.5 * len(script.get("critique_minor", []))
-        self.set_face(clamp(self.t_ent.get() + 0.15 * pr),
-                      clamp(self.t_off.get() + 0.15 * cr),
-                      self.t_sas.get())
+        self.set_face(clamp(ent + 0.15 * pr), clamp(off + 0.15 * cr), sas)
 
     def _err(self, msg):
         self.bubble.stop()

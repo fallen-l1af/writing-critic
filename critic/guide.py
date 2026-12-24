@@ -52,6 +52,24 @@ def links(text, seen=None):
     return out
 
 
+def contents(md):
+    """Оглавление методички: [{title, n, items: [{title, n}]}]; n — который это заголовок в тексте (D-251).
+
+    Коды и источники из названий статей убраны: в оглавлении они мешают искать глазами.
+    """
+    out, n = [], -1
+    for m in re.finditer(r"(?m)^(#{1,6})\s+(.*\S)", md):
+        n += 1
+        level, title = len(m.group(1)), m.group(2)
+        if level == 2:
+            out.append({"title": title, "n": n, "items": []})
+        elif level == 3 and out:
+            name, coded, tail = title.rpartition("]")
+            title = re.sub(r"\s*\[[A-Z0-9 ,\-]+(?:\]|$)", "", name + ("" if tail.startswith(" — ") else tail)) if coded else title
+            out[-1]["items"].append({"title": title.replace("*", ""), "n": n})
+    return out
+
+
 def refs(text):
     """[(начало, конец, статья)] для явных ссылок: «§STR-001», «§Раздел» и голых кодов."""
     out, taken = [], []

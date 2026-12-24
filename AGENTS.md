@@ -18,7 +18,8 @@
 - **История append-only**: `docs/DECISIONS.md` (записи `D-XX`) и `docs/JOURNAL.md` (номер в скобках)
   **не переписывать**; новое — добавлять: в `DECISIONS.md` в конец (и строку в «Оглавление»), в `JOURNAL.md` наверх.
 - **«Живые» доки обновлять**: `README.md`, `docs/README.md`, `docs/ARCHITECTURE.md`, `docs/CONVENTIONS.md`.
-  README обязательно — при изменении состояния/структуры/команд.
+  README обязательно — при изменении состояния/структуры/команд. Что в работе и что дальше — «План» в `docs/README.md`:
+  менять, когда задача начата, закончена или отложена.
 - **Базу знаний менять цепочками**: что проверить следом за концепцией, осью, рассказом, цитатой или статьёй — таблица
   «Что за чем обновлять» в `docs/README.md` (D-247). `concepts/literature.txt` ведётся вручную.
 - **Настроек пользователю — минимум**, только самые необходимые (прямое требование автора).
@@ -41,7 +42,7 @@
 ## Карта кода
 - `critic/`: `config`, `lang`, `normalize`, `knowledge`, `analyzer`, `forms`, `selector`, `structures`, `provider`,
   `judge`, `consensus`, `verdict`, `voice`, `advisor`, `genre`, `pipeline`, `motifs`, `chunks`,
-  `persona`, `petnames`, `quotes`, `waiting`, `guide`, `session`, `reader`, `cli`, `__main__`.
+  `persona`, `address`, `petnames`, `quotes`, `waiting`, `guide`, `session`, `reader`, `cli`, `__main__`.
 - `ui/`: `app.py` (окно tkinter), `face.py`/`face2.py` (лица), `sheets*.py` + `sheets/`, `bubble.py` (облачко ожидания), `backdrop.py` (чат под облачком), `text_size.py` (размеры текста между запусками, D-219), `past.py` (список прошлых чатов, D-249), `session.json` и `chats/` (открытый и прошлые чаты, вне git, D-230), `make_stickers.py`.
 - `web/`: страница для браузера (D-225): `app.js`, `settings.js` (D-228), `store.js` и `sheets.js` (чаты и листы персонажа, D-248), `dom.js`, `worker.js`, `bridge.py`, `build.py`; выкладывает `.github/workflows/pages.yml`.
 - `concepts/`: `concepts.txt` (≈190), `labels.txt` (оси/каркасы/жанры, меню ярлыков), `rubric.txt`
@@ -118,6 +119,9 @@ per-genre критерии — **D-192**; куски/полный бриф/бю�
   `tools/prompt_report.py`.
 - Бесплатный судья (`config.free_judge`) отвечает один раз: его прогоны — копии. Выбор прогонов в окне и на странице при нём скрыт (D-242).
 - Claude напрямую: нынешние модели отвечают 400 на `temperature` и всегда размышляют, поэтому лимит ответа большой (D-228).
+- Подсказка для автора пишется с вариантами `[ты|вы]` (D-251, `docs/CONVENTIONS.md` §6): иначе она не послушается выбора в «Как к
+  тебе обращаться». Тон персонажа — в `persona.txt`, раздел «## Тон»; лист для модели брать через `persona`, а не читать файл.
+- Оглавление методички строится по порядку заголовков: `##` — раздел, `###` — статья; другого уровня в него не попадёт (D-251).
 - Не выдумывать факты: суть отзыва приходит из скрипта разбора (улики), не из модели.
 
 ## Инструменты

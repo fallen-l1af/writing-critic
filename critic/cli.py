@@ -12,6 +12,7 @@ import sys
 from pathlib import Path
 
 from . import analyzer, config, forms, lang as langmod, normalize, reader
+from .address import you
 from .knowledge import load_concepts
 from .selector import select
 
@@ -50,7 +51,7 @@ def main(argv=None):
     try:
         text = reader.read(Path(args.path).read_bytes())
     except (OSError, reader.ReadError) as e:
-        print(f"Не удалось прочитать файл: {e}", file=sys.stderr)
+        print(you(f"Не удалось прочитать файл: {e}", config.load_user(cfg)), file=sys.stderr)
         return 2
 
     if args.llm:
@@ -59,7 +60,7 @@ def main(argv=None):
         try:
             res = pipeline.review(text, cfg=cfg, use_llm=True)
         except ProviderError as e:
-            print(f"Ошибка провайдера: {e}", file=sys.stderr)
+            print(you(f"Ошибка провайдера: {e}", config.load_user(cfg)), file=sys.stderr)
             return 2
         if args.json:
             print(json.dumps({k: v for k, v in res.items() if k != "selected"},

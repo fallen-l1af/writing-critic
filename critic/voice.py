@@ -4,7 +4,9 @@
 import re
 
 from . import chunks as chunks_mod
+from . import persona
 from . import quotes as quotes_mod
+from .provider import size
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -46,6 +48,7 @@ def _persona(limit=1800, user=None):
             continue
         if not t:
             continue
+        t = persona_mod.without_tone(t)
         cut = t.find("## Образы")
         if cut > 0:
             t = t[:cut].rstrip()
@@ -289,20 +292,18 @@ def _missing_note(nums, marks):
             "([С…]) или ФОРМЕ ПОХВАЛЫ ([У…]); остальное сохрани, метки тоже")
 
 
-def compose(provider, model, script, tone=None, soft_target=(10, 30), temperature=0.7,
+def compose(provider, model, script, soft_target=(10, 30), temperature=0.7,
             guide="", motifs=None, timeout=None, params=None, chunks=None, concept_names=None,
             intents=None, user=None, advice=None, story=""):
-    tone = tone or {}
     p = params or {}
     chunks = chunks if chunks is not None else chunks_mod.build(script)
     tgt = chunks_mod.total_budget(chunks) or tuple(soft_target)     # длина — из кусков (D-198)
-    t = (f"тон: энтузиазм={tone.get('enthusiasm', 0.6)}, "
-         f"обидчивость={tone.get('offense', 0.5)}, язвительность={tone.get('sass', 0.5)}; "
+    t = (f"{persona.tone_line()}; "
          f"мягкая цель длины: {tgt[0]}-{tgt[1]} предложений (из числа тем; не жёстко).")
     max_minor = int(p.get("script_max_minor", 2) or 2)
     body = chunks_mod.brief(script, chunks, concept_names=concept_names,
                             max_minor=max_minor, intents=intents, advice=advice)
-    st = _story_block(story)
+    limit = getattr(provider, "request_max", None)
     sig_n = sum(len(c["praise"]) + len(c["critique"]) for c in chunks if c.get("significant"))
     norms = _norms(max(1, sig_n), p)
     m = ""
@@ -319,32 +320,41 @@ def compose(provider, model, script, tone=None, soft_target=(10, 30), temperatur
              "НЕ пересказывай):\n" + guide)
     n_topics = len([c for c in chunks if c.get("significant")])
     qs = quotes_mod.of(chunks)
-    prompt = (f"{t}{st}\n\n{body}{g}{m}{_advice_block(bool(st))}{_quotes_block(qs)}"
-            f"{_rhythm_block(norms, n_topics, max_minor, len(qs))}\n\n"
-            "Напиши отзыв критика. РАССУЖДАЙ, а не выдавай справку: каждый блок начинай с гипотезы "
-            "о замысле («похоже, ты хотел…», «выглядит так, будто…», «если ты целился в…», "
-            "«мне кажется, ты ведёшь к…», «история будто просится в…», «такое чувство, задумано "
-            "было…»), дальше — что в этом работает, что мешает и почему, что поменять. Не перечисляй "
-            "уровни («с высокой вероятностью структура…») и не приписывай каркасы/жанры, которых нет "
-            "в брифе. Держи ПОРЯДОК тем как в брифе (кластеры плана тем: форма и структура → "
-            "динамика → вовлечение → смысл → мир → стиль → техника → мелочи). Один блок — одна тема; "
-            "бюджет темы (≈N предложений в брифе) — ориентир: сначала объясни все важные "
-            "замечания и сильные стороны, потом "
-            "остальное, без воды. В кавычки из рассказа бери только дословные куски. "
-            "Веди рассуждение УСЛОВНО относительно ПРЕДПОЛОЖЕНИЙ О ЗАМЫСЛЕ: если есть ведущее и "
-            "альтернативы — «скорее X, потому что…; а если ты целил в Y, то…»; если замысел один — "
-            "без лишних «если». Нейтральные заметки (строки «· …») — это НЕ вердикт: скажи, стоит ли "
-            "их трогать при таком замысле — каждый раз своими словами, без повторяющейся "
-            "присказки. "
-            "Сводный блок мелочи, НЕ разнесённый по тематическим блокам, давай ОТДЕЛЬНЫМ блоком с "
-            "своей меткой эмоции — не вплетай его в соседнюю тему. Отзыв должен быть информативным и "
-            "читаемым: фразы короткие, но каждая мысль понятна без справочника, никаких голых "
-            "ярлыков. Метка эмоции — в начале блока. "
-            "Только текст отзыва.")
+    def ask(st):
+        return (f"{t}{st}\n\n{body}{g}{m}{_advice_block(bool(st))}{_quotes_block(qs)}"
+               f"{_rhythm_block(norms, n_topics, max_minor, len(qs))}\n\n"
+               "Напиши отзыв критика. РАССУЖДАЙ, а не выдавай справку: каждый блок начинай с гипотезы "
+               "о замысле («похоже, ты хотел…», «выглядит так, будто…», «если ты целился в…», "
+               "«мне кажется, ты ведёшь к…», «история будто просится в…», «такое чувство, задумано "
+               "было…»), дальше — что в этом работает, что мешает и почему, что поменять. Не перечисляй "
+               "уровни («с высокой вероятностью структура…») и не приписывай каркасы/жанры, которых нет "
+               "в брифе. Держи ПОРЯДОК тем как в брифе (кластеры плана тем: форма и структура → "
+               "динамика → вовлечение → смысл → мир → стиль → техника → мелочи). Один блок — одна тема; "
+               "бюджет темы (≈N предложений в брифе) — ориентир: сначала объясни все важные "
+               "замечания и сильные стороны, потом "
+               "остальное, без воды. В кавычки из рассказа бери только дословные куски. "
+               "Веди рассуждение УСЛОВНО относительно ПРЕДПОЛОЖЕНИЙ О ЗАМЫСЛЕ: если есть ведущее и "
+               "альтернативы — «скорее X, потому что…; а если ты целил в Y, то…»; если замысел один — "
+               "без лишних «если». Нейтральные заметки (строки «· …») — это НЕ вердикт: скажи, стоит ли "
+               "их трогать при таком замысле — каждый раз своими словами, без повторяющейся "
+               "присказки. "
+               "Сводный блок мелочи, НЕ разнесённый по тематическим блокам, давай ОТДЕЛЬНЫМ блоком с "
+               "своей меткой эмоции — не вплетай его в соседнюю тему. Отзыв должен быть информативным и "
+               "читаемым: фразы короткие, но каждая мысль понятна без справочника, никаких голых "
+               "ярлыков. Метка эмоции — в начале блока. "
+               "Только текст отзыва.")
+
     system = SYSTEM + "\n\n---\nПРАВИЛА ПЕРСОНАЖА:\n" + _persona(user=user)
-    msgs = [{"role": "system", "content": system}, {"role": "user", "content": prompt}]
+
+    def fits(tail=()):
+        """Запрос с рассказом, а если он велик для бесплатной модели — без него, по уликам (D-250)."""
+        for st in dict.fromkeys((_story_block(story), "")):
+            msgs = [{"role": "system", "content": system}, {"role": "user", "content": ask(st)}, *tail]
+            if not limit or size(msgs) <= limit:
+                break
+        return msgs
     marks = chunks_mod.voice_marks(chunks) if advice else []
-    text = provider.chat(model, msgs, temperature=temperature, timeout=timeout).strip()
+    text = provider.chat(model, fits(), temperature=temperature, timeout=timeout).strip()
     tries = int(p.get("style_retry", 1) or 0)
     names = [motifs.get("main")] + list(motifs.get("others") or []) if isinstance(motifs, dict) else []
     while tries > 0:
@@ -358,11 +368,10 @@ def compose(provider, model, script, tone=None, soft_target=(10, 30), temperatur
         if not probs:
             break
         tries -= 1
-        msgs = msgs + [{"role": "assistant", "content": text},
-                       {"role": "user", "content": "Перепиши, исправив: "
-                        + "; ".join(probs) + ". Только текст отзыва."}]
+        tail = [{"role": "assistant", "content": text},
+                {"role": "user", "content": "Перепиши, исправив: " + "; ".join(probs) + ". Только текст отзыва."}]
         try:
-            again = provider.chat(model, msgs, temperature=temperature, timeout=timeout).strip()
+            again = provider.chat(model, fits(tail), temperature=temperature, timeout=timeout).strip()
         except Exception:
             break
         if len(unexplained(again, marks)) <= len(missed):    # не меняем на вариант хуже

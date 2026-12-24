@@ -12,6 +12,7 @@ from pathlib import Path
 import yaml
 
 from . import normalize, quotes, voice
+from .address import you
 
 FIRST = 20.0             # с от начала разбора до первого облачка
 EVERY = 60.0             # с между появлениями
@@ -152,5 +153,5 @@ class Talk:
                 f"В облачке уже стоит цитата: {quotes.quoted(q)} — {quotes.source(q)}.{why}\n"
                 "Ниже неё пойдёт твоя реплика. Отреагируй на цитату забавно и по-своему, саму "
                 "цитату не повторяй и не пересказывай.", q)}
-        s = self._remark(WORK) or (self.lines.pop() if self.lines else "")
+        s = self._remark(WORK) or (you(self.lines.pop(), self.user) if self.lines else "")
         return {"quote": None, "remark": s} if s else None

@@ -53,7 +53,7 @@ def local_context(text, code=None, cfg=None):
             "hash": normalize.content_hash(norm)}
 
 
-def review(text, cfg=None, use_llm=True, temperature=0.0, judge_fn=None, tone=None,
+def review(text, cfg=None, use_llm=True, temperature=0.0, judge_fn=None,
            motifs=None, progress=None):
     cfg = cfg or config.load_config()
     pc = config.provider_conf(cfg)
@@ -157,7 +157,7 @@ def review(text, cfg=None, use_llm=True, temperature=0.0, judge_fn=None, tone=No
     if progress:
         progress("пишу отзыв")
     try:
-        text_out = voice.compose(p_voice, vm, script, tone=tone or pc.get("persona"),
+        text_out = voice.compose(p_voice, vm, script,
                                  soft_target=tuple(pc.get("output", {}).get("soft_target_sentences", [10, 120])),
                                  guide=guide, motifs=motifs,
                                  timeout=params.get("voice_timeout", 90),
