@@ -8,6 +8,7 @@ import tkinter.font as tkfont
 ROWS = 5                 # строк видно сразу, дальше — прокрутка
 UNDO_MS = 15000          # мс: сколько можно вернуть удалённый чат
 BUTTON, RED = "#2a2f40", "#7a2f35"
+HEAD = "#24507a"         # синий — цвет прошлых чатов (D-259)
 EDGE = "#d9d9d9"         # рамка — как у соседних кнопок
 MONTHS = "янв. фев. мар. апр. мая июн. июл. авг. сен. окт. ноя. дек.".split()
 
@@ -39,7 +40,7 @@ class PastChats(tk.Frame):
         self.gone = None
         self.opened = False
         self.top, self._rows, self._width = 0, [], 0
-        self.head = app._reg(tk.Button(self, command=self.toggle, bg=BUTTON, fg=fg, relief="flat",
+        self.head = app._reg(tk.Button(self, command=self.toggle, bg=HEAD, fg=fg, relief="flat",
                                        padx=10, pady=4, anchor="w", highlightthickness=1, highlightbackground=EDGE), 10)
         self.head.pack(anchor="w")
         self.box = tk.Frame(self, bg=bg)
