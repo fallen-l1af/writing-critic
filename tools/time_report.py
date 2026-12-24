@@ -4,8 +4,9 @@
 
   run    — полные разборы рассказов из concepts/fixtures разной длины → <out>/times.json (дополняет готовое);
            ключ — в переменной REQUESTY_FREE_KEY, запросы идут по одному
-  report — таблица и прямая «время от длины», которую показывают окно и страница
-Тексты и ответы не сохраняются, только секунды по шагам. В облаке — .github/workflows/time.yml.
+  report — таблица и прямая «время от длины», по которой окно и страница обещают время
+  probe  — какой длины запрос принимает бесплатная модель: сколько за раз и сколько за минуту → <out>/probe.json
+Тексты и ответы не сохраняются, только длина запросов, секунды и отказы. В облаке — .github/workflows/time.yml.
 """
 
 import argparse
@@ -17,7 +18,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from critic import config, pipeline  # noqa: E402
+from critic import config, pipeline, provider  # noqa: E402
 
 PD = ROOT / "concepts/fixtures/sources/pd"
 SIZES = [2000, 4500, 8000, 12000, 17000, 22000, 28000, 36000, 45000]
@@ -47,7 +48,42 @@ def plan(per_size):
     return [x for row in rounds for x in row]
 
 
+def watch(asks):
+    """Записывать каждый запрос: [знаков, секунд, чем кончился]."""
+    real = provider._stream
+
+    def stream(url, headers, body, *rest):
+        start, end = time.monotonic(), "ок"
+        try:
+            return real(url, headers, body, *rest)
+        except Exception as e:
+            end = str(getattr(e, "code", None) or type(e).__name__)
+            raise
+        finally:
+            asks.append([sum(len(m["content"]) for m in body["messages"]), round(time.monotonic() - start), end])
+    provider._stream = stream
+
+
+def do_probe(args):
+    cfg, asks = free_config(), []
+    watch(asks)
+    client = config.provider_for(cfg, "judge")
+    text = max(PD.glob("chekhov/*.txt"), key=lambda p: p.stat().st_size).read_text(encoding="utf-8")
+    provider.BUSY_WAITS = ()
+    for size, pause in ((30000, 70), (35000, 70), (38000, 70), (45000, 70), (22000, 0), (22000, 70), (10000, 0), (10000, 0), (10000, 0)):
+        ask = [{"role": "user", "content": (text * 9)[:size - 60] + "\n\nОтветь одним словом: на каком языке этот текст?"}]
+        try:
+            client.chat(cfg["models"]["judge"], ask)
+        except provider.ProviderError as e:
+            print(str(e)[:300], flush=True)
+        print(asks[-1], "пауза", pause, flush=True)
+        time.sleep(pause)
+    (Path(args.out) / "probe.json").write_text(json.dumps(asks, ensure_ascii=False), encoding="utf-8")
+
+
 def do_run(args):
+    asks = []
+    watch(asks)
     path = Path(args.out) / "times.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     done = json.loads(path.read_text(encoding="utf-8")) if path.exists() else []
@@ -56,6 +92,7 @@ def do_run(args):
         if time.time() > until or any(d["story"] == story.stem and d["ok"] for d in done):
             continue
         steps, notes = [], []
+        asks.clear()
 
         def progress(msg):
             now, name = time.monotonic(), next((k for k, w in (("genre", "жанр"), ("voice", "отзыв")) if w in msg), "judge")
@@ -73,7 +110,7 @@ def do_run(args):
             ok, error = False, str(e)[:200]
         end = time.monotonic()
         marks = steps + [("", end)]
-        done.append({"story": story.stem, "chars": size, "ok": ok, "error": error, "total": round(end - start), "notes": notes,
+        done.append({"story": story.stem, "chars": size, "ok": ok, "error": error, "total": round(end - start), "notes": notes, "asks": asks[:],
                      **{n: round(marks[i + 1][1] - t) for i, (n, t) in enumerate(steps)}})
         path.write_text(json.dumps(done, ensure_ascii=False, indent=1), encoding="utf-8")
         print(done[-1], flush=True)
@@ -100,12 +137,12 @@ def do_report(args):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("do", choices=["run", "report"])
+    ap.add_argument("do", choices=["run", "report", "probe"])
     ap.add_argument("--out", default="out")
     ap.add_argument("--per-size", type=int, default=2)
     ap.add_argument("--hours", type=float, default=5)
     args = ap.parse_args()
-    {"run": do_run, "report": do_report}[args.do](args)
+    {"run": do_run, "report": do_report, "probe": do_probe}[args.do](args)
 
 
 if __name__ == "__main__":
