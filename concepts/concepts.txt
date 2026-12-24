@@ -7,8 +7,8 @@
 
 meta:
   schema: 1
-  updated: 2026-12-20
-  count: 173   # обновляется при добавлении концепций (TODO: линтер, см. docs/CONVENTIONS.md §7)
+  updated: 2026-12-24
+  count: 191   # сверяет линтер
 
 # ---------------------------------------------------------------------
 # СЛОВАРЬ ТЕГОВ
@@ -216,6 +216,24 @@ tag_dictionary:
     - new-adult
     - slipstream
     - surreal
+    - opponent
+    - unity-of-effect
+    - crisis-choice
+    - scene-summary
+    - fabula-syuzhet
+    - free-indirect
+    - character-voice
+    - open-ending
+    - authorial-voice
+    - defamiliarization
+    - skaz
+    - chronotope
+    - epiphany
+    - title
+    - retardation
+    - narrator-irony
+    - figurative
+    - polyphony
 
   # масштаб формы
   scale:
@@ -385,8 +403,9 @@ concepts:
   - id: PRS-003
     name: Слова-фильтры
     name_orig: Filter words
-    author: практика редактуры
-    source: распространённая редакторская практика
+    author: Janet Burroway; John Gardner
+    source: Writing Fiction (1982); The Art of Fiction (1983)
+    checked: https://leslieswritingexercises.blogspot.com/2009/12/filtering.html
     tags: "facet=prose; kind=diagnostic; family=filter-words; scale=any; genre=universal; fit=recommended; detect=local; transfer=high; evidence=helpful; origin=editorial"
     essence: >
       «Он увидел, как…», «она почувствовала, что…», «казалось» — связки, которые
@@ -577,7 +596,7 @@ concepts:
     name_orig: In late, out early
     author: практика
     source: редакторская/сценарная практика
-    tags: "facet=economy; kind=technique; family=in-late-out-early; scale=short,novella,novel,feature; genre=universal; fit=recommended; detect=llm; transfer=middle; evidence=helpful; origin=screenwriting"
+    tags: "facet=economy; kind=technique; family=in-late-out-early; scale=micro-fiction,flash,short,novella,novel,feature; genre=universal; fit=recommended; detect=llm; transfer=middle; evidence=helpful; origin=screenwriting"
     essence: >
       Входи в сцену как можно позже (когда действие уже началось) и выходи сразу
       после поворотной реплики/события. Экономит текст и держит темп.
@@ -596,8 +615,9 @@ concepts:
   - id: IMM-001
     name: Достоверность и конкретность мира
     name_orig: Verisimilitude
-    author: практика
-    source: теория литературы
+    author: Антон Чехов
+    source: письмо Ал. П. Чехову, май 1886
+    checked: https://quoteinvestigator.com/2013/07/30/moon-glint/
     tags: "facet=immersion; kind=principle; family=verisimilitude; scale=any; genre=universal; fit=core; detect=hybrid; transfer=high; evidence=helpful; origin=literary"
     essence: >
       Читатель верит миру, когда в нём есть точные, «живые» детали быта, среды и
@@ -634,8 +654,9 @@ concepts:
   - id: IMM-003
     name: Синдром белой комнаты
     name_orig: White room syndrome
-    author: практика
-    source: редакторская практика
+    author: Lewis Shiner & Bruce Sterling
+    source: Turkey City Lexicon (1988)
+    checked: https://www.sfwa.org/2009/06/18/turkey-city-lexicon-a-primer-for-sf-workshops/
     tags: "facet=immersion; kind=diagnostic; family=white-room; scale=any; genre=universal; fit=recommended; detect=hybrid; transfer=high; evidence=helpful; origin=editorial"
     essence: >
       Диалог/действие происходит «в пустоте»: нет обстановки, тела, пространства,
@@ -653,8 +674,9 @@ concepts:
   - id: IMM-004
     name: Согласованность точки зрения
     name_orig: POV consistency
-    author: практика
-    source: редакторская практика
+    author: Renni Browne & Dave King
+    source: Self-Editing for Fiction Writers (1993)
+    checked: https://www.editorialdepartment.com/self-editing-for-fiction-writers/
     tags: "facet=immersion; kind=diagnostic; family=pov-consistency; scale=any; genre=universal; fit=core; detect=local; transfer=high; evidence=required; origin=editorial"
     essence: >
       Внутри сцены POV не должен «протекать»: рассказчик «первого лица» не читает чужие
@@ -666,7 +688,7 @@ concepts:
     misreadings: всеведущий рассказчик имеет право на всё — это не дефект.
     prescription: убрать POV-протечки в N местах или сделать смену явной.
     verdict: "praise=POV держится; critique=POV протекает; prescription=исправить протечку в N месте"
-    contrast: all-seeing narrator by design.
+    contrast: всеведущий рассказчик по замыслу.
     see_also: IMM-005, PRS-002
 
   - id: IMM-005
@@ -731,23 +753,23 @@ concepts:
     see_also: STR-006, STR-007
 
   - id: STR-003
-    name: Структура сцен и пять актов
-    name_orig: Story structure / five acts
-    author: K. M. Weiland
-    source: Structuring Your Novel (2013)
+    name: Пять актов
+    name_orig: Five-act structure
+    author: Gustav Freytag; K. M. Weiland
+    source: Die Technik des Dramas (1863); Structuring Your Novel (2013)
     tags: "facet=architecture; kind=model; family=five-act; scale=novella,novel,feature; genre=universal; fit=optional; detect=llm; transfer=middle; evidence=helpful; origin=screenwriting"
     essence: >
-      Уточнение трёхактной модели: акты делятся на сцены-«реакции» и сцены-«действия»,
-      каждая движет историю и удерживает причинно-следственную связь.
+      Пять ступеней: завязка, подъём, перелом, спад, развязка. От трёх актов отличается тем,
+      что перелом стоит в середине, а путь вниз занимает столько же места, сколько путь вверх.
     apply: >
-      - Каждая ли сцена меняет ситуацию (или просто «была»)?
-      - Связаны ли сцены «поэтому/но» между собой?
-    signals: сцены без изменения состояния; разрывы в причинности.
-    misreadings: —
-    prescription: переписать или убрать сцены, не двигающие историю.
-    verdict: "praise=сцены тянут историю; critique=сцены стоят на месте; prescription=связать/убрать N сцен"
+      - Есть ли в середине событие, после которого всё идёт в другую сторону?
+      - Хватает ли места спаду или после перелома сразу конец?
+    signals: перелом около середины; последствия разворачиваются ступенями.
+    misreadings: пять частей или глав ещё не пять актов; в коротком рассказе хватает трёх.
+    prescription: найти перелом и дать его последствиям отдельную сцену.
+    verdict: "praise=перелом в середине держит историю; critique=спада нет, финал сразу после перелома; prescription=дать последствиям сцену"
     contrast: —
-    see_also: STR-002, TEN-006
+    see_also: STR-001, STR-002
 
   - id: STR-004
     name: Путь героя
@@ -800,8 +822,8 @@ concepts:
       задающих плотность событий. Полезен как чек-лист, вреден как догма.
     apply: >
       - Есть ли «открывающий» и «финальный образ», отражающие изменение?
-      - Есть ли ключевой беат середины (midpoint) и «всё пропало»?
-    signals: контрольные точки по пропорциям текста; midpoint-переворот.
+      - Есть ли переворот в середине и минута, когда «всё пропало»?
+    signals: контрольные точки по пропорциям текста; переворот в середине.
     negative_signals: события без опорных точек; «всё ровно».
     misreadings: к малой форме не применим — это шаблон полного метра.
     prescription: расставить опорные биты применительно к длине.
@@ -872,8 +894,9 @@ concepts:
     name: Story Spine
     name_orig: Story Spine
     author: Kenn Adams
-    source: Pixar / Kenn Adams
-    tags: "facet=architecture; kind=technique; family=story-spine; scale=short,novella,feature; genre=universal; fit=optional; detect=llm; transfer=high; evidence=none; origin=screenwriting"
+    source: импровизационный театр, конец 1980-х; в Pixar пришло позже
+    checked: https://www.kunc.org/2026-06-23/meet-the-creator-of-the-story-spine-an-8-sentence-tool-to-create-and-analyze-stories
+    tags: "facet=architecture; kind=technique; family=story-spine; scale=flash,short,novella,feature; genre=universal; fit=optional; detect=llm; transfer=high; evidence=none; origin=screenwriting"
     essence: >
       Каркас из фраз: «Однажды… Каждый день… Но однажды… Из-за этого… Пока наконец…»
       Быстро вскрывает причинную цепочку и дыры в мотивации.
@@ -912,7 +935,7 @@ concepts:
     name_orig: Iceberg theory
     author: Ernest Hemingway
     source: Death in the Afternoon (1932)
-    tags: "facet=prose; kind=principle; family=iceberg; scale=short,novella; genre=literary; fit=optional; detect=llm; transfer=middle; evidence=none; origin=literary"
+    tags: "facet=prose; kind=principle; family=iceberg; scale=micro-fiction,flash,short,novella,novel; genre=universal; fit=optional; detect=llm; transfer=middle; evidence=none; origin=literary"
     essence: >
       Семь восьмых смысла скрыто под водой; текст даёт вершину, читатель достраивает
       глубину. Сильно для подтекста, опасно, если «под водой» вообще ничего нет.
@@ -931,7 +954,7 @@ concepts:
     name_orig: In medias res
     author: Гораций; практика
     source: Ars Poetica; практика
-    tags: "facet=hook; kind=technique; family=in-medias-res; scale=short,novella,novel,feature; genre=adventure,thriller,mystery,sf,fantasy; fit=optional; detect=llm; transfer=middle; evidence=helpful; origin=classical"
+    tags: "facet=hook; kind=technique; family=in-medias-res; scale=short,novella,novel,feature; genre=universal; fit=optional; detect=llm; transfer=middle; evidence=helpful; origin=classical"
     essence: >
       Начать в середине действия, а предысторию выдать позже. Быстрый захват — но
       читателю нужны якоря, иначе он потеряется.
@@ -952,7 +975,7 @@ concepts:
     name_orig: Tension–relaxation wave
     author: Dwight V. Swain; практика драматургии
     source: Techniques of the Selling Writer (1965)
-    tags: "facet=tension-rhythm; kind=principle; family=stakes; scale=short,novella,novel,feature; genre=universal; fit=core; detect=hybrid; transfer=high; evidence=helpful; origin=literary"
+    tags: "facet=tension-rhythm; kind=principle; family=stakes; scale=micro-fiction,flash,short,novella,novel,feature; genre=universal; fit=core; detect=hybrid; transfer=high; evidence=helpful; origin=literary"
     essence: >
       Хороший текст чередует подъём и спад напряжения: напряжение без роздыха изматывает,
       роздых без подъёма — усыпляет. Амплитуда и частота волн зависят от длины формы.
@@ -1011,7 +1034,7 @@ concepts:
     name_orig: Goal–Conflict–Disaster
     author: Dwight V. Swain
     source: Techniques of the Selling Writer (1965)
-    tags: "facet=tension-rhythm; kind=model; family=goal-conflict-disaster; scale=short,novella,novel,feature; genre=universal; fit=core; detect=llm; transfer=high; evidence=required; origin=literary; example_need=high; counterexample_need=high; example_count=two"
+    tags: "facet=tension-rhythm; kind=model; family=goal-conflict-disaster; scale=micro-fiction,flash,short,novella,novel,feature; genre=universal; fit=core; detect=llm; transfer=high; evidence=required; origin=literary; example_need=high; counterexample_need=high; example_count=two"
     essence: >
       В сцене у героя есть конкретная цель, на пути — конфликт, и итог обычно — бедствие
       (или хотя бы осложнение), поднимающее ставки. Без бедствия сцена не двигает.
@@ -1071,7 +1094,7 @@ concepts:
     name_orig: Try/fail cycles
     author: Brandon Sanderson
     source: лекции по письму (BYU)
-    tags: "facet=tension-rhythm; kind=technique; family=try-fail; scale=short,novella,novel,feature; genre=universal; fit=recommended; detect=llm; transfer=high; evidence=helpful; origin=screenwriting"
+    tags: "facet=tension-rhythm; kind=technique; family=try-fail; scale=flash,short,novella,novel,feature; genre=universal; fit=recommended; detect=llm; transfer=high; evidence=helpful; origin=screenwriting"
     essence: >
       Герой пытается достичь цели, терпит неудачу и пробует снова, каждый раз чуть
       иначе. Ритм попыток и провалов задаёт нарастание до кульминации.
@@ -1109,9 +1132,10 @@ concepts:
   - id: TEN-009
     name: Саспенс против сюрприза
     name_orig: Suspense vs surprise
-    author: Alfred Hitchcock
-    source: беседа о «бомбе под столом»
-    tags: "facet=tension-rhythm; kind=principle; family=suspense-surprise; scale=short,novella,novel,feature; genre=thriller,mystery,horror; fit=recommended; detect=llm; transfer=middle; evidence=helpful; origin=screenwriting"
+    author: Alfred Hitchcock; François Truffaut
+    source: Le Cinéma selon Alfred Hitchcock (1966)
+    checked: https://en.wikipedia.org/wiki/Hitchcock/Truffaut
+    tags: "facet=tension-rhythm; kind=principle; family=suspense-surprise; scale=flash,short,novella,novel,feature; genre=universal; fit=recommended; detect=llm; transfer=middle; evidence=helpful; origin=screenwriting"
     essence: >
       Впусти читателя в опасность, о которой герои не знают, — получишь саспенс
       длиной в сцену. Внезапность даёт миг; информированность — напряжение.
@@ -1169,7 +1193,7 @@ concepts:
     name_orig: Ticking clock
     author: практика
     source: сценарная практика
-    tags: "facet=tension-rhythm; kind=technique; family=ticking-clock; scale=novella,novel,feature; genre=thriller,mystery,horror,adventure,sf; fit=recommended; detect=llm; transfer=middle; evidence=helpful; origin=screenwriting"
+    tags: "facet=tension-rhythm; kind=technique; family=ticking-clock; scale=flash,short,novella,novel,feature; genre=universal; fit=recommended; detect=llm; transfer=middle; evidence=helpful; origin=screenwriting"
     essence: >
       Ограничение по времени давит на героя и поднимает темп: дедлайн превращает
       спокойные сцены в напряжённые.
@@ -1187,9 +1211,10 @@ concepts:
   - id: TEN-013
     name: Эскалация ставок
     name_orig: Rising stakes
-    author: практика
-    source: драматургическая практика
-    tags: "facet=tension-rhythm; kind=principle; family=stakes; scale=short,novella,novel,feature; genre=universal; fit=core; detect=llm; transfer=high; evidence=helpful; origin=literary"
+    author: George Saunders
+    source: A Swim in a Pond in the Rain (2021)
+    checked: https://www.themarginalian.org/2021/09/30/george-saunders-swim-storytelling/
+    tags: "facet=tension-rhythm; kind=principle; family=stakes; scale=micro-fiction,flash,short,novella,novel,feature; genre=universal; fit=core; detect=llm; transfer=high; evidence=helpful; origin=literary"
     essence: >
       С каждой частью ставки растут: важнее становится то, что герой может потерять.
       Если к финалу ставки те же, что в начале, — напряжение не растёт.
@@ -1200,7 +1225,7 @@ concepts:
     negative_signals: постоянные ставки; сужение до низких целей.
     misreadings: сознательное снижение ставок как приём (антикульминация).
     prescription: поднять ставки на N шаге (личное, необратимое).
-    verdict: "praise=ставки растут; critique=напряжение не дорожает; prescription=поднять ставки в N месте"
+    verdict: "praise=ставки растут; critique=ставки не растут; prescription=поднять ставки в N месте"
     contrast: —
     see_also: TEN-007, TEN-004
 
@@ -1272,7 +1297,7 @@ concepts:
     name_orig: Goal, Motivation, Conflict (GMC)
     author: Debra Dixon
     source: "GMC: Goal, Motivation & Conflict (1996)"
-    tags: "facet=character-appeal; kind=model; family=gmc; scale=short,novella,novel,feature; genre=universal; fit=recommended; detect=llm; transfer=high; evidence=required; origin=screenwriting"
+    tags: "facet=character-appeal; kind=model; family=gmc; scale=micro-fiction,flash,short,novella,novel,feature; genre=universal; fit=recommended; detect=llm; transfer=high; evidence=required; origin=screenwriting"
     essence: >
       Каждый значимый персонаж имеет цель, мотивацию (почему) и конфликт (почему нельзя).
       Отсутствие любого из трёх делает героя «картонным».
@@ -1329,9 +1354,10 @@ concepts:
   - id: CHR-007
     name: Характеристика вместо характера
     name_orig: Character vs characterization
-    author: Lajos Egri; практика
-    source: The Art of Dramatic Writing (1946)
-    tags: "facet=character-appeal; kind=diagnostic; family=archetypes; scale=short,novella,novel,feature; genre=universal; fit=recommended; detect=llm; transfer=high; evidence=helpful; origin=literary"
+    author: Robert McKee
+    source: Story (1997)
+    checked: https://writersstore.com/blogs/news/structure-and-character-excerpted-with-permission-from-the-book-story-part-one
+    tags: "facet=character-appeal; kind=diagnostic; family=archetypes; scale=micro-fiction,flash,short,novella,novel,feature; genre=universal; fit=recommended; detect=llm; transfer=high; evidence=helpful; origin=literary"
     essence: >
       Характеристика (профессия, привычки, облик) — оболочка; характер — это решения под
       давлением. Персонаж раскрывается выбором, а не списком примет.
@@ -1350,7 +1376,7 @@ concepts:
     name_orig: Likeability / Save the Cat moment
     author: Blake Snyder
     source: Save the Cat! (2005)
-    tags: "facet=character-appeal; kind=technique; family=likeability; scale=short,novella,novel,feature; genre=universal; fit=recommended; detect=llm; transfer=high; evidence=required; origin=screenwriting"
+    tags: "facet=character-appeal; kind=technique; family=likeability; scale=micro-fiction,flash,short,novella,novel,feature; genre=universal; fit=recommended; detect=llm; transfer=high; evidence=required; origin=screenwriting"
     essence: >
       В начале читателю нужно за что-то зацепиться: герой делает что-то, вызывающее
       симпатию (или вызывается в нём обаяние), иначе сопереживание не включается.
@@ -1368,8 +1394,9 @@ concepts:
   - id: CHR-009
     name: Активность героя
     name_orig: Agency / proactivity
-    author: практика
-    source: драматургическая практика
+    author: Brandon Sanderson
+    source: Writing Excuses 9.13 (2014)
+    checked: https://writingexcuses.com/writing-excuses-9-13-three-prong-character-development/
     tags: "facet=character-appeal; kind=principle; family=agency; scale=any; genre=universal; fit=core; detect=llm; transfer=high; evidence=required; origin=screenwriting"
     essence: >
       Герой должен хотеть, решать и действовать; если с ним «всё происходит», он
@@ -1388,8 +1415,9 @@ concepts:
   - id: CHR-010
     name: Компетентность героя
     name_orig: Character competence
-    author: практика
-    source: драматургическая практика
+    author: Brandon Sanderson
+    source: Writing Excuses 9.13 (2014)
+    checked: https://writingexcuses.com/writing-excuses-9-13-three-prong-character-development/
     tags: "facet=character-appeal; kind=principle; family=competence; scale=any; genre=universal; fit=optional; detect=llm; transfer=high; evidence=helpful; origin=screenwriting"
     essence: >
       Герой, который что-то умеет и решает задачи, обаятелен; беспомощность — быстро
@@ -1412,15 +1440,15 @@ concepts:
     tags: "facet=character-appeal; kind=technique; family=character-arc; scale=any; genre=universal; fit=recommended; detect=llm; transfer=high; evidence=required; origin=screenwriting"
     essence: >
       Изъян делает героя живым и даёт место для роста: он совершает ошибки, за которые
-      дорожится. Идеальный герой — неживой.
+      расплачивается. Идеальный герой — неживой.
     apply: >
       - Какой недостаток героя виноват в его проблемах?
-      - Дорожится ли он этим изъяном (расплата за ошибку)?
+      - Расплачивается ли он за этот изъян?
     signals: повторяющиеся ошибочные решения из одного и того же изъяна.
     negative_signals: герой безупречен; ошибки причиняет кто-то другой.
     misreadings: изъян должен быть «сострадательным», а не отталкивающим.
     prescription: дать герою изъян, который аукнется в финале.
-    verdict: "praise=изъян оживляет и дорожится; critique=герой идеален; prescription=заложить изъян с последствиями"
+    verdict: "praise=изъян оживляет, и за него платят; critique=герой идеален; prescription=заложить изъян с последствиями"
     contrast: —
     see_also: CHR-001, CHR-002
 
@@ -1431,7 +1459,7 @@ concepts:
     name_orig: Controlling idea
     author: Robert McKee
     source: Story (1997)
-    tags: "facet=theme; kind=principle; family=controlling-idea; scale=short,novella,novel,feature; genre=universal; fit=recommended; detect=llm; transfer=high; evidence=required; origin=screenwriting"
+    tags: "facet=theme; kind=principle; family=controlling-idea; scale=micro-fiction,flash,short,novella,novel,feature; genre=universal; fit=recommended; detect=llm; transfer=high; evidence=required; origin=screenwriting"
     essence: >
       В основе истории лежит идея о том, как жизнь меняет ценность (например, «правда
       побеждает, когда ценой становится самолюбие»). Идея доказывается событиями, а не
@@ -1452,7 +1480,7 @@ concepts:
     name_orig: Moral argument
     author: John Truby
     source: The Anatomy of Story (2007)
-    tags: "facet=theme; kind=model; family=moral-argument; scale=short,novella,novel,feature; genre=universal; fit=recommended; detect=llm; transfer=high; evidence=required; origin=screenwriting; example_need=high; example_count=two"
+    tags: "facet=theme; kind=model; family=moral-argument; scale=micro-fiction,flash,short,novella,novel,feature; genre=universal; fit=recommended; detect=llm; transfer=high; evidence=required; origin=screenwriting; example_need=high; example_count=two"
     essence: >
       История ведёт спор о правильном поведении: герой находит моральный вывод через
       серию действий и их последствий. Тема разыгрывается, а не произносится.
@@ -1533,8 +1561,9 @@ concepts:
   - id: THM-006
     name: Тематический вопрос
     name_orig: Thematic question
-    author: практика
-    source: драматургическая практика
+    author: Антон Чехов
+    source: письмо А. С. Суворину, 27 октября 1888
+    checked: https://www.themarginalian.org/2021/08/31/chekhov-art-problems-questions/
     tags: "facet=theme; kind=principle; family=thematic-question; scale=any; genre=universal; fit=recommended; detect=llm; transfer=high; evidence=helpful; origin=literary"
     essence: >
       История ставит вопрос и отвечает на него ходом событий (а не декларацией).
@@ -1572,20 +1601,20 @@ concepts:
     see_also: DIA-004, PRS-005
 
   - id: DIA-002
-    name: Реплики как биты (перепалки)
+    name: Реплики как удары (перепалки)
     name_orig: Dialogue beats / repartee
     author: Robert McKee
     source: Dialogue (2016)
     tags: "facet=dialogue; kind=technique; family=dialogue-beats; scale=any; genre=universal; fit=recommended; detect=llm; transfer=high; evidence=helpful; origin=screenwriting"
     essence: >
-      Диалог — серия «ударов»-битов, где каждая реплика меняет тактику говорящего,
+      Диалог — серия «ударов», где каждая реплика меняет тактику говорящего,
       а не повторяет предыдущую. Длинные монологи без смены тактики тормозят сцену.
     apply: >
       - Меняется ли тактика говорящих от реплики к реплике?
       - Есть ли монологи, которые «пересказывают» уже сказанное?
     signals: смена тактики в репликах; либо повторяющиеся вопросы-ответы.
     misreadings: —
-    prescription: разбить монолог на биты со сменой тактики или сократить.
+    prescription: разбить монолог на реплики со сменой тактики или сократить.
     verdict: "praise=диалог бьётся тактиками; critique=реплики топчутся/монологи; prescription=добавить смену тактики"
     contrast: —
     see_also: DIA-001, DIA-003
@@ -1593,8 +1622,9 @@ concepts:
   - id: DIA-003
     name: Говорящие головы
     name_orig: Talking heads
-    author: практика
-    source: редакторская практика
+    author: Renni Browne & Dave King
+    source: Self-Editing for Fiction Writers (1993)
+    checked: https://www.editorialdepartment.com/self-editing-for-fiction-writers/
     tags: "facet=dialogue; kind=diagnostic; family=talking-heads; scale=any; genre=universal; fit=recommended; detect=hybrid; transfer=high; evidence=helpful; origin=editorial"
     essence: >
       Долгий обмен репликами без тела, места, действия и жеста превращается в
@@ -1613,8 +1643,9 @@ concepts:
   - id: DIA-004
     name: Экспозиция через диалог
     name_orig: Exposition through dialogue
-    author: практика
-    source: сценарная практика
+    author: Lewis Shiner & Bruce Sterling
+    source: Turkey City Lexicon (1988)
+    checked: https://www.sfwa.org/2009/06/18/turkey-city-lexicon-a-primer-for-sf-workshops/
     tags: "facet=dialogue; kind=diagnostic; family=exposition-dialogue; scale=any; genre=universal; fit=recommended; detect=llm; transfer=high; evidence=required; origin=screenwriting"
     essence: >
       Персонажи рассказывают друг другу то, что оба уже знают, ради читателя
@@ -1657,10 +1688,11 @@ concepts:
     name_orig: Twist / reveal
     author: John Truby
     source: The Anatomy of Story (2007)
-    tags: "facet=ending; kind=technique; family=twist; scale=short,novella,novel,feature; genre=mystery,thriller; fit=recommended; detect=llm; transfer=middle; evidence=required; origin=screenwriting; example_need=high; counterexample_need=high; example_count=many"
+    tags: "facet=ending; kind=technique; family=twist; scale=flash,short,novella,novel,feature; genre=universal; fit=recommended; detect=llm; transfer=middle; evidence=required; origin=screenwriting; example_need=high; counterexample_need=high; example_count=many"
     essence: >
       Откровение раскрывает скрытое знание, переворачивая понимание. Сильное откровение
       подготовлено (при перечитывании всё складывается), но не предугадано заранее.
+      Лучший поворот не просто удивляет: ранние сцены после него читаются иначе и не теряют смысла.
     apply: >
       - Что именно переворачивает откровение — смысл или только факты?
       - Было ли оно подготовлено (видно ли задним числом)?
@@ -1670,7 +1702,7 @@ concepts:
     prescription: либо подготовить откровение закладками, либо убрать незаработанный поворот.
     verdict: "praise=откровение переворачивает и подготовлено; critique=твист не заслужен/предсказуем; prescription=подготовить/усилить откровение"
     contrast: —
-    see_also: TEN-010, END-001
+    see_also: TEN-010, END-001, END-010, MYS-002
 
   - id: END-003
     name: Финальный образ
@@ -1738,7 +1770,7 @@ concepts:
     name_orig: Inciting incident timing
     author: практика
     source: сценарная практика
-    tags: "facet=hook; kind=model; family=inciting-incident; scale=short,novella,novel,feature; genre=universal; fit=recommended; detect=llm; transfer=high; evidence=required; origin=screenwriting"
+    tags: "facet=hook; kind=model; family=inciting-incident; scale=micro-fiction,flash,short,novella,novel,feature; genre=universal; fit=recommended; detect=llm; transfer=high; evidence=required; origin=screenwriting"
     essence: >
       Событие-толчок нарушает равновесие и запускает историю; в малой форме оно должно
       случиться рано. Задержка толчка = читатель ждёт «когда начнётся».
@@ -1756,7 +1788,7 @@ concepts:
 # =====================  ЖАНР (GEN)  =====================
 
   - id: GEN-001
-    name: Романные контрольные точки
+    name: Вехи любовной истории
     name_orig: Romance beats
     author: Gwen Hayes
     source: Romancing the Beat (2016)
@@ -1819,7 +1851,7 @@ concepts:
     name_orig: Sanderson's laws
     author: Brandon Sanderson
     source: эссе о «магических системах»
-    tags: "facet=immersion; kind=principle; family=sanderson-laws; scale=novella,novel; genre=fantasy,sf; fit=recommended; detect=llm; transfer=low; evidence=helpful; origin=genre"
+    tags: "facet=immersion; kind=principle; family=sanderson-laws; scale=flash,short,novella,novel; genre=fantasy,sf; fit=recommended; detect=llm; transfer=low; evidence=helpful; origin=genre"
     essence: >
       (1) Способность решать конфликты требует понимания; (2) ограничения важнее сил;
       (3) расширяй прежде, чем добавлять новое. Внутренняя логика дороже зрелищности.
@@ -1836,8 +1868,9 @@ concepts:
   - id: GEN-005
     name: Проза повседневности (слайс-оф-лайф)
     name_orig: Slice of life
-    author: практика
-    source: жанровая практика
+    author: Jean Jullien
+    source: Le Théâtre vivant (1892)
+    checked: https://en.wikipedia.org/wiki/Slice_of_life
     tags: "facet=architecture; kind=taxonomy; family=slice-of-life; scale=micro-fiction,flash,short; genre=slice-of-life,literary; fit=recommended; detect=llm; transfer=middle; evidence=helpful; origin=genre"
     essence: >
       Кусок обычной жизни без глобального конфликта: ценность в настроении, деталях и
@@ -1857,8 +1890,9 @@ concepts:
   - id: EDT-001
     name: Повторы и эхо
     name_orig: Repetition / echo
-    author: практика
-    source: редакторская практика
+    author: Renni Browne & Dave King
+    source: Self-Editing for Fiction Writers (1993)
+    checked: https://www.editorialdepartment.com/self-editing-for-fiction-writers/
     tags: "facet=repetition; kind=diagnostic; family=repetition-echo; scale=any; genre=universal; fit=core; detect=local; transfer=high; evidence=required; origin=editorial"
     essence: >
       Слова, обороты, жесты и синтаксические шаблоны, повторяющиеся близко, читаются как
@@ -1916,7 +1950,7 @@ concepts:
     name_orig: Scene economy
     author: практика
     source: редакторская практика
-    tags: "facet=economy; kind=diagnostic; family=scene-economy; scale=short,novella,novel,feature; genre=universal; fit=recommended; detect=hybrid; transfer=high; evidence=helpful; origin=editorial"
+    tags: "facet=economy; kind=diagnostic; family=scene-economy; scale=micro-fiction,flash,short,novella,novel,feature; genre=universal; fit=recommended; detect=hybrid; transfer=high; evidence=helpful; origin=editorial"
     essence: >
       Каждая сцена должна нести свою работу: менять ситуацию, раскрывать героя или тему.
       Сцены, которые «ничего не делают», — кандидаты на слияние или вырезание.
@@ -1937,7 +1971,7 @@ concepts:
     source: редакторская практика
     tags: "facet=branching; kind=technique; family=branching-alternatives; scale=short,novella,novel,feature; genre=universal; fit=recommended; detect=llm; transfer=middle; evidence=required; origin=editorial"
     essence: >
-      Редактор предлагает развилки: как тексто бы выиграл, если бы линия/арка пошла иначе.
+      Редактор предлагает развилки: как текст бы выиграл, если бы линия/арка пошла иначе.
       Предложение обязано опираться на конкретное место + концепцию + предсказанный эффект
       на названный facet. Порядок: сначала диагностика «что не работает», затем развилки.
     apply: >
@@ -1972,8 +2006,9 @@ concepts:
   - id: EDT-007
     name: Чтение вслух
     name_orig: Read aloud test
-    author: практика
-    source: редакторская практика
+    author: Renni Browne & Dave King
+    source: Self-Editing for Fiction Writers (1993)
+    checked: https://www.editorialdepartment.com/self-editing-for-fiction-writers/
     tags: "facet=prose; kind=diagnostic; family=read-aloud; scale=any; genre=universal; fit=optional; detect=hybrid; transfer=high; evidence=helpful; origin=editorial"
     essence: >
       Спотыкание вслух выдаёт проблемы ритма, скороговорки и лишние слова. Если язык
@@ -2010,7 +2045,7 @@ concepts:
     see_also: HUM-002, HUM-005
 
   - id: HUM-002
-    name: Ритм setup–punchline
+    name: Подготовка и удар шутки
     name_orig: Setup and punchline
     author: комедийная практика
     source: стендап/комедийная практика
@@ -2024,7 +2059,7 @@ concepts:
     signals: пары «подготовка → неожиданный вывод».
     misreadings: абсурд может работать без классической установки.
     prescription: добавить установку или перенести панчлайн в конец фразы.
-    verdict: "praise=шутки чисто поставлены; critique=панчлайн без установки; prescription=достроить setup в N месте"
+    verdict: "praise=шутки чисто поставлены; critique=удар без подготовки; prescription=достроить подготовку в N месте"
     contrast: —
     see_also: HUM-001, HUM-003
 
@@ -2111,7 +2146,7 @@ concepts:
     name_orig: Satirical target
     author: практика сатиры; Northrop Frye
     source: Anatomy of Criticism (1957)
-    tags: "facet=theme; kind=principle; family=satirical-target; scale=short,novella,novel,feature; genre=satire,comedy; fit=core; detect=llm; transfer=middle; evidence=required; origin=literary"
+    tags: "facet=theme; kind=principle; family=satirical-target; scale=flash,short,novella,novel,feature; genre=satire,comedy; fit=core; detect=llm; transfer=middle; evidence=required; origin=literary"
     essence: >
       Сатира целится в конкретный порок или институт; цель должна опознаваться, а не
       быть «вообще ни про что». Без цели сатира рассыпается в шутовство.
@@ -2149,7 +2184,7 @@ concepts:
     name_orig: Deadpan irony
     author: практика сатиры
     source: литературная практика (Свифт, «Скромное предложение»)
-    tags: "facet=humor; kind=technique; family=deadpan; scale=micro-fiction,flash,short; genre=satire; fit=recommended; detect=llm; transfer=middle; evidence=required; origin=literary"
+    tags: "facet=humor; kind=technique; family=deadpan; scale=micro-fiction,flash,short,novella; genre=satire; fit=recommended; detect=llm; transfer=middle; evidence=required; origin=literary"
     essence: >
       Чем серьёзнее тон при чудовищном содержании, тем сильнее сатира. Текст не
       подмигивает, а держит лицо.
@@ -2189,7 +2224,7 @@ concepts:
     name_orig: Catharsis
     author: Аристотель
     source: Поэтика (~335 до н.э.)
-    tags: "facet=theme; kind=principle; family=catharsis; scale=short,novella,novel,play,feature; genre=tragedy,drama; fit=recommended; detect=llm; transfer=middle; evidence=helpful; origin=classical; example_need=high; counterexample_need=high; example_count=two"
+    tags: "facet=theme; kind=principle; family=catharsis; scale=flash,short,novella,novel,feature,play; genre=tragedy,drama; fit=recommended; detect=llm; transfer=middle; evidence=helpful; origin=classical; example_need=high; counterexample_need=high; example_count=two"
     essence: >
       Трагедия очищает через сострадание и страх: финал оставляет не только боль,
       но и облегчение — читатель переживает и «отпускает».
@@ -2208,7 +2243,7 @@ concepts:
     name_orig: Anagnorisis & inevitability
     author: Аристотель
     source: Поэтика (~335 до н.э.)
-    tags: "facet=ending; kind=principle; family=anagnorisis; scale=short,novella,novel,play,feature; genre=tragedy,drama; fit=recommended; detect=llm; transfer=middle; evidence=required; origin=classical; example_need=high; counterexample_need=high; example_count=two"
+    tags: "facet=ending; kind=principle; family=anagnorisis; scale=flash,short,novella,novel,feature,play; genre=tragedy,drama; fit=recommended; detect=llm; transfer=middle; evidence=required; origin=classical; example_need=high; counterexample_need=high; example_count=two"
     essence: >
       Трагедия сильна, когда развязка воспринимается и неожиданной, и неизбежной:
       узнавание правды героем (или читателем) переворачивает понимание.
@@ -2289,14 +2324,14 @@ concepts:
     tags: "facet=genre-contract; kind=principle; family=hea-contract; scale=short,novella,novel; genre=romance; fit=core; detect=llm; transfer=low; evidence=helpful; origin=genre"
     essence: >
       Жанр обещает «долго и счастливо» (или хотя бы «счастливы пока»). Обманутое
-      обещание HEA читатель жанра воспринимает как предательство.
+      обещание читатель жанра воспринимает как предательство.
     apply: >
       - Обещан ли и поддержан ли счастливый (или «счастливы-пока») финал?
       - Не обманывает ли текст жанрового ожидания без сигнала?
     signals: развитие к воссоединению; удовлетворяющий финал пары.
     misreadings: трагический финал возможен, но только вне жанровой рамки романа.
-    prescription: согласовать финал с обещанием HEA/HFN (или явно выйти из жанра).
-    verdict: "praise=обещание романа выдержано; critique=финал обманывает жанр; prescription=согласовать финал с HEA/HFN"
+    prescription: согласовать финал с обещанием счастья для пары (или явно выйти из жанра).
+    verdict: "praise=обещание романа выдержано; critique=финал обманывает жанр; prescription=согласовать финал с обещанием счастья"
     contrast: —
     see_also: STR-011, ROM-003
 
@@ -2345,7 +2380,7 @@ concepts:
     name_orig: Terror, horror, revulsion
     author: Stephen King
     source: Danse Macabre (1981)
-    tags: "facet=tension-rhythm; kind=taxonomy; family=terror-horror-revulsion; scale=short,novella,novel; genre=horror; fit=recommended; detect=llm; transfer=low; evidence=helpful; origin=genre; example_need=high; counterexample_need=high; example_count=many"
+    tags: "facet=tension-rhythm; kind=taxonomy; family=terror-horror-revulsion; scale=flash,short,novella,novel; genre=horror; fit=recommended; detect=llm; transfer=low; evidence=helpful; origin=genre; example_need=high; counterexample_need=high; example_count=many"
     essence: >
       Террор — предвкушение (лучшее); ужас — когда зло показано; отвращение — тошнотное
       зрелище (слабее всего). Экономия на «показе» усиливает.
@@ -2383,8 +2418,9 @@ concepts:
   - id: MYS-001
     name: Размещение улик
     name_orig: Clue placement
-    author: Ronald Knox; Dorothy L. Sayers
-    source: 10 заповедей детектива; практика детектива
+    author: Ronald Knox; S. S. Van Dine
+    source: 10 заповедей детектива (1929); Twenty Rules for Writing Detective Stories (1928)
+    checked: https://www.umsl.edu/~gradyf/film/vandinerules.htm
     tags: "facet=architecture; kind=technique; family=clue-placement; scale=short,novella,novel; genre=mystery,crime; fit=core; detect=llm; transfer=low; evidence=required; origin=genre; example_need=high; counterexample_need=high; example_count=two"
     essence: >
       Ключевые улики должны быть предъявлены читателю заранее, но неприметно: честно —
@@ -2459,8 +2495,9 @@ concepts:
   - id: MYS-005
     name: Активное расследование
     name_orig: Active investigation
-    author: практика детектива
-    source: жанровая практика
+    author: S. S. Van Dine
+    source: Twenty Rules for Writing Detective Stories (1928)
+    checked: https://www.umsl.edu/~gradyf/film/vandinerules.htm
     tags: "facet=character-appeal; kind=principle; family=agency; scale=short,novella,novel; genre=mystery,crime,noir; fit=core; detect=llm; transfer=low; evidence=required; origin=genre"
     essence: >
       Сыщик двигает загадку: ищет, спрашивает, рискует. Пассивный наблюдатель делает
@@ -2495,25 +2532,6 @@ concepts:
     verdict: "praise=петля сжимается; critique=угроза не давит; prescription=добавить шаг давления антагониста"
     contrast: —
     see_also: TEN-013, TEN-012
-
-  - id: THR-002
-    name: Переворачивающий поворот
-    name_orig: Reframing twist
-    author: John Truby
-    source: The Anatomy of Story (2007)
-    tags: "facet=ending; kind=technique; family=twist; scale=short,novella,novel,feature; genre=thriller,mystery,crime; fit=recommended; detect=llm; transfer=middle; evidence=required; origin=screenwriting"
-    essence: >
-      Сильный поворот не просто удивляет — он переосмысляет всё, что было раньше.
-      Задним числом сцены читаются иначе, но не теряют смысла.
-    apply: >
-      - Переосмысляет ли поворот предыдущие сцены?
-      - Держится ли текст при перечитывании с знанием поворота?
-    signals: скрытая линия; сцены, «играющие двойным смыслом».
-    misreadings: удивление ради удивления без переосмысления.
-    prescription: перестроить поворот так, чтобы он переосмыслял, а не только удивлял.
-    verdict: "praise=поворот переосмысляет; critique=твист удивляет вхолостую; prescription=связать поворот с ранними сценами"
-    contrast: —
-    see_also: END-002, MYS-002
 
 # =====================  НАУЧНАЯ ФАНТАСТИКА (SFR)  =====================
 
@@ -2562,7 +2580,7 @@ concepts:
     name_orig: Secondary world consistency
     author: J. R. R. Tolkien
     source: On Fairy-Stories (1947)
-    tags: "facet=immersion; kind=principle; family=secondary-world; scale=novella,novel; genre=fantasy,urban-fantasy,epic; fit=core; detect=llm; transfer=low; evidence=required; origin=genre"
+    tags: "facet=immersion; kind=principle; family=secondary-world; scale=flash,short,novella,novel; genre=fantasy,urban-fantasy,epic; fit=core; detect=llm; transfer=low; evidence=required; origin=genre"
     essence: >
       Вторичный мир убедителен, когда внутренне логичен и «последователен изнутри».
       Нарушение собственных правил рушит доверие сильнее, чем странные правила.
@@ -2644,7 +2662,7 @@ concepts:
     name_orig: Unreliable narrator
     author: Wayne C. Booth
     source: The Rhetoric of Fiction (1961)
-    tags: "facet=narration; kind=technique; family=unreliable-narrator; scale=short,novella,novel; genre=literary,thriller,mystery; fit=optional; detect=llm; transfer=middle; evidence=required; origin=literary; example_need=high; example_count=two"
+    tags: "facet=narration; kind=technique; family=unreliable-narrator; scale=flash,short,novella,novel; genre=universal; fit=optional; detect=llm; transfer=middle; evidence=required; origin=literary; example_need=high; example_count=two"
     essence: >
       Рассказчик искажает правду (по незнанию, умыслом или наивности). Читатель должен
       иметь признаки ненадёжности, иначе это выглядит как авторская ошибка.
@@ -2682,7 +2700,7 @@ concepts:
     name_orig: Anachrony / non-linear order
     author: Gérard Genette; David Bordwell
     source: Narrative Discourse (1972); Narration in the Fiction Film (1985)
-    tags: "facet=narration; kind=technique; family=nonlinear; scale=flash,short,novella,novel,feature; genre=literary,thriller,drama; fit=optional; detect=llm; transfer=middle; evidence=required; origin=literary"
+    tags: "facet=narration; kind=technique; family=nonlinear; scale=flash,short,novella,novel,feature; genre=universal; fit=optional; detect=llm; transfer=middle; evidence=required; origin=literary"
     essence: >
       Порядок изложения (sjuzhet) можно отрывать от порядка событий (fabula): вставки,
       флешбэки, монтаж. Приём силён, если порядок сам создаёт смысл и напряжение.
@@ -2701,9 +2719,10 @@ concepts:
   - id: MAG-001
     name: Чудесное как обыденное
     name_orig: The marvelous as ordinary
-    author: практика магического реализма
-    source: жанровая практика (Борхес, Маркес)
-    tags: "facet=immersion; kind=principle; family=verisimilitude; scale=flash,short,novella,novel; genre=magical-realism,literary; fit=core; detect=llm; transfer=middle; evidence=required; origin=literary"
+    author: Wendy B. Faris
+    source: "Magical Realism: Theory, History, Community (1995)"
+    checked: https://pressbooks.nvcc.edu/eng236/?p=171
+    tags: "facet=immersion; kind=principle; family=verisimilitude; scale=flash,short,novella,novel; genre=magical-realism; fit=core; detect=llm; transfer=middle; evidence=required; origin=literary"
     essence: >
       Магическое подаётся ровным тоном, как факт быта: никто не удивляется. Сила — в
       спокойном сосуществовании невозможного и повседневного.
@@ -2722,7 +2741,7 @@ concepts:
     name_orig: Period fidelity & anachronism
     author: редакторская практика
     source: историческая редактура
-    tags: "facet=immersion; kind=diagnostic; family=verisimilitude; scale=short,novella,novel; genre=historical,literary; fit=core; detect=llm; transfer=low; evidence=required; origin=editorial"
+    tags: "facet=immersion; kind=diagnostic; family=verisimilitude; scale=short,novella,novel; genre=historical; fit=core; detect=llm; transfer=low; evidence=required; origin=editorial"
     essence: >
       Историческая проза живёт деталями эпохи: быт, речь, реалии. Анахронизм (слово,
       вещь, понятие из другого времени) мгновенно рушит погружение.
@@ -2815,9 +2834,10 @@ concepts:
   - id: NOI-001
     name: Фатализм и моральная серость
     name_orig: Fatalism & moral greyness
-    author: практика нуара
-    source: жанровая практика (нуар)
-    tags: "facet=theme; kind=principle; family=moral-argument; scale=short,novella,novel,feature; genre=noir,crime; fit=core; detect=llm; transfer=low; evidence=required; origin=genre"
+    author: Paul Schrader
+    source: Notes on Film Noir (1972)
+    checked: https://filmtextonomy.github.io/paul-schrader-noir-theory.html
+    tags: "facet=theme; kind=principle; family=moral-argument; scale=short,novella,novel,feature; genre=noir; fit=core; detect=llm; transfer=low; evidence=required; origin=genre"
     essence: >
       Нуар — про мир без чистых сторон и героя, идущего к роковой развязке. Атмосфера
       обречённости важнее торжества справедливости.
@@ -2878,7 +2898,7 @@ concepts:
     name_orig: Iceberg worldbuilding
     author: практика; Hemingway
     source: жанровая практика; теория айсберга
-    tags: "facet=worldbuilding; kind=principle; family=iceberg; scale=flash,short,novella,novel; genre=fantasy,sf,fantasy,historical; fit=core; detect=llm; transfer=middle; evidence=required; origin=genre; example_need=high; counterexample_need=high; example_count=two"
+    tags: "facet=worldbuilding; kind=principle; family=iceberg; scale=flash,short,novella,novel; genre=fantasy,sf,historical; fit=core; detect=llm; transfer=middle; evidence=required; origin=genre; example_need=high; counterexample_need=high; example_count=two"
     essence: >
       Мир подаётся по мере нужды, через действие и детали, а не лекцией. Автор может
       знать больше — читателю нужна ровно вершина айсберга.
@@ -2895,8 +2915,9 @@ concepts:
   - id: WLD-002
     name: Инфодамп мира
     name_orig: Worldbuilding infodump
-    author: редакторская практика
-    source: сценарная практика
+    author: Lewis Shiner & Bruce Sterling
+    source: Turkey City Lexicon (1988)
+    checked: https://www.sfwa.org/2009/06/18/turkey-city-lexicon-a-primer-for-sf-workshops/
     tags: "facet=worldbuilding; kind=diagnostic; family=infodump; scale=any; genre=fantasy,sf,historical; fit=core; detect=hybrid; transfer=middle; evidence=required; origin=editorial; example_need=high; counterexample_need=high; example_count=two"
     essence: >
       Крупный монолог/абзац, разом вываливающий правила мира, тормозит и забывается.
@@ -2916,8 +2937,9 @@ concepts:
   - id: TON-001
     name: Единый эмоциональный регистр
     name_orig: Tone consistency
-    author: практика
-    source: литературная практика
+    author: Edgar Allan Poe
+    source: The Philosophy of Composition (1846)
+    checked: https://en.wikipedia.org/wiki/The_Philosophy_of_Composition
     tags: "facet=tone; kind=principle; family=tone-consistency; scale=any; genre=universal; fit=recommended; detect=llm; transfer=high; evidence=helpful; origin=literary"
     essence: >
       Текст держит общий регистр (комический, трагический, лиричный, ироничный).
@@ -3114,7 +3136,7 @@ concepts:
     name_orig: Frame story
     author: практика
     source: литературная традиция
-    tags: "facet=narration; kind=technique; family=frame-story; scale=short,novella,novel; genre=universal,literary; fit=optional; detect=llm; transfer=middle; evidence=helpful; origin=literary"
+    tags: "facet=narration; kind=technique; family=frame-story; scale=flash,short,novella,novel; genre=universal; fit=optional; detect=llm; transfer=middle; evidence=helpful; origin=literary"
     essence: >
       Внешняя история обрамляет внутреннюю (рассказ в рассказе). Рамка должна работать:
       давать смысл, а не быть декоративной обёрткой.
@@ -3230,8 +3252,9 @@ concepts:
   - id: SPO-001
     name: "Космоопера: масштаб и авантюра"
     name_orig: Space opera
-    author: практика
-    source: жанровая практика
+    author: David G. Hartwell & Kathryn Cramer
+    source: The Space Opera Renaissance (2006)
+    checked: https://en.wikipedia.org/wiki/Space_opera
     tags: "facet=worldbuilding; kind=model; family=space-opera; scale=short,novella,novel; genre=space-opera,sf,adventure,epic; fit=recommended; detect=llm; transfer=low; evidence=helpful; origin=genre"
     essence: >
       Галактический размах, яркие фракции, дерзкая авантюра и чудо масштаба. Достоверность
@@ -3306,9 +3329,10 @@ concepts:
   - id: GOT-001
     name: "Готика: место как персонаж и тайна"
     name_orig: Gothic mode
-    author: практика
-    source: готическая традиция
-    tags: "facet=immersion; kind=model; family=gothic; scale=short,novella,novel; genre=gothic,horror,mystery; fit=core; detect=llm; transfer=low; evidence=required; origin=genre"
+    author: Horace Walpole; Jerrold E. Hogle
+    source: The Castle of Otranto (1764); The Cambridge Companion to Gothic Fiction (2002)
+    checked: https://en.wikipedia.org/wiki/Gothic_fiction
+    tags: "facet=immersion; kind=model; family=gothic; scale=short,novella,novel; genre=gothic; fit=core; detect=llm; transfer=low; evidence=required; origin=genre"
     essence: >
       Готика живёт местом (дом, аббатство) с тайной в прошлом и гнетущей атмосферой.
       Пространство — почти персонаж; тайна подпитывает ужас.
@@ -3346,7 +3370,7 @@ concepts:
     name_orig: Espionage engine
     author: практика
     source: жанровая практика
-    tags: "facet=tension-rhythm; kind=model; family=spy; scale=short,novella,novel,feature; genre=spy,thriller,crime; fit=core; detect=llm; transfer=low; evidence=required; origin=genre"
+    tags: "facet=tension-rhythm; kind=model; family=spy; scale=short,novella,novel,feature; genre=spy; fit=core; detect=llm; transfer=low; evidence=required; origin=genre"
     essence: >
       Двигатель шпионского текста — сокрытая правда и вопрос «кому верить». Предательство
       и гонка со временем образуют напряжение.
@@ -3365,7 +3389,7 @@ concepts:
     name_orig: Heist machine
     author: практика
     source: сценарная практика
-    tags: "facet=architecture; kind=model; family=heist; scale=short,novella,novel,feature; genre=heist,crime,thriller; fit=core; detect=llm; transfer=low; evidence=required; origin=genre"
+    tags: "facet=architecture; kind=model; family=heist; scale=short,novella,novel,feature; genre=heist; fit=core; detect=llm; transfer=low; evidence=required; origin=genre"
     essence: >
       Хищение — машина из точек: сбор команды, план, исполнение, сбой, импровизация.
       Зритель должен понимать план, чтобы сбой впечатлял.
@@ -3384,7 +3408,7 @@ concepts:
     name_orig: War and its cost
     author: практика
     source: жанровая практика
-    tags: "facet=theme; kind=principle; family=war; scale=short,novella,novel; genre=war,historical,drama; fit=core; detect=llm; transfer=low; evidence=required; origin=genre"
+    tags: "facet=theme; kind=principle; family=war; scale=short,novella,novel; genre=war; fit=core; detect=llm; transfer=low; evidence=required; origin=genre"
     essence: >
       Война — фон для цены и товарищества: потери, братство, нравственный выбор. Бой без
       ставок — просто стрельба.
@@ -3498,7 +3522,7 @@ concepts:
     name_orig: Procedural
     author: практика
     source: жанровая практика
-    tags: "facet=pacing; kind=model; family=procedural; scale=short,novella,novel; genre=procedural,crime,mystery,thriller; fit=recommended; detect=llm; transfer=low; evidence=helpful; origin=genre"
+    tags: "facet=pacing; kind=model; family=procedural; scale=short,novella,novel; genre=procedural; fit=recommended; detect=llm; transfer=low; evidence=helpful; origin=genre"
     essence: >
       Процедурный текст показывает механику работы (полиции, суда, лаборатории):
       шаги, правила, тупики. Удовольствие — в достоверном процессе и его сбоях.
@@ -3517,7 +3541,7 @@ concepts:
     name_orig: Hardboiled
     author: практика
     source: жанровая практика (Чандлер, Хэмметт)
-    tags: "facet=tone; kind=model; family=hardboiled; scale=short,novella,novel; genre=hardboiled,noir,crime,mystery; fit=core; detect=llm; transfer=low; evidence=required; origin=genre"
+    tags: "facet=tone; kind=model; family=hardboiled; scale=short,novella,novel; genre=hardboiled; fit=core; detect=llm; transfer=low; evidence=required; origin=genre"
     essence: >
       Крутой детектив — о жёстком мире и циничном герое с личным кодексом. Тон сухой,
       остроумный, мрачный; насилие реально, а не декоративно.
@@ -3534,8 +3558,9 @@ concepts:
   - id: SLI-001
     name: "Слипстрим и сюрреализм: сновидческая логика"
     name_orig: Slipstream / surreal logic
-    author: практика
-    source: жанровая практика
+    author: Bruce Sterling
+    source: Slipstream, SF Eye №5 (1989)
+    checked: https://en.wikipedia.org/wiki/Slipstream_genre
     tags: "facet=tone; kind=model; family=slipstream; scale=micro-fiction,flash,short; genre=slipstream,surreal,literary,magical-realism; fit=optional; detect=llm; transfer=low; evidence=helpful; origin=literary"
     essence: >
       Текст течёт по логике сна/ассоциации, а не причинности: границы реального размыты.
@@ -3557,7 +3582,7 @@ concepts:
     name_orig: Antihero
     author: практика
     source: литературная практика
-    tags: "facet=character-appeal; kind=taxonomy; family=antihero; scale=short,novella,novel,feature; genre=noir,crime,thriller,drama; fit=recommended; detect=llm; transfer=middle; evidence=required; origin=literary"
+    tags: "facet=character-appeal; kind=taxonomy; family=antihero; scale=short,novella,novel,feature; genre=noir,crime,thriller; fit=recommended; detect=llm; transfer=middle; evidence=required; origin=literary"
     essence: >
       Протагонист без обычной симпатии: неприятный, но по-своему притягательный. Нужна
       причина за него болеть — кодекс, остроумие, уязвимость.
@@ -3576,7 +3601,7 @@ concepts:
     name_orig: Ensemble cast
     author: практика
     source: литературная практика
-    tags: "facet=character-appeal; kind=taxonomy; family=ensemble; scale=novella,novel,feature,tv; genre=universal; fit=recommended; detect=llm; transfer=middle; evidence=required; origin=screenwriting"
+    tags: "facet=character-appeal; kind=taxonomy; family=ensemble; scale=short,novella,novel,feature,tv; genre=universal; fit=recommended; detect=llm; transfer=middle; evidence=required; origin=screenwriting"
     essence: >
       Несколько равнозначных героев с пересекающимися линиями. Каждому нужны цель,
       голос и своя арка, иначе ансамбль распадается на фон.
@@ -3747,3 +3772,402 @@ concepts:
     verdict: "praise=чувство заземлено; critique=сентиментальность; prescription=приглушить эмоцию, добавить факт"
     contrast: —
     see_also: MEL-001, PRS-010
+
+# =====================  ДОПОЛНЕНИЯ 2026-12-24 (D-250)  =====================
+
+  - id: CHR-016
+    name: Противник героя
+    name_orig: Opponent / antagonistic force
+    author: John Truby
+    source: The Anatomy of Story (2007)
+    checked: https://publishingcrawl.com/p/john-trubys-theory-of-opponents
+    tags: "facet=character-appeal; kind=model; family=opponent; scale=any; genre=universal; fit=recommended; detect=llm; transfer=high; evidence=helpful; origin=screenwriting"
+    essence: >
+      Противник — тот, кто мешает герою получить желаемое: человек, общество, стихия
+      или сам герой. Сильнее всего он тогда, когда хочет того же, что и герой, и по-своему прав.
+    apply: >
+      - Кто или что мешает герою именно в этой истории?
+      - Чего противник хочет сам и почему считает себя правым?
+    signals: помеха действует и отвечает на шаги героя; их желания сталкиваются в одной точке.
+    negative_signals: герою никто и ничто не мешает; злодей зол просто так.
+    misreadings: противник не обязан быть злодеем или вообще человеком; в тихом рассказе им бывает привычка или страх.
+    prescription: дать помехе своё желание и один ответный ход против героя.
+    verdict: "praise=помеха сильна и понятна; critique=герою никто всерьёз не мешает; prescription=дать помехе цель и ответный ход"
+    contrast: рассказ-настроение, где борьбы нет по замыслу.
+    see_also: THM-008, CHR-004, THM-003
+
+  - id: STR-014
+    name: Единство впечатления
+    name_orig: Unity of effect
+    author: Edgar Allan Poe
+    source: The Philosophy of Composition (1846)
+    checked: https://en.wikipedia.org/wiki/The_Philosophy_of_Composition
+    tags: "facet=architecture; kind=principle; family=unity-of-effect; scale=micro-fiction,flash,short,novella; genre=universal; fit=recommended; detect=llm; transfer=middle; evidence=helpful; origin=literary"
+    essence: >
+      Рассказ, который читают за один присест, целит в одно впечатление. Место, герой,
+      тон и финал выбраны так, чтобы его усилить; что не усиливает, то отвлекает.
+    apply: >
+      - Какое одно чувство остаётся после последней строки?
+      - Какие сцены и подробности на него не работают?
+    signals: подробности, тон и финал ведут к одному чувству.
+    negative_signals: линии тянут в разные стороны; яркая сцена ни на что не влияет.
+    misreadings: одно впечатление не значит одна краска; смешное может усиливать грустное.
+    prescription: назвать нужное чувство одним словом и убрать или перекрасить то, что с ним спорит.
+    verdict: "praise=всё бьёт в одну точку; critique=впечатление распадается; prescription=убрать то, что спорит с главным чувством"
+    contrast: роман и повесть с несколькими линиями.
+    see_also: TON-001, THM-001
+
+  - id: STR-015
+    name: Решающий выбор
+    name_orig: Crisis / dilemma
+    author: Robert McKee
+    source: Story (1997)
+    checked: https://slaphappylarry.com/moral-dilemmas-childrens-stories/
+    tags: "facet=architecture; kind=model; family=crisis-choice; scale=flash,short,novella,novel,feature,play; genre=universal; fit=recommended; detect=llm; transfer=high; evidence=helpful; origin=screenwriting"
+    essence: >
+      Перед высшей точкой герой выбирает между двумя дорогими вещами или между двумя
+      бедами. Выбор между добром и злом лёгок и ничего не говорит о герое; трудный выбор показывает, кто он.
+    apply: >
+      - Что герой теряет при каждом из двух решений?
+      - Сам ли он выбирает или за него всё решает случай?
+    signals: видны обе дороги и цена каждой; после выбора назад нельзя.
+    negative_signals: правильное решение очевидно; исход решает случай или посторонний.
+    misreadings: выбор бывает тихим, в одном жесте или в отказе действовать.
+    prescription: поднять цену второй дороги, чтобы у героя не осталось лёгкого решения.
+    verdict: "praise=выбор труден и раскрывает героя; critique=решение даётся даром; prescription=показать, чем герой платит"
+    contrast: рассказ-наблюдение, где герой ничего не решает по замыслу.
+    see_also: CHR-007, HOK-003, STR-001
+
+  - id: PAC-003
+    name: Сцена и пересказ
+    name_orig: Scene vs summary
+    author: Percy Lubbock
+    source: The Craft of Fiction (1921)
+    checked: https://davesbookblog-daja.blogspot.com/2019/06/the-craft-of-fiction-by-percy-lubbock.html
+    tags: "facet=pacing; kind=technique; family=scene-summary; scale=any; genre=universal; fit=core; detect=llm; transfer=high; evidence=helpful; origin=literary"
+    essence: >
+      Сцена идёт на глазах у читателя, с речью и действием; пересказ сжимает часы и годы
+      в пару фраз. Сцена живее, но занимает место, поэтому её берегут для важного.
+    apply: >
+      - Разыграны ли на глазах самые важные минуты?
+      - Нет ли сцены там, где хватило бы одной фразы?
+    signals: перелом истории показан сценой; переходы сжаты.
+    negative_signals: главное событие пересказано задним числом; проходной разговор растянут.
+    misreadings: пересказ не ошибка; сказка, хроника и сказ могут держаться на нём целиком.
+    prescription: развернуть главный момент в сцену, а проходное сжать до фразы.
+    verdict: "praise=важное разыграно, проходное сжато; critique=главное пересказано; prescription=развернуть перелом в сцену"
+    contrast: сказка, хроника, рассказ-воспоминание.
+    see_also: PRS-001, PRS-013, PAC-001
+
+  - id: STR-016
+    name: Фабула и сюжет
+    name_orig: Fabula and syuzhet
+    author: Борис Томашевский
+    source: Теория литературы. Поэтика (1925)
+    checked: https://philology.nsc.ru/departments/literaturoved/books/Silantev_2004.pdf
+    tags: "facet=narration; kind=taxonomy; family=fabula-syuzhet; scale=any; genre=universal; fit=recommended; detect=llm; transfer=high; evidence=helpful; origin=literary"
+    essence: >
+      Фабула — что случилось, по порядку. Сюжет — в каком порядке об этом рассказали.
+      Одни и те же события дают загадку, если начать с конца, и тревогу, если конец известен заранее.
+    apply: >
+      - В каком порядке всё произошло и в каком рассказано?
+      - Что выигрывает читатель от этого порядка?
+    signals: начало с середины или с конца; сведения придержаны до нужной минуты.
+    negative_signals: события переставлены, но порядок ничего не добавляет.
+    misreadings: прямой порядок не беднее; для короткого рассказа он часто лучший.
+    prescription: выписать события по порядку и проверить, с какого выгоднее начать.
+    verdict: "praise=порядок рассказа работает; critique=перестановка путает впустую; prescription=переставить или вернуть прямой порядок"
+    contrast: —
+    see_also: NAR-003, STR-013
+
+  - id: NAR-011
+    name: Несобственно-прямая речь
+    name_orig: Free indirect discourse
+    author: Валентин Волошинов
+    source: Марксизм и философия языка (1929)
+    checked: https://fehu.philology.nsc.ru/journals/spj/pdf/2007_2/07.pdf
+    tags: "facet=prose; kind=technique; family=free-indirect; scale=any; genre=universal; fit=recommended; detect=llm; transfer=high; evidence=helpful; origin=literary"
+    essence: >
+      Говорит рассказчик, а слова и чувства принадлежат герою: «Он глянул на часы. Ну конечно,
+      опять опоздал, растяпа». Читатель слышит мысль героя без кавычек и без «он подумал».
+    apply: >
+      - Есть ли в речи рассказчика слова, которые мог сказать только герой?
+      - Понятно ли, чей это голос?
+    signals: восклицания, вопросы и словечки героя внутри повествования от третьего лица.
+    negative_signals: словечки героя появляются случайно, и непонятно, кто говорит.
+    misreadings: это не ошибка точки зрения и не прямая речь с потерянными кавычками.
+    prescription: заменить одно «он подумал, что…» фразой в словах самого героя.
+    verdict: "praise=мысль героя слышна в голосе рассказчика; critique=голоса путаются; prescription=передать мысль словами героя"
+    contrast: рассказ от первого лица, где рассказчик и герой — одно лицо.
+    see_also: PRS-002, NAR-002, NAR-006
+
+  - id: DIA-005
+    name: Речевая характеристика
+    name_orig: Character voice
+    author: Максим Горький
+    source: О пьесах (1932)
+    checked: https://litcritica.rhga.ru/upload/iblock/86e/b8pq27vhi3znty0chxr8y6y4tbcvwvzy/Горький о языке и литературе.pdf
+    tags: "facet=dialogue; kind=technique; family=character-voice; scale=any; genre=universal; fit=recommended; detect=llm; transfer=high; evidence=helpful; origin=literary"
+    essence: >
+      У каждого героя своя речь: слова, длина фразы, о чём он говорит и о чём молчит.
+      По реплике его узнаёшь, даже если убрать имя.
+    apply: >
+      - Узнаёшь ли, кто говорит, если закрыть имена?
+      - Что в речи героя выдаёт его возраст, дело, характер?
+    signals: любимые словечки, свой ритм, своя манера уходить от ответа.
+    negative_signals: все говорят одинаково, голосом автора.
+    misreadings: акцент и коверканные слова ещё не речевая характеристика; хватает ритма и выбора слов.
+    prescription: дать каждому говорящему одну привычку речи и убрать чужие.
+    verdict: "praise=героев слышно по речи; critique=все говорят одним голосом; prescription=развести речь героев"
+    contrast: —
+    see_also: DIA-001, DIA-002, CHR-007
+
+  - id: END-008
+    name: Открытый финал
+    name_orig: Open ending
+    author: Антон Чехов
+    source: письмо А. С. Суворину, 27 октября 1888
+    checked: https://www.themarginalian.org/2021/08/31/chekhov-art-problems-questions/
+    tags: "facet=ending; kind=technique; family=open-ending; scale=any; genre=universal; fit=optional; detect=llm; transfer=high; evidence=helpful; origin=literary"
+    essence: >
+      Рассказ ставит вопрос ясно, а ответ оставляет читателю. Чехов требовал от художника
+      именно этого: правильно поставить вопрос, а решать его не обязательно.
+    apply: >
+      - Можно ли сказать, какой вопрос остался открытым?
+      - Хватает ли читателю сведений, чтобы думать над ответом?
+    signals: последняя сцена заостряет вопрос; событие закончено, а судьба нет.
+    negative_signals: непонятно, о чём думать; рассказ просто оборван.
+    misreadings: открытый финал не то же, что обрыв; у него есть последняя точка.
+    prescription: заострить вопрос в последней сцене и закончить на жесте или образе.
+    verdict: "praise=вопрос остаётся с читателем; critique=рассказ оборван, а не открыт; prescription=ясно поставить последний вопрос"
+    contrast: детектив и сказка, где ответ обещан.
+    see_also: THM-006, END-001, END-005
+
+  - id: PRS-017
+    name: Авторский голос
+    name_orig: Authorial voice
+    author: Renni Browne & Dave King
+    source: Self-Editing for Fiction Writers (1993)
+    checked: https://www.editorialdepartment.com/self-editing-for-fiction-writers/
+    tags: "facet=prose; kind=principle; family=authorial-voice; scale=any; genre=universal; fit=recommended; detect=llm; transfer=high; evidence=helpful; origin=editorial"
+    essence: >
+      Голос — узнаваемая манера: выбор слов, ритм, взгляд на вещи. По нему автора отличишь
+      от другого, даже если оба пишут об одном и том же.
+    apply: >
+      - Есть ли фразы, которые так сказал бы только этот рассказчик?
+      - Не мог бы этот абзац стоять в любом другом рассказе?
+    signals: неожиданное, но точное слово; свой ритм; постоянный угол зрения.
+    negative_signals: гладкие общие фразы, которые подошли бы кому угодно.
+    misreadings: голос не равен украшениям; простая и сухая речь тоже может быть узнаваемой.
+    prescription: заменить одну-две общие фразы тем, что мог заметить только этот рассказчик.
+    verdict: "praise=голос узнаваем; critique=речь безлична; prescription=заменить общие фразы своими"
+    contrast: —
+    see_also: PRS-002, NAR-010, TON-001
+
+  - id: PRS-015
+    name: Остранение
+    name_orig: Defamiliarization
+    author: Виктор Шкловский
+    source: Искусство как приём (1917)
+    checked: https://discours.philol.msu.ru/wp-content/uploads/2018/09/%D0%92%D0%B8%D0%BA%D1%82%D0%BE%D1%80-%D0%A8%D0%BA%D0%BB%D0%BE%D0%B2%D1%81%D0%BA%D0%B8%D0%B8%CC%86.-%D0%98%D1%81%D0%BA%D1%83%D1%81%D1%81%D1%82%D0%B2%D0%BE-%D0%BA%D0%B0%D0%BA-%D0%BF%D1%80%D0%B8%D0%B5%D0%BC.pdf
+    tags: "facet=prose; kind=technique; family=defamiliarization; scale=any; genre=universal; fit=optional; detect=llm; transfer=high; evidence=required; origin=literary"
+    essence: >
+      Знакомая вещь описана так, будто её видят впервые, и читатель снова её замечает.
+      У Толстого в «Холстомере» о людях и собственности рассуждает лошадь.
+    apply: >
+      - Есть ли привычная вещь, увиденная непривычными глазами?
+      - Помогает ли странный взгляд понять что-то новое?
+    signals: вещь описана без своего имени; взгляд ребёнка, чужака, животного.
+    negative_signals: загадочное описание, за которым ничего не открывается.
+    misreadings: остранение не то же, что вычурность; слова могут быть самыми простыми.
+    prescription: описать одну привычную вещь так, как её увидел бы тот, кто не знает её названия.
+    verdict: "praise=знакомое увидено заново; critique=странность ради странности; prescription=показать вещь глазами чужака"
+    contrast: —
+    see_also: PRS-010, PRS-016, PRS-011
+
+  - id: NAR-010
+    name: Сказ
+    name_orig: Skaz
+    author: Борис Эйхенбаум
+    source: Как сделана «Шинель» Гоголя (1919)
+    tags: "facet=narration; kind=technique; family=skaz; scale=any; genre=universal; fit=optional; detect=llm; transfer=middle; evidence=required; origin=literary"
+    essence: >
+      Рассказчик говорит живым, устным языком, не похожим на авторский. По его речи видно,
+      кто он такой, и часто видно больше, чем он сам хотел сказать.
+    apply: >
+      - Слышна ли в тексте устная речь определённого человека?
+      - Что мы узнаём о рассказчике из того, как он говорит?
+    signals: словечки, оговорки, обращения к слушателю, отступления.
+    negative_signals: просторечие то появляется, то пропадает.
+    misreadings: рассказ от первого лица ещё не сказ, если рассказчик говорит литературно.
+    prescription: выбрать одну-две приметы устной речи и держать их до конца.
+    verdict: "praise=рассказчика слышно; critique=устная речь сбивается; prescription=держать манеру рассказчика ровно"
+    contrast: —
+    see_also: NAR-004, PRS-017, NAR-001
+
+  - id: IMM-006
+    name: Хронотоп
+    name_orig: Chronotope
+    author: Михаил Бахтин
+    source: Формы времени и хронотопа в романе (1937–1938)
+    checked: https://en.wikipedia.org/wiki/Chronotope
+    tags: "facet=immersion; kind=model; family=chronotope; scale=flash,short,novella,novel; genre=universal; fit=optional; detect=llm; transfer=middle; evidence=helpful; origin=literary"
+    essence: >
+      Место и время связаны и сами толкают события. Дорога сводит незнакомых людей,
+      порог требует решиться, в маленьком городке каждый день похож на вчерашний.
+    apply: >
+      - Могла бы эта история случиться в другом месте и в другое время?
+      - Что место и час заставляют героя сделать?
+    signals: событие возможно только здесь и сейчас; место меняет поведение героев.
+    negative_signals: место можно заменить любым другим, и ничего не изменится.
+    misreadings: подробное описание места ещё не хронотоп; важно, что место делает.
+    prescription: перенести сцену туда, где само место мешает герою или торопит его.
+    verdict: "praise=место и время ведут историю; critique=место — просто фон; prescription=выбрать место, которое действует"
+    contrast: —
+    see_also: IMM-001, GOT-001, TEN-012
+
+  - id: END-009
+    name: Прозрение
+    name_orig: Epiphany
+    author: James Joyce
+    source: Stephen Hero (1904–1906)
+    checked: https://en.wikipedia.org/wiki/Epiphany_(literature)
+    tags: "facet=ending; kind=technique; family=epiphany; scale=flash,short,novella,novel; genre=universal; fit=optional; detect=llm; transfer=middle; evidence=required; origin=literary"
+    essence: >
+      Герой внезапно видит свою жизнь иначе, часто из-за мелочи и в самом конце.
+      Снаружи почти ничего не случилось, а прежним он уже не будет.
+    apply: >
+      - Что герой понял и из-за какой мелочи?
+      - Видно ли это без объяснения вслух?
+    signals: обычная вещь вдруг значит другое; жест или молчание вместо вывода.
+    negative_signals: вывод произнесён как мораль; прозрение ничем не подготовлено.
+    misreadings: прозрение может быть горьким или ложным, и читатель бывает умнее героя.
+    prescription: убрать фразу «он понял, что…» и оставить мелочь, из-за которой он понял.
+    verdict: "praise=прозрение видно в мелочи; critique=прозрение объявлено словами; prescription=заменить вывод жестом"
+    contrast: —
+    see_also: CHR-001, TRG-003, END-003
+
+  - id: END-010
+    name: Новеллистический поворот
+    name_orig: Surprise ending of the short story
+    author: Борис Эйхенбаум
+    source: О. Генри и теория новеллы (1925)
+    checked: https://may-on-the-short-story.blogspot.com/2012/10/artifice-and-endings-in-short-story.html
+    tags: "facet=ending; kind=model; family=twist; scale=micro-fiction,flash,short; genre=universal; fit=optional; detect=llm; transfer=low; evidence=required; origin=literary"
+    essence: >
+      Весь короткий рассказ построен ради удара в последних строках: финал неожидан и
+      собирает вокруг себя всё, что было раньше. Поэтому после удара рассказ сразу кончается.
+    apply: >
+      - Работает ли каждая сцена на последний поворот?
+      - Кончается ли рассказ сразу после него?
+    signals: главное сведение придержано до конца; ранние подробности получают второй смысл.
+    negative_signals: после поворота идут объяснения; без поворота рассказ пуст.
+    misreadings: рассказ не обязан кончаться ударом; тихий финал не ошибка.
+    prescription: убрать всё после удара и подложить под него одну раннюю подробность.
+    verdict: "praise=финал бьёт и собирает рассказ; critique=удар ослаблен объяснением; prescription=закончить на ударе"
+    contrast: повесть и роман; рассказ-настроение.
+    see_also: END-002, HUM-002, TEN-011
+
+  - id: HOK-004
+    name: Заглавие
+    name_orig: Title
+    author: Сигизмунд Кржижановский
+    source: Поэтика заглавий (1931)
+    checked: https://bonjour.sgu.ru/sites/bonjour.sgu.ru/files/text-pdf/2024/01/8vanyukov.pdf
+    tags: "facet=hook; kind=principle; family=title; scale=any; genre=universal; fit=recommended; detect=llm; transfer=high; evidence=helpful; origin=literary"
+    essence: >
+      Заглавие — самый короткий рассказ о книге. Оно обещает, прячет или меняет смысл,
+      когда дочитаешь до конца.
+    apply: >
+      - Что обещает заглавие и сдержано ли обещание?
+      - Меняется ли его смысл после финала?
+    signals: слово из заглавия возвращается в важной сцене; после финала оно читается иначе.
+    negative_signals: заглавие подошло бы сотне других рассказов или выдаёт развязку.
+    misreadings: простое заглавие — имя героя, предмет — часто самое точное.
+    prescription: попробовать в заглавие предмет или слово из самой важной сцены.
+    verdict: "praise=заглавие работает; critique=заглавие общее или выдаёт финал; prescription=взять слово из главной сцены"
+    contrast: —
+    see_also: HOK-002, STR-011
+
+  - id: TEN-014
+    name: Торможение
+    name_orig: Retardation / delay
+    author: Виктор Шкловский
+    source: О теории прозы (1925)
+    tags: "facet=tension-rhythm; kind=technique; family=retardation; scale=flash,short,novella,novel; genre=universal; fit=optional; detect=llm; transfer=middle; evidence=required; origin=literary"
+    essence: >
+      Автор нарочно оттягивает развязку: помехой, отступлением, повтором. Ожидание растёт,
+      потому что читатель уже знает, чего ждёт.
+    apply: >
+      - Знает ли читатель перед задержкой, чего он ждёт?
+      - Растёт ли тревога, пока действие стоит?
+    signals: пауза перед самым важным; три попытки, и удаётся только последняя.
+    negative_signals: задержка до того, как читателю стало интересно.
+    misreadings: торможение не провисание; при провисании ждать нечего.
+    prescription: сначала показать, что поставлено на кон, и только потом тянуть.
+    verdict: "praise=пауза усиливает ожидание; critique=задержка пустая; prescription=показать ставку до задержки"
+    contrast: —
+    see_also: PAC-002, TEN-007, TEN-009
+
+  - id: TON-003
+    name: Ирония рассказчика
+    name_orig: Narrator's irony
+    author: Wayne C. Booth
+    source: A Rhetoric of Irony (1974)
+    checked: https://uwaterloo.ca/wayne-booths-rhetorology/works-and-about-booth/wayne-c-booth-rhetoric-irony-1974
+    tags: "facet=tone; kind=technique; family=narrator-irony; scale=any; genre=universal; fit=optional; detect=llm; transfer=high; evidence=required; origin=literary"
+    essence: >
+      Рассказчик говорит одно, а читатель понимает другое. Автор оставляет подсказку,
+      по которой видно, что прямой смысл не годится.
+    apply: >
+      - Есть ли место, где слова и события расходятся?
+      - Хватает ли подсказок, чтобы понять это без пояснения?
+    signals: похвала тому, что явно плохо; спокойный тон там, где впору кричать.
+    negative_signals: насмешка объяснена вслух; непонятно, всерьёз ли сказано.
+    misreadings: ирония не равна шутке и не требует злости.
+    prescription: убрать пояснение и оставить факт, который спорит со словами рассказчика.
+    verdict: "praise=ирония читается без подсказки; critique=ирония объяснена или не видна; prescription=дать факту спорить со словами"
+    contrast: —
+    see_also: TEN-010, NAR-001, SAT-003
+
+  - id: PRS-016
+    name: Точное сравнение
+    name_orig: Apt metaphor
+    author: Aristotle
+    source: Poetics, гл. 22 (~335 до н.э.)
+    checked: https://pressbooks.library.torontomu.ca/thepoetics/chapter/22/
+    tags: "facet=prose; kind=technique; family=figurative; scale=any; genre=universal; fit=recommended; detect=llm; transfer=high; evidence=required; origin=classical"
+    essence: >
+      Хорошее сравнение находит сходство в непохожих вещах, и вещь становится видна.
+      Плохое просто украшает фразу и уводит взгляд в сторону.
+    apply: >
+      - Помогает ли сравнение увидеть вещь яснее?
+      - Из мира ли героя взято то, с чем сравнивают?
+    signals: сравнение короткое, предметное и ещё не встречалось.
+    negative_signals: два-три сравнения подряд; привычное «как снег», «как рыба».
+    misreadings: отсутствие сравнений не недостаток.
+    prescription: оставить одно лучшее сравнение на сцену, взятое из жизни героя.
+    verdict: "praise=сравнение показывает вещь; critique=сравнение украшает и отвлекает; prescription=оставить одно, из мира героя"
+    contrast: —
+    see_also: PRS-012, PRS-010, PRS-015
+
+  - id: NAR-012
+    name: Полифония
+    name_orig: Polyphony
+    author: Михаил Бахтин
+    source: Проблемы творчества Достоевского (1929)
+    checked: https://en.wikipedia.org/wiki/Problems_of_Dostoevsky%27s_Poetics
+    tags: "facet=narration; kind=model; family=polyphony; scale=novella,novel; genre=universal; fit=optional; detect=llm; transfer=low; evidence=helpful; origin=literary"
+    essence: >
+      У нескольких героев своя правда, и автор не решает за читателя, чья верна.
+      Голос автора — один из многих, а не приговор остальным.
+    apply: >
+      - Можно ли защитить каждого из спорящих героев его же словами?
+      - Не подсказывает ли автор, кто прав?
+    signals: спор без победителя; сильные доводы у каждой стороны.
+    negative_signals: один герой говорит за автора, остальные нужны, чтобы ошибаться.
+    misreadings: много героев и много точек зрения — ещё не полифония.
+    prescription: дать самому неправому герою лучший довод.
+    verdict: "praise=у каждого своя правда; critique=автор подсуживает; prescription=усилить довод противной стороны"
+    contrast: короткий рассказ, где места хватает на один взгляд.
+    see_also: THM-003, NAR-002, THM-006

@@ -34,7 +34,7 @@ authors:
       - {file: ru-PD_chekhov-palata-6.txt, covers: [TRG-001, TRG-002, HOR-002, STR-006, THM-003]}
       - {file: ru-PD_chekhov-shvedskaya-spichka.txt, covers: [MYS-001, MYS-002, WLD-001, STR-009]}
       - {file: ru-PD_chekhov-spat-hochetsya.txt, covers: [HOR-001, PRS-001]}
-      - {file: ru-PD_chekhov-skuchnaya-istoriya.txt, covers: [NAR-004, PRS-007]}
+      - {file: ru-PD_chekhov-skuchnaya-istoriya.txt, covers: [NAR-004, PRS-017]}
       - {file: ru-PD_chekhov-pripadok.txt, covers: []}
       - {file: ru-PD_chekhov-neschastie.txt, covers: [IMM-002]}
       - {file: ru-PD_chekhov-posle-teatra.txt, covers: [GEN-005, NAR-007]}

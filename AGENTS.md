@@ -44,7 +44,7 @@
   `persona`, `petnames`, `quotes`, `waiting`, `guide`, `session`, `reader`, `cli`, `__main__`.
 - `ui/`: `app.py` (окно tkinter), `face.py`/`face2.py` (лица), `sheets*.py` + `sheets/`, `bubble.py` (облачко ожидания), `backdrop.py` (чат под облачком), `text_size.py` (размеры текста между запусками, D-219), `past.py` (список прошлых чатов, D-249), `session.json` и `chats/` (открытый и прошлые чаты, вне git, D-230), `make_stickers.py`.
 - `web/`: страница для браузера (D-225): `app.js`, `settings.js` (D-228), `store.js` и `sheets.js` (чаты и листы персонажа, D-248), `dom.js`, `worker.js`, `bridge.py`, `build.py`; выкладывает `.github/workflows/pages.yml`.
-- `concepts/`: `concepts.txt` (≈173), `labels.txt` (оси/каркасы/жанры, меню ярлыков), `rubric.txt`
+- `concepts/`: `concepts.txt` (≈190), `labels.txt` (оси/каркасы/жанры, меню ярлыков), `rubric.txt`
   (веса, формула, порог), `examples.txt` (few-shot), `quotes.txt` (литературные цитаты для голоса, D-208), `waiting.txt` (запасные реплики облачка, D-212), `guide_terms.txt` (термины → статьи методички, D-214), `fixtures/` (PD-эталоны).
 - `docs/`: `VISION`, `GUIDE_VISION` (замысел методички, D-247), `ARCHITECTURE`, `CONVENTIONS`, `GLOSSARY`, `WRITING_GUIDE`, `FREE_MODELS`, `DECISIONS`, `JOURNAL`,
   `PERSONA`, `MOTIFS`, `EMOTIONS`, `TAGS`, `STICKERS`.

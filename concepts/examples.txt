@@ -733,7 +733,7 @@ examples:
     length_chars: 73
 
   - id: EX-039
-    concept: PRS-007
+    concept: PRS-017
     kind: example
     fixture: sources/pd/chekhov/ru-PD_chekhov-skuchnaya-istoriya.txt
     location: "открытие: «есть в России профессор…»"

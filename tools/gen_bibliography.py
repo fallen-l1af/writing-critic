@@ -48,9 +48,12 @@ TAXONOMY = [
 
 def main():
     d = yaml.safe_load(open(CONCEPTS, encoding="utf-8"))
-    sources = defaultdict(list)
+    sources, checked = defaultdict(list), {}
     for c in d["concepts"]:
-        sources[(c.get("author", "—"), c.get("source", "—"))].append(c["id"])
+        key = (c.get("author", "—"), c.get("source", "—"))
+        sources[key].append(c["id"])
+        if c.get("checked"):
+            checked[key] = c["checked"]
 
     L = []
     w = L.append
@@ -62,9 +65,12 @@ def main():
     w("-" * 72)
     w("1. ИСТОЧНИКИ КОНЦЕПЦИЙ (из concepts.txt: author / source)")
     w("-" * 72)
-    for (author, source), ids in sorted(sources.items(), key=lambda x: (-len(x[1]), x[0])):
-        w(f"  [{len(ids):2d}] {author} — {source}")
-    w(f"  Итого источников: {len(sources)}")
+    w("  Строка «сверено» — страница, на которой источник проверен; без неё он записан по памяти.")
+    for key, ids in sorted(sources.items(), key=lambda x: (-len(x[1]), x[0])):
+        w(f"  [{len(ids):2d}] {key[0]} — {key[1]}")
+        if key in checked:
+            w(f"       сверено: {checked[key]}")
+    w(f"  Итого источников: {len(sources)}, сверено: {len(checked)}")
     w("")
     w("-" * 72)
     w("2. ИСТОЧНИКИ ТАКСОНОМИИ ТЕГОВ/ЖАНРОВ")
