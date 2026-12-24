@@ -267,8 +267,25 @@ def main():
 
     # --- guide_terms.txt: термины → статьи методички (D-214)
     with open(os.path.join(ROOT, "docs", "WRITING_GUIDE.md"), encoding="utf-8") as f:
-        articles = set(_re.findall(r"[A-Z]{2,4}-\d{3}", " ".join(
-            ln for ln in f if ln.startswith("### "))))
+        guide = f.read().split("\n")
+    articles = set(_re.findall(r"[A-Z]{2,4}-\d{3}", " ".join(ln for ln in guide if ln.startswith("### "))))
+    for cid in sorted(set(ids) - articles):
+        errors.append(f"guide:{cid}: в методичке нет статьи о концепции")
+    for cid in sorted(set(_re.findall(r"\[([A-Z]{2,4}-\d{3})\]", "\n".join(guide))) - set(ids)):
+        errors.append(f"guide:{cid}: методичка ссылается на несуществующую концепцию")
+
+    # --- цитаты в строках «Пример» есть в рассказах дословно (D-254)
+    def flat(t):
+        return _re.sub(r"[^а-яѣіѳѵa-z0-9]+", " ", t.lower().replace("ё", "е")).strip()
+    texts = " ".join(flat(open(os.path.join(ROOT, "concepts", "fixtures", fx), encoding="utf-8").read())
+                     for fx in fixtures if os.path.exists(os.path.join(ROOT, "concepts", "fixtures", fx)))
+    texts += " " + flat(" ".join(str(f.get("title")) for f in yaml.safe_load(
+        open(os.path.join(C, "fixtures", "manifest.txt"), encoding="utf-8")).get("fixtures", [])))
+    for ln in guide:
+        if ln.startswith("**Пример.**"):
+            for q in _re.findall(r"«([^»]{30,})»", ln):
+                if not all(flat(part) in texts for part in q.split(" … ")):
+                    errors.append(f"guide: цитаты нет в рассказах: «{q[:60]}»")
     owner = {}
     for cid, terms in (load("guide_terms.txt").get("terms") or {}).items():
         if cid not in articles:

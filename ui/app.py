@@ -2447,6 +2447,10 @@ class App(tk.Tk):
         entry.pack(side="left", fill="x", expand=True, ipady=4)
         found = tk.Frame(box, bg=PANEL)
 
+        def pick(n):
+            found.pack_forget()
+            go(n)
+
         def show(*_):
             for c in found.winfo_children():
                 c.destroy()
@@ -2454,7 +2458,7 @@ class App(tk.Tk):
             for h in hits:
                 b = tk.Label(found, text=h["title"], bg=PANEL, fg=LINK, cursor="hand2", anchor="w")
                 b.pack(fill="x", pady=1)
-                b.bind("<Button-1>", lambda _e, n=h["n"]: go(n))
+                b.bind("<Button-1>", lambda _e, n=h["n"]: pick(n))
             if not hits and guide.stems(query.get()):
                 tk.Label(found, text=self._you("Такой статьи нет. [Попробуй|Попробуйте] другое слово или «Что болит» внизу."),
                          bg=PANEL, fg=MUTED, anchor="w").pack(fill="x")
@@ -2464,7 +2468,7 @@ class App(tk.Tk):
                 found.pack_forget()
 
         query.trace_add("write", show)
-        entry.bind("<Return>", lambda _e: [go(h["n"]) for h in guide.search(index, query.get(), 1)])
+        entry.bind("<Return>", lambda _e: [pick(h["n"]) for h in guide.search(index, query.get(), 1)])
         entry.bind("<Escape>", lambda _e: query.set(""))
 
     def _contents(self, t, contents):

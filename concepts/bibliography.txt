@@ -9,7 +9,7 @@ BIBLIOGRAPHY — литература проекта (генерируется)
   Строка «сверено» — страница, на которой источник проверен; без неё он записан по памяти.
   [11] практика — редакторская практика
   [ 9] практика — жанровая практика
-  [ 9] практика — литературная практика
+  [ 8] практика — литературная практика
   [ 6] John Truby — The Anatomy of Story (2007)
        сверено: https://publishingcrawl.com/p/john-trubys-theory-of-opponents
   [ 5] Blake Snyder — Save the Cat! (2005)
@@ -34,6 +34,8 @@ BIBLIOGRAPHY — литература проекта (генерируется)
   [ 2] Robert McKee — Dialogue (2016)
   [ 2] Антон Чехов — письмо А. С. Суворину, 27 октября 1888
        сверено: https://www.themarginalian.org/2021/08/31/chekhov-art-problems-questions/
+  [ 2] Борис Томашевский — Теория литературы. Поэтика (1925)
+       сверено: https://philology.nsc.ru/departments/literaturoved/books/Silantev_2004.pdf
   [ 2] практика детектива — жанровая практика
   [ 1] Alfred Hitchcock; François Truffaut — Le Cinéma selon Alfred Hitchcock (1966)
        сверено: https://en.wikipedia.org/wiki/Hitchcock/Truffaut
@@ -69,7 +71,7 @@ BIBLIOGRAPHY — литература проекта (генерируется)
   [ 1] Gérard Genette; David Bordwell — Narrative Discourse (1972); Narration in the Fiction Film (1985)
   [ 1] H. P. Lovecraft; Noël Carroll — Supernatural Horror in Literature (1927); The Philosophy of Horror (1990)
   [ 1] H. P. Lovecraft; практика — Supernatural Horror in Literature (1927)
-  [ 1] Helen Sword; George Orwell — The Writer's Diet (2016); Politics and the English Language (1946)
+  [ 1] Helen Sword; George Orwell — Zombie Nouns (The New York Times, 2012); Politics and the English Language (1946)
   [ 1] Horace Walpole; Jerrold E. Hogle — The Castle of Otranto (1764); The Cambridge Companion to Gothic Fiction (2002)
        сверено: https://en.wikipedia.org/wiki/Gothic_fiction
   [ 1] J. R. R. Tolkien — On Fairy-Stories (1947)
@@ -98,7 +100,7 @@ BIBLIOGRAPHY — литература проекта (генерируется)
   [ 1] Ronald Knox; S. S. Van Dine — 10 заповедей детектива (1929); Twenty Rules for Writing Detective Stories (1928)
        сверено: https://www.umsl.edu/~gradyf/film/vandinerules.htm
   [ 1] Ronald Knox; S. S. Van Dine — 10 заповедей детектива / 20 правил
-  [ 1] S. I. Hayakawa — Language in Thought and Action (1939)
+  [ 1] S. I. Hayakawa — Language in Thought and Action (1949)
   [ 1] S. S. Van Dine — Twenty Rules for Writing Detective Stories (1928)
        сверено: https://www.umsl.edu/~gradyf/film/vandinerules.htm
   [ 1] Sigmund Freud; Tzvetan Todorov — Das Unheimliche (1919); The Fantastic (1970)
@@ -116,8 +118,6 @@ BIBLIOGRAPHY — литература проекта (генерируется)
   [ 1] Антон Чехов — письма/беседы
   [ 1] Антон Чехов — письмо Ал. П. Чехову, май 1886
        сверено: https://quoteinvestigator.com/2013/07/30/moon-glint/
-  [ 1] Борис Томашевский — Теория литературы. Поэтика (1925)
-       сверено: https://philology.nsc.ru/departments/literaturoved/books/Silantev_2004.pdf
   [ 1] Борис Эйхенбаум — Как сделана «Шинель» Гоголя (1919)
   [ 1] Борис Эйхенбаум — О. Генри и теория новеллы (1925)
        сверено: https://may-on-the-short-story.blogspot.com/2012/10/artifice-and-endings-in-short-story.html

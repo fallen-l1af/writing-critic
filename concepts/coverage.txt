@@ -8,8 +8,8 @@ COVERAGE — провенанс и покрытие (генерируется и
 1. ЛИТЕРАТУРА И ИСТОЧНИКИ (на что опираемся)
 ------------------------------------------------------------------------
   [11] практика — редакторская практика
-  [ 9] практика — литературная практика
   [ 9] практика — жанровая практика
+  [ 8] практика — литературная практика
   [ 6] John Truby — The Anatomy of Story (2007)
   [ 5] Renni Browne & Dave King — Self-Editing for Fiction Writers (1993)
   [ 5] Blake Snyder — Save the Cat! (2005)
@@ -28,15 +28,16 @@ COVERAGE — провенанс и покрытие (генерируется и
   [ 2] практика детектива — жанровая практика
   [ 2] Gérard Genette — Narrative Discourse (1972)
   [ 2] Edgar Allan Poe — The Philosophy of Composition (1846)
+  [ 2] Борис Томашевский — Теория литературы. Поэтика (1925)
   [ 1] Percy Lubbock; практика — The Craft of Fiction (1921)
   [ 1] John Gardner — The Art of Fiction (1983)
   [ 1] Janet Burroway; John Gardner — Writing Fiction (1982); The Art of Fiction (1983)
   [ 1] Gary Provost — 100 Ways to Improve Your Writing (1985)
   [ 1] Elmore Leonard; практика — 10 Rules of Writing (2001); редакторская практика
-  [ 1] Helen Sword; George Orwell — The Writer's Diet (2016); Politics and the English Language (1946)
+  [ 1] Helen Sword; George Orwell — Zombie Nouns (The New York Times, 2012); Politics and the English Language (1946)
   [ 1] George Orwell — Politics and the English Language (1946)
   [ 1] Arthur Quiller-Couch; Stephen King — On the Art of Writing (1916); On Writing (2000)
-  [ 1] S. I. Hayakawa — Language in Thought and Action (1939)
+  [ 1] S. I. Hayakawa — Language in Thought and Action (1949)
   [ 1] Angela Ackerman & Becca Puglisi — The Emotion Thesaurus (2012)
   [ 1] Strunk & White; практика — The Elements of Style (1918)
   [ 1] практика — редакторская/сценарная практика
@@ -122,7 +123,6 @@ COVERAGE — провенанс и покрытие (генерируется и
   [ 1] Christopher Vogler — The Writer's Journey (1992)
   [ 1] практика — сериальная/сценарная практика
   [ 1] Percy Lubbock — The Craft of Fiction (1921)
-  [ 1] Борис Томашевский — Теория литературы. Поэтика (1925)
   [ 1] Валентин Волошинов — Марксизм и философия языка (1929)
   [ 1] Максим Горький — О пьесах (1932)
   [ 1] Виктор Шкловский — Искусство как приём (1917)

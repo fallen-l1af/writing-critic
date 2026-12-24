@@ -547,7 +547,7 @@ function renderGuide(md, contents) {
     const h = ln.match(/^(#{1,6})\s+(.*)$/);
     out.push(h ? el(`h${Math.min(h[1].length, 3) + 2}`, "", ...inline(h[2]))
       : ln.startsWith("> ") ? el("blockquote", "", ...inline(ln.slice(2)))
-        : el("p", "", ...inline(ln.replace(/^- /, "• "), refs)));
+        : el("p", ln.startsWith("**") ? "part" : "", ...inline(ln.replace(/^- /, "• "), refs)));
   }
   if (contents) {
     const heads = out.filter((e) => /^H\d$/.test(e.tagName));
@@ -605,14 +605,19 @@ function findIn(query, limit = 8) {
 
 function showFound() {
   const query = $("#find").value, hits = findIn(query);
-  $("#found").replaceChildren(...hits.map((a) => button(a.title, () => goTo(headings()[a.n]), "ref")),
+  $("#found").replaceChildren(...hits.map((a) => button(a.title, () => {
+    $("#found").replaceChildren();
+    goTo(headings()[a.n]);
+  }, "ref")),
     ...(!hits.length && stems(query).length
       ? [el("p", "note", you("Такой статьи нет. [Попробуй|Попробуйте] другое слово или «Что болит»."))] : []));
 }
 $("#find").oninput = showFound;
 $("#find").onkeydown = (e) => {
   const [first] = e.key === "Enter" ? findIn(e.target.value, 1) : [];
-  if (first) goTo(headings()[first.n]);
+  if (!first) return;
+  $("#found").replaceChildren();
+  goTo(headings()[first.n]);
 };
 $("#to-pains").onclick = () => goTo(headings()[about.contents.at(-1).n]);
 $("#open-guide").onclick = () => openGuide();

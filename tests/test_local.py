@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "ui"))
 
-from critic import address, analyzer, config, forms, guide, lang, normalize, persona, reader  # noqa: E402
+from critic import address, advisor, analyzer, config, forms, guide, lang, normalize, persona, reader  # noqa: E402
 from critic.knowledge import load_concepts  # noqa: E402
 from critic.selector import select  # noqa: E402
 from critic import session  # noqa: E402
@@ -271,6 +271,30 @@ class TestInterface(unittest.TestCase):
             for i in s["items"]:
                 self.assertIn(i["title"].split()[0], heads[i["n"]].replace("*", ""))
                 self.assertNotRegex(i["title"], r"\[[A-Z]{3}-\d")
+
+    def test_guide_search(self):
+        idx = guide.index((ROOT / "docs" / "WRITING_GUIDE.md").read_text(encoding="utf-8"))
+
+        def first(query):
+            return [a["title"] for a in guide.search(idx, query, 3)]
+        self.assertIn("Провисание", first("скучно в середине"))              # жалоба из «Что болит»
+        self.assertIn("Правило трёх", first("как сделать смешно"))
+        self.assertEqual(first("Хронотопа")[:1], ["Хронотоп"])               # другое окончание
+        self.assertEqual(first("как это сделать"), [])                       # одни служебные слова
+        self.assertEqual(first("ывапро"), [])
+
+    def test_guide_by_findings(self):
+        script = {"critique_significant": [{"axis": "voices", "concepts": ["DIA-005", "DIA-001"]}],
+                  "praise_significant": [{"axis": "x", "concepts": []}],
+                  "critique_minor": [{"axis": "repeats", "value": "вдруг×3"}]}
+        got = advisor.guide_for_findings(script, ["three-act"])
+        codes = [c for c in ("DIA-005", "STR-002", "EDT-001") if f"[{c}]" in got]
+        self.assertEqual(codes, ["DIA-005", "STR-002", "EDT-001"])
+        self.assertNotIn("**Пример", got)                                    # голосу — суть, цитаты у него свои
+        self.assertLessEqual(len(got), 2600)
+        self.assertIn("Подтекст", advisor._guide_context("как написать подтекст?")[:60])
+        self.assertTrue(advisor._pick_sections(["§DIA-005"]).startswith("### У каждого своя речь"))
+        self.assertTrue(advisor._pick_sections(["Диалог"]).startswith("## 12. Диалог"))
 
 
 if __name__ == "__main__":

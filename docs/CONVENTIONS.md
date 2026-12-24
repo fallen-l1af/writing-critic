@@ -363,8 +363,8 @@ PyYAML (YAML 1.1) читает `yes`/`no`/`on`/`off` как **булевы**. В
   переводчик ум. >70 лет; иначе — `local/`) — правило D-74. Загрузка с Викитеки:
   `tools/fetch_wikisource.py "<Название страницы>" <файл.txt>` (снимает разметку).
 - **Новый корпусный пример:** запись в `concepts/examples.txt` (`fixture`, `location`,
-  `quote` (короткая, дословная), `label` (facet/axis/value или `null`), `why`) + строка
-  «**Пример (корпус).**» / «**Контрпример (корпус).**» в нужный раздел `docs/WRITING_GUIDE.md`;
+  `quote` (короткая, дословная), `label` (facet/axis/value или `null`), `why`) + `covers`
+  рассказа в `literature.txt`; пример для статьи методички — отдельно, по `GUIDE_VISION.md`;
   затем `tools/lint_concepts.py`. Длины: `prompt_safe`, короткие цитаты; генераторы
   (`coverage.txt`, `bibliography.txt`, `TAGS.md`) перегенерировать.
 
@@ -441,6 +441,7 @@ PyYAML (YAML 1.1) читает `yes`/`no`/`on`/`off` как **булевы**. В
 - синхронизацию facet↔меню (D-38) и значения `polarity`/`absence` в `labels.txt`;
 - дословность цитат в `examples.txt`, `quotes.txt` и (если есть) `examples_local.txt`;
 - что термины `guide_terms.txt` ведут на существующие статьи методички;
+- что у каждой концепции есть статья, ссылки `[КОД]` в методичке ведут на концепции, а цитаты в строках «Пример» дословны (D-254);
 - что каждый рассказ из `manifest.txt` есть в `literature.txt`, а его `covers` включает концепции примеров (D-247).
 
 ## 8. Конфигурация и секреты (DECISIONS D-18)
