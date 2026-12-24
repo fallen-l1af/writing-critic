@@ -8,6 +8,7 @@
 | ru-PD_bierce-strazh-mertvetsa | 21993 | 409 | 21 | 197 | 190 |  |
 | ru-PD_wells-neopytnoe-prividenie | 28282 | 321 | 47 | 274 |  | HTTP 429: {"error":{"origin":"provider","message":"The provider is rate-limiting requests for this model. All fallbacks were exhausted, retry shortly or add more providers/models to your routing polic |
 | ru-PD_london-syn-solntsa | 36115 | 548 | 274 | 274 |  | HTTP 429: {"error":{"origin":"provider","message":"The provider is rate-limiting requests for this model. All fallbacks were exhausted, retry shortly or add more providers/models to your routing polic |
+| ru-PD_doyle-v-pustom-dome | 44083 | 548 | 274 | 274 |  | HTTP 429: {"error":{"origin":"provider","message":"The provider is rate-limiting requests for this model. All fallbacks were exhausted, retry shortly or add more providers/models to your routing polic |
 
 всего: 660 с + -10.3 с на 1000 знаков
 
