@@ -42,5 +42,16 @@
   "genre": 18,
   "judge": 180,
   "voice": 274
+ },
+ {
+  "story": "ru-PD_verne-v-2889-godu",
+  "chars": 17305,
+  "ok": false,
+  "error": "нет отзыва",
+  "total": 481,
+  "notes": [],
+  "genre": 21,
+  "judge": 185,
+  "voice": 274
  }
 ]
