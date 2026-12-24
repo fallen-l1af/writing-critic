@@ -51,7 +51,7 @@
 - `web/`: страница для браузера (D-225): `app.js`, `settings.js` (D-228), `store.js` и `sheets.js` (чаты и листы персонажа, D-248), `dom.js`, `worker.js`, `bridge.py`, `build.py`; выкладывает `.github/workflows/pages.yml`.
 - `concepts/`: `concepts.txt` (≈190), `labels.txt` (оси/каркасы/жанры, меню ярлыков), `rubric.txt`
   (веса, формула, порог), `examples.txt` (few-shot), `quotes.txt` (литературные цитаты для голоса, D-208), `waiting.txt` (запасные реплики облачка, D-212), `guide_terms.txt` (термины → статьи методички, D-214), `fixtures/` (PD-эталоны).
-- `docs/`: `VISION`, `GUIDE_VISION` (замысел методички, D-247), `ARCHITECTURE`, `CONVENTIONS`, `GLOSSARY`, `WRITING_GUIDE`, `FREE_MODELS`, `DECISIONS`, `JOURNAL`,
+- `docs/`: `VISION`, `GUIDE_VISION` (замысел методички, D-247), `INTENT` (замысел рассказа, D-261), `ARCHITECTURE`, `CONVENTIONS`, `GLOSSARY`, `WRITING_GUIDE`, `FREE_MODELS`, `DECISIONS`, `JOURNAL`,
   `PERSONA`, `MOTIFS`, `EMOTIONS`, `TAGS`, `STICKERS`.
 
 ## Как работает разбор (контур)
