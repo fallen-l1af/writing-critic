@@ -6,6 +6,7 @@
 """
 
 import hashlib
+import random
 import re
 
 from .knowledge import (author_folder, load_examples, load_examples_local, load_labels,
@@ -14,6 +15,7 @@ from .knowledge import (author_folder, load_examples, load_examples_local, load_
 QUOTE_EVERY = 18         # одна цитата примерно на столько предложений отзыва (D-216)
 QUOTE_BONUS = 2          # предложений теме сверх бюджета: подводка + связь с рассказом
 LEN_MIN, LEN_MAX = 20, 220
+PREFERRED_WEIGHT = 3     # во столько раз чаще приоритетный автор попадает в облачко (D-244)
 
 _MARK = re.compile(r"[«„“\"]?\[\s*Ц\s*(\d+)\s*\][»“”\"]?", re.I)
 
@@ -68,11 +70,14 @@ def pool(labels=None):
     return out
 
 
-def for_bubble(quotes, preferred=None):
-    """Цитаты для облачка ожидания, лучшие первыми (D-243): приоритетные авторы, за ними остальные.
-    Примеры судьи (обрывки) не берём. От облачка отзыв не зависит, и цитаты у них общие."""
+def for_bubble(quotes, preferred=None, rng=None):
+    """Цитаты для облачка ожидания в случайном порядке (D-243); приоритетные авторы выпадают в
+    PREFERRED_WEIGHT раз чаще, но звучат все (D-244). Примеры судьи (обрывки) не берём.
+    От облачка отзыв не зависит, и цитаты у них общие."""
     preferred = set(preferred if preferred is not None else preferred_folders())
-    return sorted((q for q in quotes if q["rank"] == 0), key=lambda q: q["folder"] not in preferred)
+    rng = rng or random.Random()
+    return sorted((q for q in quotes if q["rank"] == 0), reverse=True, key=lambda q: rng.random() ** (
+        1 / PREFERRED_WEIGHT if q["folder"] in preferred else 1))
 
 
 def attach(chunks, quotes, preferred=None, story="", seed=""):

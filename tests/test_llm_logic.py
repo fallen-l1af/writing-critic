@@ -826,15 +826,19 @@ class TestWaitingBubble(unittest.TestCase):
                 raise s
             return s
 
-    def test_bubble_takes_whole_bank_preferred_first(self):
+    def test_bubble_takes_whole_bank_preferred_more_often(self):
+        import random
         from critic import quotes, waiting
         pool = quotes.pool()
         whole = {q["text"] for q in pool if q["rank"] == 0}
         verne = "sources/pd/verne"
         got = waiting.Talk("Рассказ.", preferred={verne}).quotes
         self.assertEqual({q["text"] for q in got}, whole)
-        n = sum(q["folder"] == verne for q in got)
-        self.assertTrue(n and all(q["folder"] == verne for q in got[:n]))
+        first = [waiting.Talk("Рассказ.", bank=pool, preferred={verne}, rng=random.Random(i)).quotes[0]
+                 for i in range(300)]
+        fair = sum(q["folder"] == verne for q in got) / len(got)
+        share = sum(q["folder"] == verne for q in first) / len(first)
+        self.assertTrue(1.5 * fair < share < 0.5, (fair, share))
         own = waiting.Talk("Рассказ. " + got[0]["text"]).quotes
         self.assertNotIn(got[0]["text"], {q["text"] for q in own})     # цитата из самого рассказа
 

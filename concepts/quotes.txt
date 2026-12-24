@@ -17,7 +17,7 @@
 
 meta:
   schema: 1
-  updated: 2026-12-23
+  updated: 2026-12-24
 
 quotes:
 
@@ -302,3 +302,1173 @@ quotes:
     quote: "Наступили четвертые сутки и миновали, затем пятые!"
     shows: [pacing.pace, pacing.event_density]
     why: "голодные дни сжаты в строчку, и темп не провисает"
+
+  - id: QT-048
+    fixture: sources/pd/bierce/ru-PD_bierce-strazh-mertvetsa.txt
+    quote: "Огарок был длиной не больше двух дюймов: через час он окажется в темноте!"
+    shows: [tension-rhythm.stakes, genre-contract.dread_vs_shock]
+    why: "у страха появились часы: огарок тает, и мы считаем минуты"
+
+  - id: QT-049
+    fixture: sources/pd/bierce/ru-PD_bierce-strazh-mertvetsa.txt
+    quote: "Страх представляется ему каким-то не то легким раздражением кожи, не то особого рода религиозной ересью."
+    shows: [arc.lie_believed, character-appeal.flaw]
+    why: "герой уверен, что ничего не боится, и рассказ это запомнил"
+
+  - id: QT-050
+    fixture: sources/pd/bierce/ru-PD_bierce-strazh-mertvetsa.txt
+    quote: "Вздрогнув от удивления, он приложил часы к уху."
+    shows: [prose.show_tell, pacing.pace_matches_form]
+    why: "ночь тянется так долго, что герой не верит часам"
+
+  - id: QT-051
+    fixture: sources/pd/bierce/ru-PD_bierce-strazh-mertvetsa.txt
+    quote: "Мистер Джеретт ясно, безошибочно услышал за собой тихий, мягкий шум шагов"
+    shows: [architecture.midpoint_turn, genre-contract.horror_conventions]
+    why: "до этой строки он пугал себя сам, а теперь это уже не выдумка"
+
+  - id: QT-052
+    fixture: sources/pd/bierce/ru-PD_bierce-strazh-mertvetsa.txt
+    quote: "Все говорили, но никто не слушал."
+    shows: [prose.density, pacing.event_density]
+    why: "вся суматоха толпы в шести словах"
+
+  - id: QT-053
+    fixture: sources/pd/bunin/ru-PD_bunin-legkoe-dyhanie.txt
+    quote: "На кладбище, над свежей глиняной насыпью стоит новый крест из дуба, крепкий, тяжелый, гладкий."
+    shows: [hook.opening_line, architecture.causal_chain]
+    why: "конец истории показан в первой строке, и теперь важно, почему так вышло"
+
+  - id: QT-054
+    fixture: sources/pd/bunin/ru-PD_bunin-legkoe-dyhanie.txt
+    quote: "А она ничего не боялась — ни чернильных пятен на пальцах, ни раскрасневшегося лица, ни растрепанных волос"
+    shows: [character-appeal.likeability_hook, immersion.world_specificity]
+    why: "чернильное пятно и растрёпанные волосы, и героиня уже живая"
+
+  - id: QT-055
+    fixture: sources/pd/bunin/ru-PD_bunin-legkoe-dyhanie.txt
+    quote: "— Я не виновата, madame, что у меня хорошие волосы"
+    shows: [dialogue.distinct_voices, dialogue.dialogue_function]
+    why: "одна спокойная реплика, и ясно, что её не переспорить"
+
+  - id: QT-056
+    fixture: sources/pd/bunin/ru-PD_bunin-legkoe-dyhanie.txt
+    quote: "Теперь это легкое дыхание снова рассеялось в мире, в этом облачном небе, в этом холодном весеннем ветре."
+    shows: [ending.final_image, genre-contract.literary_conventions, imagery.symbolism]
+    why: "название рассказа вернулось в последней строке и стало больше самой истории"
+
+  - id: QT-057
+    fixture: sources/pd/chekhov/ru-PD_chekhov-hameleon.txt
+    quote: "Через базарную площадь идёт полицейский надзиратель Очумелов в новой шинели и с узелком в руке."
+    shows: [hook.orientation_speed, immersion.grounding]
+    why: "за одну строку ясно, где мы, кто идёт и насколько важным он себя считает"
+
+  - id: QT-058
+    fixture: sources/pd/chekhov/ru-PD_chekhov-hameleon.txt
+    quote: "Открытые двери лавок и кабаков глядят на свет божий уныло, как голодные пасти"
+    shows: [imagery.imagery_system, prose.density]
+    why: "одно сравнение, и скука целого городка уже видна"
+
+  - id: QT-059
+    fixture: sources/pd/chekhov/ru-PD_chekhov-hameleon.txt
+    quote: "Сними-ка, Елдырин, с меня пальто… Ужас как жарко!"
+    shows: [dialogue.subtext, humor.comedy_mechanics]
+    why: "герой испугался, а говорит о погоде, и читатель сам обо всём догадывается"
+
+  - id: QT-060
+    fixture: sources/pd/chekhov/ru-PD_chekhov-hameleon.txt
+    quote: "— Я ещё доберусь до тебя! — грозит ему Очумелов и, запахиваясь в шинель, продолжает свой путь по базарной площади."
+    shows: [ending.final_image, arc.arc_type]
+    why: "финал возвращает ту же шинель и ту же площадь: герой нисколько не изменился"
+
+  - id: QT-061
+    fixture: sources/pd/chekhov/ru-PD_chekhov-smert-chinovnika.txt
+    quote: "В один прекрасный вечер не менее прекрасный экзекутор, Иван Дмитрич Червяков, сидел во втором ряду кресел и глядел в бинокль на «Корневильские колокола»."
+    shows: [hook.opening_line, prose.authorial_voice]
+    why: "повтор слова «прекрасный» сразу выдаёт насмешливый голос рассказчика"
+
+  - id: QT-062
+    fixture: sources/pd/chekhov/ru-PD_chekhov-smert-chinovnika.txt
+    quote: "Но вдруг… В рассказах часто встречается это «но вдруг». Авторы правы: жизнь так полна внезапностей!"
+    shows: [architecture.inciting_incident, prose.authorial_voice]
+    why: "автор подшучивает над самим приёмом и тут же им пользуется"
+
+  - id: QT-063
+    fixture: sources/pd/chekhov/ru-PD_chekhov-smert-chinovnika.txt
+    quote: "В животе у Червякова что-то оторвалось."
+    shows: [architecture.climax, prose.show_tell]
+    why: "высшая точка ужаса сыграна одним ощущением в теле"
+
+  - id: QT-064
+    fixture: sources/pd/chekhov/ru-PD_chekhov-smert-chinovnika.txt
+    quote: "Придя машинально домой, не снимая вицмундира, он лег на диван и… помер."
+    shows: [ending.ending_type, tone.emotional_temperature]
+    why: "огромное событие уместилось в одно слово, и оно бьёт сильнее длинных объяснений"
+
+  - id: QT-065
+    fixture: sources/pd/chekhov/ru-PD_chekhov-tolsty-i-tonkiy.txt
+    quote: "Толстый только что пообедал на вокзале, и губы его, подёрнутые маслом, лоснились, как спелые вишни."
+    shows: [immersion.sensory_channels, immersion.world_specificity]
+    why: "блеск, вкус и сытость героя переданы одной деталью"
+
+  - id: QT-066
+    fixture: sources/pd/chekhov/ru-PD_chekhov-tolsty-i-tonkiy.txt
+    quote: "Тонкий вдруг побледнел, окаменел, но скоро лицо его искривилось во все стороны широчайшей улыбкой"
+    shows: [architecture.turn_reframe, architecture.ten_change]
+    why: "одно слово о чине, и встреча друзей стала встречей с начальством"
+
+  - id: QT-067
+    fixture: sources/pd/chekhov/ru-PD_chekhov-tolsty-i-tonkiy.txt
+    quote: "Его чемоданы, узлы и картонки съёжились, поморщились…"
+    shows: [humor.comedy_mechanics, imagery.imagery_system]
+    why: "испугались даже вещи: шутка делает шаг дальше, чем ждёшь"
+
+  - id: QT-068
+    fixture: sources/pd/chekhov/ru-PD_chekhov-tolsty-i-tonkiy.txt
+    quote: "Длинный подбородок жены стал ещё длиннее; Нафанаил вытянулся во фрунт и застегнул все пуговки своего мундира…"
+    shows: [humor.laugh_lands, prose.show_tell]
+    why: "страх перед чином виден по подбородку и пуговицам, слова не нужны"
+
+  - id: QT-069
+    fixture: sources/pd/chekhov/ru-PD_chekhov-tolsty-i-tonkiy.txt
+    quote: "Все трое были приятно ошеломлены."
+    shows: [ending.setup_payoff, architecture.kisho_parts]
+    why: "похожая фраза уже звучала в начале, но теперь она про страх, а не про радость"
+
+  - id: QT-070
+    fixture: sources/pd/chekhov/ru-PD_chekhov-toska.txt
+    quote: "Извозчик Иона Потапов весь бел, как привидение."
+    shows: [imagery.symbolism, tone.tone_consistency]
+    why: "герой с первых строк почти невидим, и об этом же весь рассказ"
+
+  - id: QT-071
+    fixture: sources/pd/chekhov/ru-PD_chekhov-toska.txt
+    quote: "Сын-то вот помер, а я жив… Чудно́е дело, смерть дверью обозналась…"
+    shows: [dialogue.distinct_voices, theme.theme_delivery]
+    why: "горе сказано собственными словами героя, так больше не скажет никто"
+
+  - id: QT-072
+    fixture: sources/pd/chekhov/ru-PD_chekhov-toska.txt
+    quote: "Лопни грудь Ионы и вылейся из неё тоска, так она бы, кажется, весь свет залила, но, тем не менее, её не видно."
+    shows: [theme.controlling_idea, genre-contract.literary_conventions]
+    why: "чувство получило размер, и стало понятно, как страшно его не замечать"
+
+  - id: QT-073
+    fixture: sources/pd/chekhov/ru-PD_chekhov-toska.txt
+    quote: "Лошадёнка жуёт, слушает и дышит на руки своего хозяина"
+    shows: [ending.emotional_landing, tone.emotional_temperature]
+    why: "слушателем стала лошадь: очень тихо и очень грустно"
+
+  - id: QT-074
+    fixture: sources/pd/chekhov/ru-PD_chekhov-toska.txt
+    quote: "она даже вблизи похожа на копеечную пряничную лошадку"
+    shows: [character-appeal.likeability_hook, imagery.motif]
+    why: "маленькая смешная деталь, и лошадку уже жалко"
+
+  - id: QT-075
+    fixture: sources/pd/chekhov/ru-PD_chekhov-loshadinaya-familiya.txt
+    quote: "Он полоскал рот водкой, коньяком, прикладывал к больному зубу табачную копоть, опий, скипидар, керосин"
+    shows: [humor.joke_density, humor.comedy_mechanics]
+    why: "перечисление растёт и с каждым средством становится смешнее"
+
+  - id: QT-076
+    fixture: sources/pd/chekhov/ru-PD_chekhov-loshadinaya-familiya.txt
+    quote: "Помню, фамилия лошадиная, а какая — из головы вышибло…"
+    shows: [architecture.mice_quota, architecture.spine_line]
+    why: "один простой вопрос держит рассказ до последней строки"
+
+  - id: QT-077
+    fixture: sources/pd/chekhov/ru-PD_chekhov-loshadinaya-familiya.txt
+    quote: "— На-кося! — сказал генерал с презрением и поднёс к лицу его два кукиша."
+    shows: [ending.ending_type, humor.laugh_lands]
+    why: "ответ наконец нашёлся, когда он уже никому не нужен"
+
+  - id: QT-078
+    fixture: sources/pd/chekhov/ru-PD_chekhov-hirurgiya.txt
+    quote: "Да дергай же, дергай! Чего пять лет тянешь?"
+    shows: [dialogue.distinct_voices, pacing.pace]
+    why: "короткие выкрики, и сцена несётся сама"
+
+  - id: QT-079
+    fixture: sources/pd/chekhov/ru-PD_chekhov-pari.txt
+    quote: "— Согласен! Вы ставите миллионы, а я свою свободу!"
+    shows: [tension-rhythm.stakes, architecture.act_stakes, architecture.inciting_incident]
+    why: "ставки названы вслух, и видно, что они неравные"
+
+  - id: QT-080
+    fixture: sources/pd/chekhov/ru-PD_chekhov-pari.txt
+    quote: "Вы обезумели и идете не по той дороге. Ложь принимаете вы за правду и безобразие за красоту."
+    shows: [theme.position_opposition, arc.change_evidence]
+    why: "герой спорит с целым миром, и у спора есть вторая сторона"
+
+  - id: QT-081
+    fixture: sources/pd/chekhov/ru-PD_chekhov-pari.txt
+    quote: "достал из несгораемого шкапа ключ от двери, которая не отворялась в продолжение пятнадцати лет"
+    shows: [ending.setup_payoff, tension-rhythm.peak_matches_target]
+    why: "всё, что копилось пятнадцать лет, сошлось в одном ключе"
+
+  - id: QT-082
+    fixture: sources/pd/chekhov/ru-PD_chekhov-pari.txt
+    quote: "вернувшись к себе, запер его в несгораемый шкап."
+    shows: [ending.final_image, theme.on_the_nose]
+    why: "последний жест говорит о герое всё, и вывод автору уже не нужен"
+
+  - id: QT-083
+    fixture: sources/pd/chekhov/ru-PD_chekhov-spat-hochetsya.txt
+    quote: "Нянька Варька, девочка лет тринадцати, качает колыбель, в которой лежит ребёнок, и чуть слышно мурлычет"
+    shows: [hook.orientation_speed, immersion.grounding]
+    why: "одна фраза, и есть герой, место, ночь и тихий звук"
+
+  - id: QT-084
+    fixture: sources/pd/chekhov/ru-PD_chekhov-spat-hochetsya.txt
+    quote: "Зелёное пятно и тени от панталон и пелёнок колеблются, мигают ей и скоро опять овладевают её мозгом."
+    shows: [imagery.motif, immersion.pov_consistency]
+    why: "пятно возвращается снова и снова, и мы засыпаем вместе с героиней"
+
+  - id: QT-085
+    fixture: sources/pd/chekhov/ru-PD_chekhov-spat-hochetsya.txt
+    quote: "— Варька, помой снаружи лестницу, а то от заказчиков совестно!"
+    shows: [tension-rhythm.wave, tension-rhythm.scene_goal_outcome]
+    why: "только показалось, что можно отдохнуть, и снова приказ"
+
+  - id: QT-086
+    fixture: sources/pd/chekhov/ru-PD_chekhov-dama-s-sobachkoy.txt
+    quote: "Говорили, что на набережной появилось новое лицо: дама с собачкой."
+    shows: [hook.opening_line, genre-contract.romance_conventions]
+    why: "история начинается со сплетни, и на эту даму уже хочется взглянуть"
+
+  - id: QT-087
+    fixture: sources/pd/chekhov/ru-PD_chekhov-dama-s-sobachkoy.txt
+    quote: "Гуров отрезал себе ломоть и стал есть не спеша. Прошло, по крайней мере, полчаса в молчании."
+    shows: [prose.show_tell, character-appeal.flaw]
+    why: "ломоть арбуза показывает равнодушие героя лучше любого упрёка"
+
+  - id: QT-088
+    fixture: sources/pd/chekhov/ru-PD_chekhov-dama-s-sobachkoy.txt
+    quote: "А давеча вы были правы: осетрина-то с душком!"
+    shows: [dialogue.subtext, tension-rhythm.scene_sequel]
+    why: "герой хотел рассказать о любви, а ему ответили про рыбу"
+
+  - id: QT-089
+    fixture: sources/pd/chekhov/ru-PD_chekhov-dama-s-sobachkoy.txt
+    quote: "Так шумело внизу, когда еще тут не было ни Ялты, ни Ореанды"
+    shows: [genre-contract.literary_conventions, immersion.sensory_channels]
+    why: "шум моря вдруг делает маленькую историю частью чего-то огромного"
+
+  - id: QT-090
+    fixture: sources/pd/chekhov/ru-PD_chekhov-dama-s-sobachkoy.txt
+    quote: "и обоим было ясно, что до конца еще далеко-далеко и что самое сложное и трудное только еще начинается."
+    shows: [ending.ending_type, genre-contract.romance_conventions]
+    why: "финал открыт, но чувство в нём уже решено"
+
+  - id: QT-091
+    fixture: sources/pd/chekhov/ru-PD_chekhov-palata-6.txt
+    quote: "Он подает товарищам воду, укрывает их, когда они спят, обещает каждому принести с улицы по копеечке и сшить по новой шапке"
+    shows: [character-appeal.likeability_hook, character-appeal.roundness]
+    why: "несколько мелких добрых дел, и за героя уже болеешь"
+
+  - id: QT-092
+    fixture: sources/pd/chekhov/ru-PD_chekhov-palata-6.txt
+    quote: "громко храпел и вздыхал, как сонный, чтобы хозяйке казалось, что он спит"
+    shows: [character-appeal.gmc, prose.show_tell]
+    why: "страх виден в том, что герой делает, чтобы его скрыть"
+
+  - id: QT-093
+    fixture: sources/pd/chekhov/ru-PD_chekhov-palata-6.txt
+    quote: "Значит, в своей нечестности виноват не я, а время"
+    shows: [arc.lie_believed, character-appeal.flaw]
+    why: "герой ловко себя оправдал, и рассказ будет с этим спорить"
+
+  - id: QT-094
+    fixture: sources/pd/chekhov/ru-PD_chekhov-palata-6.txt
+    quote: "Стадо оленей, необыкновенно красивых и грациозных, о которых он читал вчера, пробежало мимо него"
+    shows: [imagery.symbolism, ending.emotional_landing]
+    why: "в последнюю минуту появляется неожиданная красота, и её не объясняют"
+
+  - id: QT-095
+    fixture: sources/pd/chekhov/ru-PD_chekhov-chyornyy-monah.txt
+    quote: "У нас только сад, сад, сад, — и больше ничего."
+    shows: [dialogue.distinct_voices, character-appeal.gmc]
+    why: "трижды повторённое слово показывает, чем живёт и от чего устала героиня"
+
+  - id: QT-096
+    fixture: sources/pd/chekhov/ru-PD_chekhov-chyornyy-monah.txt
+    quote: "Перепортили, перемерзили, пересквернили, перепакостили!"
+    shows: [dialogue.distinct_voices, humor.humor_type]
+    why: "четыре слова с одной приставкой, и слышно, как человек кипит"
+
+  - id: QT-097
+    fixture: sources/pd/chekhov/ru-PD_chekhov-chyornyy-monah.txt
+    quote: "Но какое бледное, страшно бледное, худое лицо!"
+    shows: [genre-contract.dread_vs_shock, genre-contract.horror_conventions]
+    why: "жутко от одного лица: ничего больше не случилось"
+
+  - id: QT-098
+    fixture: sources/pd/chekhov/ru-PD_chekhov-chyornyy-monah.txt
+    quote: "Я сходил с ума, у меня была мания величия, но зато я был весел, бодр и даже счастлив, я был интересен и оригинален."
+    shows: [arc.want_need_gap, theme.position_opposition]
+    why: "вылечиться или быть счастливым: спор, в котором правы обе стороны"
+
+  - id: QT-099
+    fixture: sources/pd/chekhov/ru-PD_chekhov-skuchnaya-istoriya.txt
+    quote: "Один пальчик назывался у нее фисташковым, другой сливочным, третий малиновым"
+    shows: [immersion.world_specificity, character-appeal.likeability_hook]
+    why: "маленькая домашняя игра, и любовь отца к дочке видна сразу"
+
+  - id: QT-100
+    fixture: sources/pd/chekhov/ru-PD_chekhov-skuchnaya-istoriya.txt
+    quote: "И я даю себе клятву больше никогда не ходить к Кате, хотя и знаю, что завтра же опять пойду к ней."
+    shows: [character-appeal.roundness, arc.want_need_gap]
+    why: "клятва и её нарушение в одной фразе: живой человек так и устроен"
+
+  - id: QT-101
+    fixture: sources/pd/chekhov/ru-PD_chekhov-skuchnaya-istoriya.txt
+    quote: "В их блестящих глазенках я читаю: «гряди, плешивый!»"
+    shows: [humor.humor_type, prose.authorial_voice]
+    why: "рассказчик первым смеётся над собой, и ему веришь"
+
+  - id: QT-102
+    fixture: sources/pd/chekhov/ru-PD_chekhov-vragi.txt
+    quote: "У порога этой двери стоял Абогин, но не тот, который вышел."
+    shows: [architecture.midpoint_turn, architecture.ten_change]
+    why: "человек тот же, но что-то случилось за дверью, и история повернула"
+
+  - id: QT-103
+    fixture: sources/pd/chekhov/ru-PD_chekhov-vragi.txt
+    quote: "Голос Абогина дрожал от волнения; в этой дрожи и в тоне было гораздо больше убедительности, чем в словах."
+    shows: [dialogue.subtext, dialogue.dialogue_function]
+    why: "важнее слов то, как они сказаны"
+
+  - id: QT-104
+    fixture: sources/pd/chekhov/ru-PD_chekhov-vragi.txt
+    quote: "В обоих сильно сказался эгоизм несчастных."
+    shows: [theme.controlling_idea]
+    why: "мысль рассказа уместилась в шесть слов и звучит только после поступков"
+
+  - id: QT-105
+    fixture: sources/pd/chekhov/ru-PD_chekhov-pripadok.txt
+    quote: "Хлопья его, попав в свет, лениво кружились в воздухе, как пух, и еще ленивее падали на землю."
+    shows: [prose.density, pacing.pace_matches_form]
+    why: "фраза сама замедляется вместе со снегом"
+
+  - id: QT-106
+    fixture: sources/pd/chekhov/ru-PD_chekhov-pripadok.txt
+    quote: "Где его мать и знает ли она, что он служит тут в лакеях?"
+    shows: [theme.theme_delivery, theme.on_the_nose]
+    why: "вместо обвинения задан простой вопрос, от которого не по себе"
+
+  - id: QT-107
+    fixture: sources/pd/chekhov/ru-PD_chekhov-shvedskaya-spichka.txt
+    quote: "Употребляют этакие спички только помещики, и то не все."
+    shows: [genre-contract.fairplay, genre-contract.crime_conventions]
+    why: "улику показали и нам: можно гадать вместе со следователем"
+
+  - id: QT-108
+    fixture: sources/pd/chekhov/ru-PD_chekhov-shvedskaya-spichka.txt
+    quote: "— Один сапог здесь, другого же нет налицо."
+    shows: [genre-contract.crime_conventions, architecture.mice_quota]
+    why: "пропавший сапог сразу становится вопросом, и на него ждёшь ответа"
+
+  - id: QT-109
+    fixture: sources/pd/chekhov/ru-PD_chekhov-shvedskaya-spichka.txt
+    quote: "Что может иногда сделать человек, изгнанный из семинарии и начитавшийся Габорио, так уму непостижимо!"
+    shows: [genre-contract.comedy_conventions, character-appeal.flaw]
+    why: "насмешка над сыщиком, который начитался детективов"
+
+  - id: QT-110
+    fixture: sources/pd/chekhov/ru-PD_chekhov-shvedskaya-spichka.txt
+    quote: "— Почему же мне не быть здесь, ежели мне здесь хорошо?"
+    shows: [architecture.turn_reframe, ending.ending_type]
+    why: "это спрашивает «убитый», и весь детектив переворачивается вверх ногами"
+
+  - id: QT-111
+    fixture: sources/pd/chekhov/ru-PD_chekhov-pustoy-sluchay.txt
+    quote: "чем громче и убедительнее я говорил, тем медовее и приторнее становилось лицо Гронтовского"
+    shows: [dialogue.dialogue_function, dialogue.subtext]
+    why: "спор идёт не о словах: чем больше их, тем вернее отказ"
+
+  - id: QT-112
+    fixture: sources/pd/chekhov/ru-PD_chekhov-pustoy-sluchay.txt
+    quote: "Всё лицо его моргало, медоточило, и казалось, даже цепочка на жилетке улыбалась"
+    shows: [imagery.imagery_system, prose.show_tell]
+    why: "улыбается даже цепочка, и притворство уже не спрячешь"
+
+  - id: QT-113
+    fixture: sources/pd/chekhov/ru-PD_chekhov-posle-teatra.txt
+    quote: "Быть нелюбимой и несчастной — как это интересно!"
+    shows: [audience.appropriateness, prose.psychic_distance]
+    why: "шестнадцать лет слышны в каждом слове, и автор не смотрит свысока"
+
+  - id: QT-114
+    fixture: sources/pd/chekhov/ru-PD_chekhov-posle-teatra.txt
+    quote: "Сквозь слёзы нельзя было разобрать написанного; на столе, на полу и на потолке дрожали короткие радуги"
+    shows: [immersion.pov_consistency, prose.psychic_distance]
+    why: "мы видим комнату прямо её глазами, вместе со слезами"
+
+  - id: QT-115
+    fixture: sources/pd/chekhov/ru-PD_chekhov-posle-teatra.txt
+    quote: "— Нет, буду лучше любить Груздева, — решила Надя и разорвала письмо."
+    shows: [humor.laugh_lands, arc.agency]
+    why: "решение на всю жизнь принято за секунду, и это очень похоже на правду"
+
+  - id: QT-116
+    fixture: sources/pd/chekhov/ru-PD_chekhov-posle-teatra.txt
+    quote: "Ей страстно захотелось сада, темноты, чистого неба, звёзд."
+    shows: [audience.language_complexity, tone.emotional_temperature]
+    why: "самые простые слова, а чувство большое"
+
+  - id: QT-117
+    fixture: sources/pd/chekhov/ru-PD_chekhov-znakomyy-muzhchina.txt
+    quote: "Ей казалось, что не только люди, но даже лошади и собаки глядят на нее и смеются над простотой ее платья."
+    shows: [immersion.pov_consistency, arc.lie_believed]
+    why: "стыд меняет весь мир вокруг: смеются даже лошади"
+
+  - id: QT-118
+    fixture: sources/pd/chekhov/ru-PD_chekhov-znakomyy-muzhchina.txt
+    quote: "Выйдя на улицу, она чувствовала еще больший стыд, чем прежде, но теперь уж ей было стыдно не бедности."
+    shows: [arc.change_evidence, architecture.turn_reframe]
+    why: "перемена сказана одним «не», а додумать остальное дают нам"
+
+  - id: QT-119
+    fixture: sources/pd/chekhov/ru-PD_chekhov-silnye-oshchushcheniya.txt
+    quote: "Счастливые люди это самые надоедливые, самые скучные люди."
+    shows: [prose.authorial_voice, humor.humor_type]
+    why: "неожиданная мысль сказана так уверенно, что хочется спорить"
+
+  - id: QT-120
+    fixture: sources/pd/chekhov/ru-PD_chekhov-silnye-oshchushcheniya.txt
+    quote: "достаточно мне 10—20 минут, чтобы ты сел за этот самый стол и написал отказ своей невесте"
+    shows: [hook.genre_promise, architecture.inciting_incident]
+    why: "дерзкое обещание, и надо узнать, выйдет ли"
+
+  - id: QT-121
+    fixture: sources/pd/chekhov/ru-PD_chekhov-silnye-oshchushcheniya.txt
+    quote: "Адрес на конверте писал не ты, а я, и я его так запутал, что на почте ничего не поймут."
+    shows: [architecture.promise_payoff, ending.setup_payoff]
+    why: "одна подробность спасает героя, и опыт закончен честно"
+
+  - id: QT-122
+    fixture: sources/pd/chekhov/ru-PD_chekhov-zhivaya-hronologiya.txt
+    quote: "Анюточка, сколько нашей Нине лет?"
+    shows: [humor.comedy_mechanics, dialogue.subtext]
+    why: "невинный вопрос повторяется, и с каждым разом понимаешь больше"
+
+  - id: QT-123
+    fixture: sources/pd/chekhov/ru-PD_chekhov-zhivaya-hronologiya.txt
+    quote: "Позвольте, сколько вашему Ване лет?"
+    shows: [humor.laugh_lands, ending.setup_payoff]
+    why: "тот же вопрос задан в последний раз, и теперь смешно и всё ясно"
+
+  - id: QT-124
+    fixture: sources/pd/chekhov/ru-PD_chekhov-zhivaya-hronologiya.txt
+    quote: "Тлеющее полено вспыхивает в последний раз и подергивается пеплом."
+    shows: [ending.final_image, imagery.motif]
+    why: "огонёк из первых строк догорает вместе с разговором"
+
+  - id: QT-125
+    fixture: sources/pd/chekhov/ru-PD_chekhov-neschastie.txt
+    quote: "Я замужем, люблю и уважаю своего мужа"
+    shows: [dialogue.subtext, genre-contract.romance_conventions]
+    why: "чем твёрже она это говорит, тем яснее, что с ней происходит"
+
+  - id: QT-126
+    fixture: sources/pd/doyle/ru-PD_doyle-novoe-delo-sherloka-holmsa.txt
+    quote: "Аккумуляторы — значит морские сигналы."
+    shows: [genre-contract.fairplay, worldbuilding.exposition_load]
+    why: "шифр объяснили одной строкой, и мы уже в игре"
+
+  - id: QT-127
+    fixture: sources/pd/doyle/ru-PD_doyle-novoe-delo-sherloka-holmsa.txt
+    quote: "Штейнер уже пятый человек, который проваливается на моих глазах"
+    shows: [tension-rhythm.stakes, genre-contract.fairplay]
+    why: "подсказка лежит на виду, но принимаешь её за жалобу"
+
+  - id: QT-128
+    fixture: sources/pd/doyle/ru-PD_doyle-novoe-delo-sherloka-holmsa.txt
+    quote: "На обложке поперек, золотыми буквами было напечатано: «Практическое руководство к разведенію пчелъ»"
+    shows: [architecture.turn_reframe, humor.laugh_lands]
+    why: "вместо военной тайны книга о пчёлах: ловушка захлопнулась"
+
+  - id: QT-129
+    fixture: sources/pd/doyle/ru-PD_doyle-novoe-delo-sherloka-holmsa.txt
+    quote: "— Надеюсь, вам сидеть удобно, насколько это возможно, когда связаны руки и ноги?"
+    shows: [humor.humor_type, character-appeal.competence]
+    why: "безупречная вежливость победителя"
+
+  - id: QT-130
+    fixture: sources/pd/doyle/ru-PD_doyle-novoe-delo-sherloka-holmsa.txt
+    quote: "— Я сегодня помолодел на двадцать лет, Холмс, когда получил вашу телеграмму"
+    shows: [tone.emotional_temperature, character-appeal.likeability_hook]
+    why: "вся дружба в одной фразе, и без громких слов"
+
+  - id: QT-131
+    fixture: sources/pd/doyle/ru-PD_doyle-novoe-delo-sherloka-holmsa.txt
+    quote: "Все меняется, только он один неизменен."
+    shows: [theme.controlling_idea, character-appeal.likeability_hook]
+    why: "о верном друге сказано мимоходом, и поэтому трогает"
+
+  - id: QT-132
+    fixture: sources/pd/doyle/ru-PD_doyle-novoe-delo-sherloka-holmsa.txt
+    quote: "Холодный ветер, Ватсон, и жестокий, и многих из нас он сметет с лица земли."
+    shows: [imagery.symbolism, ending.emotional_landing]
+    why: "говорят о ветре, а слышится война"
+
+  - id: QT-133
+    fixture: sources/pd/doyle/ru-PD_doyle-odinokaya-velosipedistka.txt
+    quote: "Следовательно — она учительница музыки."
+    shows: [character-appeal.competence, genre-contract.crime_conventions]
+    why: "вывод короткий, а путь к нему мы только что видели"
+
+  - id: QT-134
+    fixture: sources/pd/doyle/ru-PD_doyle-odinokaya-velosipedistka.txt
+    quote: "Внезапное исчезновение было тем загадочнее, что в этом месте не было другой дороги, которой он мог бы воспользоваться."
+    shows: [architecture.mice_quota, genre-contract.crime_conventions]
+    why: "загадка поставлена чётко: человек был, а деться ему некуда"
+
+  - id: QT-135
+    fixture: sources/pd/doyle/ru-PD_doyle-odinokaya-velosipedistka.txt
+    quote: "Что это за странный господин, который платит двойное жалованье учительнице и не держит лошадей"
+    shows: [genre-contract.fairplay, architecture.mice_quota]
+    why: "две мелочи не сходятся, и это уже улика"
+
+  - id: QT-136
+    fixture: sources/pd/doyle/ru-PD_doyle-odinokaya-velosipedistka.txt
+    quote: "— Вы избрали очень плохой пункт для наблюдения, мой милый Уотсон."
+    shows: [dialogue.distinct_voices, tension-rhythm.scene_sequel]
+    why: "после вылазки героя честно разбирают его промах"
+
+  - id: QT-137
+    fixture: sources/pd/doyle/ru-PD_doyle-odinokaya-velosipedistka.txt
+    quote: "лошадь скакала галопом, вожжи тащились по земле"
+    shows: [architecture.midpoint_turn, prose.show_tell]
+    why: "пустая повозка говорит о беде раньше людей"
+
+  - id: QT-138
+    fixture: sources/pd/doyle/ru-PD_doyle-v-pustom-dome.txt
+    quote: "Из этого уединенного места мы будем караулить караульных и преследовать преследователей."
+    shows: [arc.agency, architecture.ten_change]
+    why: "роли поменялись одной игрой слов"
+
+  - id: QT-139
+    fixture: sources/pd/doyle/ru-PD_doyle-v-pustom-dome.txt
+    quote: "Вы, вероятно, читали о произведших сенсацию исследованиях норвежца Сигерсона, но, конечно, не подозревали что это вести от вашего друга."
+    shows: [humor.humor_type, architecture.turn_reframe]
+    why: "три года пустоты объяснены одной лукавой фразой"
+
+  - id: QT-140
+    fixture: sources/pd/doyle/ru-PD_doyle-v-pustom-dome.txt
+    quote: "Тут мы вступаем в область, где даже строго логичный человек рискует ошибиться."
+    shows: [character-appeal.roundness, genre-contract.world_rules]
+    why: "великий ум признаёт границу, и веришь ему ещё больше"
+
+  - id: QT-141
+    fixture: sources/pd/doyle/ru-PD_doyle-v-pustom-dome.txt
+    quote: "когда уже повис на краю бездны, мимо меня пролетел третий камень"
+    shows: [tension-rhythm.wave, tension-rhythm.scene_goal_outcome]
+    why: "только спасся, и новая опасность: передышки нет"
+
+  - id: QT-142
+    fixture: sources/pd/doyle/ru-PD_doyle-v-pustom-dome.txt
+    quote: "В этот момент Холмс прыгнул, как кошка, ему на шею и повалил его на пол лицом вниз."
+    shows: [architecture.climax, pacing.pace]
+    why: "долгое ожидание взрывается одним прыжком"
+
+  - id: QT-143
+    fixture: sources/pd/gogol/ru-PD_gogol-zapiski-sumasshedshego.txt
+    quote: "Сегодняшнего дня случилось необыкновенное приключение."
+    shows: [hook.opening_line, hook.genre_promise]
+    why: "первая строка прямо обещает приключение, и бросить уже нельзя"
+
+  - id: QT-144
+    fixture: sources/pd/gogol/ru-PD_gogol-zapiski-sumasshedshego.txt
+    quote: "Почему именно титулярный советник?"
+    shows: [character-appeal.gmc, arc.want_need_gap]
+    why: "один вопрос, и ясно, что болит у героя"
+
+  - id: QT-145
+    fixture: sources/pd/gogol/ru-PD_gogol-zapiski-sumasshedshego.txt
+    quote: "Большею частию лежал на кровати и рассуждал о делах Испании."
+    shows: [humor.joke_density, humor.comedy_mechanics]
+    why: "важное дело и кровать в одной фразе: смешно без единой шутки"
+
+  - id: QT-146
+    fixture: sources/pd/gogol/ru-PD_gogol-zapiski-sumasshedshego.txt
+    quote: "Я решился сделать мантию из нового вицмундира, который надевал всего только два раза."
+    shows: [arc.agency, humor.humor_type]
+    why: "безумный план и бережливость чиновника рядом"
+
+  - id: QT-147
+    fixture: sources/pd/gogol/ru-PD_gogol-zapiski-sumasshedshego.txt
+    quote: "Странная земля Испания: когда мы вошли в первую комнату, то я увидел множество людей с выбритыми головами."
+    shows: [immersion.pov_consistency, architecture.turn_reframe]
+    why: "герой видит дворец, а мы понимаем, где он на самом деле"
+
+  - id: QT-148
+    fixture: sources/pd/gogol/ru-PD_gogol-zapiski-sumasshedshego.txt
+    quote: "Я советую всем нарочно написать на бумаге Испания, то и выйдет Китай."
+    shows: [humor.laugh_lands, prose.authorial_voice]
+    why: "чепуха сказана тоном научного открытия"
+
+  - id: QT-149
+    fixture: sources/pd/gogol/ru-PD_gogol-zapiski-sumasshedshego.txt
+    quote: "самая луна — такой нежный шар, что люди никак не могут жить, и там теперь живут только одни носы."
+    shows: [humor.humor_type, humor.joke_density]
+    why: "у нелепости есть своя логика, поэтому она так смешит"
+
+  - id: QT-150
+    fixture: sources/pd/gogol/ru-PD_gogol-zapiski-sumasshedshego.txt
+    quote: "Садись, мой ямщик, звени, мой колокольчик, взвейтеся, кони, и несите меня с этого света!"
+    shows: [ending.emotional_landing, tone.emotional_temperature]
+    why: "смешной герой вдруг говорит так, что смеяться уже не хочется"
+
+  - id: QT-151
+    fixture: sources/pd/gogol/ru-PD_gogol-viy.txt
+    quote: "Авдиторы, слушая урок, смотрели одним глазом под скамью, где из кармана подчиненного бурсака выглядывала булка"
+    shows: [worldbuilding.world_delivery, immersion.world_specificity]
+    why: "целая школа видна через одну булку в чужом кармане"
+
+  - id: QT-152
+    fixture: sources/pd/gogol/ru-PD_gogol-viy.txt
+    quote: "Богослов помолчал и, надумавшись, примолвил: — Да, ночь темная."
+    shows: [humor.humor_type, dialogue.distinct_voices]
+    why: "долго думал и сказал очевидное: характер готов"
+
+  - id: QT-153
+    fixture: sources/pd/gogol/ru-PD_gogol-viy.txt
+    quote: "Но старуха раздвигала руки и ловила его, не говоря ни слова."
+    shows: [genre-contract.horror_conventions, genre-contract.dread_vs_shock]
+    why: "самое страшное здесь молчание"
+
+  - id: QT-154
+    fixture: sources/pd/gogol/ru-PD_gogol-viy.txt
+    quote: "Ему часто казалось, как будто сердца уже вовсе не было у него, и он со страхом хватался за него рукою."
+    shows: [prose.show_tell, immersion.sensory_channels]
+    why: "страх можно потрогать: герой проверяет, на месте ли сердце"
+
+  - id: QT-155
+    fixture: sources/pd/gogol/ru-PD_gogol-viy.txt
+    quote: "Но в них же, в тех же самых чертах, он видел что-то страшно пронзительное."
+    shows: [genre-contract.dread_vs_shock, tone.tone_consistency]
+    why: "красота и жуть в одном лице, и глаз не отвести"
+
+  - id: QT-156
+    fixture: sources/pd/gogol/ru-PD_gogol-viy.txt
+    quote: "Чуть только слышался легкий треск какой-нибудь отдаленной свечки или слабый, слегка хлопнувший звук восковой капли, падавшей на пол."
+    shows: [immersion.sensory_channels, tension-rhythm.wave]
+    why: "тишина такая, что слышно каплю воска, и ждёшь беды"
+
+  - id: QT-157
+    fixture: sources/pd/gogol/ru-PD_gogol-viy.txt
+    quote: "Не исправишь — не встанешь; а исправишь — тысяча червонных!"
+    shows: [tension-rhythm.stakes, architecture.act_stakes]
+    why: "награда и расплата названы рядом, выбирать не из чего"
+
+  - id: QT-158
+    fixture: sources/pd/gogol/ru-PD_gogol-viy.txt
+    quote: "— Напрасно дал ты такой крюк, — продолжал Явтух, — гораздо лучше выбрать ту дорогу, по какой шел я"
+    shows: [tension-rhythm.scene_goal_outcome, humor.comedy_mechanics]
+    why: "побег не удался, и об этом сообщают заботливым советом"
+
+  - id: QT-159
+    fixture: sources/pd/gogol/ru-PD_gogol-viy.txt
+    quote: "Такая чертовщина водится, что прямо бери шапку, да и улепетывай, куда ноги несут."
+    shows: [dialogue.distinct_voices, character-appeal.likeability_hook]
+    why: "герой честно трусит, и поэтому он нам свой"
+
+  - id: QT-160
+    fixture: sources/pd/gogol/ru-PD_gogol-viy.txt
+    quote: "С ужасом заметил Хома, что лицо было на нем железное."
+    shows: [architecture.climax, imagery.symbolism]
+    why: "одна короткая деталь страшнее подробного описания"
+
+  - id: QT-161
+    fixture: sources/pd/kuprin/ru-PD_kuprin-kust-sireni.txt
+    quote: "Ну, засиделся я вчера, устал, руки начали дрожать — и посадил пятно…"
+    shows: [architecture.inciting_incident, architecture.causal_chain]
+    why: "крошечная оплошность, из которой честно вырастает вся история"
+
+  - id: QT-162
+    fixture: sources/pd/kuprin/ru-PD_kuprin-kust-sireni.txt
+    quote: "— Слушай, Коля, нам надо сию минуту ехать!"
+    shows: [arc.agency, pacing.pace]
+    why: "герой горюет, а героиня уже действует"
+
+  - id: QT-163
+    fixture: sources/pd/kuprin/ru-PD_kuprin-kust-sireni.txt
+    quote: "Уж глядел он на них, глядел, даже листочек сорвал и пожевал."
+    shows: [humor.laugh_lands, architecture.promise_payoff]
+    why: "хитрость висит на волоске, и смешно от одного листочка"
+
+  - id: QT-164
+    fixture: sources/pd/kuprin/ru-PD_kuprin-kust-sireni.txt
+    quote: "И они шли домой так, как будто бы кроме них никого на улице не было: держась за руки и беспрестанно смеясь."
+    shows: [genre-contract.romance_conventions, prose.show_tell]
+    why: "о любви ни слова, а она видна"
+
+  - id: QT-165
+    fixture: sources/pd/kuprin/ru-PD_kuprin-kust-sireni.txt
+    quote: "сирень теперь будет навсегда моим любимым цветком"
+    shows: [ending.emotional_landing, imagery.motif]
+    why: "обычный куст стал их общим секретом"
+
+  - id: QT-166
+    fixture: sources/pd/lermontov/ru-PD_lermontov-maskarad.txt
+    quote: "И если бы ты мог на карту бросить душу, То я против твоей — поставил бы свою."
+    shows: [tension-rhythm.stakes, architecture.act_stakes]
+    why: "ставка выросла от денег до души"
+
+  - id: QT-167
+    fixture: sources/pd/lermontov/ru-PD_lermontov-maskarad.txt
+    quote: "То сам себя не понимал я, То мир меня не понимал."
+    shows: [character-appeal.roundness, arc.arc_type]
+    why: "герой виден сразу с двух сторон, и обе ему не нравятся"
+
+  - id: QT-168
+    fixture: sources/pd/lermontov/ru-PD_lermontov-maskarad.txt
+    quote: "Жизнь как бал — Кружи́шься — весело, кругом всё све́тло, ясно…"
+    shows: [imagery.symbolism, imagery.imagery_system]
+    why: "бал из сюжета становится образом всей жизни"
+
+  - id: QT-169
+    fixture: sources/pd/lermontov/ru-PD_lermontov-maskarad.txt
+    quote: "Зачем я там мороженое ела, Я, верно, простудилася тогда — Не правда ли?"
+    shows: [dialogue.subtext, genre-contract.dread_vs_shock]
+    why: "она говорит о простуде, а мы уже знаем правду, и от этого страшно"
+
+  - id: QT-170
+    fixture: sources/pd/london/ru-PD_london-vkus-myasa.txt
+    quote: "Но, как пред богом и людьми, отвечай мне искренно: на что ты теперь годен?"
+    shows: [architecture.circle_beats, architecture.inciting_incident]
+    why: "обидный вопрос, после которого дома уже не усидеть"
+
+  - id: QT-171
+    fixture: sources/pd/london/ru-PD_london-vkus-myasa.txt
+    quote: "— Ваше остроумие так же кисло и жидко, как ваш напиток."
+    shows: [dialogue.distinct_voices, humor.humor_type]
+    why: "удар одним сравнением сразу по двум целям"
+
+  - id: QT-172
+    fixture: sources/pd/london/ru-PD_london-vkus-myasa.txt
+    quote: "Еще не закончив своей мили, он перестал ругаться и начал плакать."
+    shows: [tension-rhythm.scene_goal_outcome, prose.show_tell]
+    why: "сцена кончается хуже, чем герой рассчитывал, и ему сразу сочувствуешь"
+
+  - id: QT-173
+    fixture: sources/pd/london/ru-PD_london-vkus-myasa.txt
+    quote: "К концу недели он приспособился к тому, чтобы переносить свои восемьсот фунтов на расстоянии мили, но его собственный вес убавился на пятнадцать фунтов."
+    shows: [architecture.journey_stages, arc.change_evidence, architecture.circle_beats]
+    why: "перемена измерена в фунтах, и спорить с ней нельзя"
+
+  - id: QT-174
+    fixture: sources/pd/london/ru-PD_london-sila-silnyh.txt
+    quote: "чем больше мы с течением времени работали, тем меньше нам доставалось пищи"
+    shows: [architecture.causal_chain, theme.theme_delivery]
+    why: "странный итог, и причину хочется искать самому"
+
+  - id: QT-175
+    fixture: sources/pd/london/ru-PD_london-sila-silnyh.txt
+    quote: "Казалось, что все только и думали о том, чтобы заставить других работать вместо себя."
+    shows: [theme.controlling_idea, worldbuilding.world_consistency]
+    why: "правило этого мира сказано просто, словами его жителя"
+
+  - id: QT-176
+    fixture: sources/pd/london/ru-PD_london-sila-silnyh.txt
+    quote: "И еще появился один, который начал петь вождю песни."
+    shows: [theme.on_the_nose, worldbuilding.world_delivery]
+    why: "о лести говорят как о новой профессии, и вывод делаешь сам"
+
+  - id: QT-177
+    fixture: sources/pd/london/ru-PD_london-tam-gde-rashhodyatsya-dorogi.txt
+    quote: "Сгрудившиеся сосны словно снеговыми шапками окружали стоянку и отделяли ее от всего остального мира."
+    shows: [immersion.grounding, worldbuilding.specificity]
+    why: "место показано так, что сразу холодно и одиноко"
+
+  - id: QT-178
+    fixture: sources/pd/london/ru-PD_london-tam-gde-rashhodyatsya-dorogi.txt
+    quote: "— Мы живем очень близко друг от друга, и вот я пришла в последний раз взглянуть на вас."
+    shows: [tone.emotional_temperature, architecture.inciting_incident]
+    why: "страшная новость сказана тихо и вежливо, и промолчать уже нельзя"
+
+  - id: QT-179
+    fixture: sources/pd/london/ru-PD_london-tam-gde-rashhodyatsya-dorogi.txt
+    quote: "— Вы — трусы, и я не хочу больше знать вас."
+    shows: [arc.agency, architecture.midpoint_turn]
+    why: "одна фраза, и дороги назад у героя нет"
+
+  - id: QT-180
+    fixture: sources/pd/london/ru-PD_london-yaichnaya-afera.txt
+    quote: "Я намерен скупить все яйца в Доусоне, на Клондайке и Юконе."
+    shows: [architecture.spine_line, hook.genre_promise, character-appeal.gmc]
+    why: "цель нелепая и предельно ясная, и дальше всё движется к ней"
+
+  - id: QT-181
+    fixture: sources/pd/london/ru-PD_london-yaichnaya-afera.txt
+    quote: "скажи ему, что ты собираешься разводить кур"
+    shows: [character-appeal.competence, humor.comedy_mechanics]
+    why: "хитрец всё продумал, даже отговорку, и она смешная"
+
+  - id: QT-182
+    fixture: sources/pd/london/ru-PD_london-yaichnaya-afera.txt
+    quote: "— Я влопался, — коротко сказал он."
+    shows: [dialogue.distinct_voices, pacing.pace]
+    why: "признание в два слова, и характер слышен"
+
+  - id: QT-183
+    fixture: sources/pd/london/ru-PD_london-yaichnaya-afera.txt
+    quote: "Но пока я жив, я в рот не возьму яйца."
+    shows: [humor.laugh_lands, arc.change_evidence]
+    why: "герой усвоил урок, но совсем не тот, которого ждёшь"
+
+  - id: QT-184
+    fixture: sources/pd/london/ru-PD_london-syn-solntsa.txt
+    quote: "солнце, поднимаясь все выше, превращало небо в пламенеющую медь"
+    shows: [imagery.imagery_system, immersion.sensory_channels]
+    why: "жара видна как цвет и металл"
+
+  - id: QT-185
+    fixture: sources/pd/london/ru-PD_london-syn-solntsa.txt
+    quote: "— Вы умнее, чем я думал, старина"
+    shows: [character-appeal.competence, dialogue.subtext]
+    why: "похвала врага, в которой слышна угроза"
+
+  - id: QT-186
+    fixture: sources/pd/london/ru-PD_london-syn-solntsa.txt
+    quote: "Еще раз поднял он голову, чтобы взглянуть на два огонька, горевших один над другим на одной линии."
+    shows: [ending.setup_payoff, tension-rhythm.peak_matches_target]
+    why: "два огонька, которые мы видели раньше, теперь решают всё"
+
+  - id: QT-187
+    fixture: sources/pd/london/ru-PD_london-oshibka-mirozdaniya.txt
+    quote: "— Ну что ж, поедем искать себе беду."
+    shows: [architecture.journey_stages, hook.genre_promise]
+    why: "герои шагают навстречу опасности с улыбкой, и мы за ними"
+
+  - id: QT-188
+    fixture: sources/pd/london/ru-PD_london-oshibka-mirozdaniya.txt
+    quote: "Хоть бы один мешок сырого картофеля!"
+    shows: [architecture.spine_line, tension-rhythm.stakes]
+    why: "от простой картошки зависят жизни, и цель понятна всем"
+
+  - id: QT-189
+    fixture: sources/pd/london/ru-PD_london-oshibka-mirozdaniya.txt
+    quote: "В тот день солнце, уже два месяца клонившееся к северу, в первый раз приветливо улыбнулось над хребтом ущелья."
+    shows: [architecture.act_five, architecture.freytag_pyramid]
+    why: "после бури дают выдохнуть, и вместе с людьми отогревается весь рассказ"
+
+  - id: QT-190
+    fixture: sources/pd/poe/ru-PD_poe-serdce-oblichitel.txt
+    quote: "Болезнь изощрила мои чувства, а не испортила, не притупила их."
+    shows: [arc.lie_believed, character-appeal.flaw]
+    why: "герой уверяет, что здоров, и каждым словом доказывает обратное"
+
+  - id: QT-191
+    fixture: sources/pd/poe/ru-PD_poe-serdce-oblichitel.txt
+    quote: "запавши раз, она преследовала меня день и ночь"
+    shows: [character-appeal.gmc, imagery.motif]
+    why: "навязчивая мысль ведёт героя, и причины он сам не знает"
+
+  - id: QT-192
+    fixture: sources/pd/poe/ru-PD_poe-serdce-oblichitel.txt
+    quote: "один глаз его был похож на глаз ястреба — бледно-голубой, с бельмом"
+    shows: [imagery.symbolism, genre-contract.horror_conventions]
+    why: "весь ужас собран в одной точке, и забыть её уже нельзя"
+
+  - id: QT-193
+    fixture: sources/pd/poe/ru-PD_poe-serdce-oblichitel.txt
+    quote: "Я не двигался с места и не отвечал. В продолжение целого часа ни один из моих мускулов не шевельнулся"
+    shows: [tension-rhythm.wave, pacing.pace_matches_form]
+    why: "час неподвижности: читатель тоже задерживает дыхание"
+
+  - id: QT-194
+    fixture: sources/pd/poe/ru-PD_poe-serdce-oblichitel.txt
+    quote: "Он говорит себе: «это скрипнул пол» или — «это крикнул сверчок»"
+    shows: [genre-contract.dread_vs_shock, immersion.sensory_channels]
+    why: "каждый так успокаивал себя ночью, поэтому страшно всерьёз"
+
+  - id: QT-195
+    fixture: sources/pd/poe/ru-PD_poe-serdce-oblichitel.txt
+    quote: "тусклый луч света, тонкий как нить паутины, вырвался из отверстия и упал на ястребиный глаз"
+    shows: [architecture.midpoint_turn, imagery.imagery_system]
+    why: "тонкий луч попал в цель, и после этого всё пошло иначе"
+
+  - id: QT-196
+    fixture: sources/pd/poe/ru-PD_poe-serdce-oblichitel.txt
+    quote: "поставил свой стул на самом том месте, где лежало тело жертвы"
+    shows: [tension-rhythm.stakes, arc.agency]
+    why: "герой сам повышает ставку, и ждёшь, когда он сорвётся"
+
+  - id: QT-197
+    fixture: sources/pd/pushkin/ru-PD_pushkin-mocart-i-salieri.txt
+    quote: "Все говорят: нет правды на земле. Но правды нет — и выше."
+    shows: [hook.opening_line, theme.controlling_idea]
+    why: "первая же реплика бросает вызов всему миру"
+
+  - id: QT-198
+    fixture: sources/pd/pushkin/ru-PD_pushkin-mocart-i-salieri.txt
+    quote: "Музыку я разъял, как труп. Поверил Я алгеброй гармонию."
+    shows: [character-appeal.flaw, prose.density]
+    why: "в двух образах весь герой: точный, упорный и глухой к главному"
+
+  - id: QT-199
+    fixture: sources/pd/pushkin/ru-PD_pushkin-mocart-i-salieri.txt
+    quote: "Ты, Моцарт, недостоин сам себя."
+    shows: [dialogue.subtext, dialogue.dialogue_function]
+    why: "похвала и зависть сидят в одной реплике"
+
+  - id: QT-200
+    fixture: sources/pd/pushkin/ru-PD_pushkin-mocart-i-salieri.txt
+    quote: "Мне день и ночь покоя не дает Мой черный человек."
+    shows: [imagery.motif, genre-contract.dread_vs_shock]
+    why: "образ приходит и не уходит, и беду чувствуешь заранее"
+
+  - id: QT-201
+    fixture: sources/pd/pushkin/ru-PD_pushkin-mocart-i-salieri.txt
+    quote: "гений и злодейство — Две вещи несовместные"
+    shows: [theme.position_opposition, theme.controlling_idea]
+    why: "идея сказана легко, посреди разговора, и сразу бьёт в собеседника"
+
+  - id: QT-202
+    fixture: sources/pd/pushkin/ru-PD_pushkin-skupoy-rycar.txt
+    quote: "Ужасный век, ужасные сердца!"
+    shows: [ending.emotional_landing, theme.controlling_idea]
+    why: "четыре слова подводят итог, и добавить нечего"
+
+  - id: QT-203
+    fixture: sources/pd/pushkin/ru-PD_pushkin-skupoy-rycar.txt
+    quote: "Где ключи? Ключи, ключи мои!"
+    shows: [character-appeal.gmc, architecture.climax]
+    why: "в главную минуту герой зовёт то, что любил сильнее всего"
+
+  - id: QT-204
+    fixture: sources/pd/reid/ru-PD_reid-legenda-o-belom-kone.txt
+    quote: "если даже нам и удавалось накинуть ему лассо на шею, он все-таки исчезал как дым из моей трубки"
+    shows: [dialogue.distinct_voices, worldbuilding.world_delivery]
+    why: "сравнение взято из жизни рассказчика, поэтому слышно, кто говорит"
+
+  - id: QT-205
+    fixture: sources/pd/reid/ru-PD_reid-legenda-o-belom-kone.txt
+    quote: "Казалось, конь совершенно забыл свою дикость, — он был послушен и только не терпел, чтобы его обгоняли."
+    shows: [architecture.promise_payoff, character-appeal.roundness]
+    why: "одна упрямая чёрточка обещает, что история ещё не кончена"
+
+  - id: QT-206
+    fixture: sources/pd/reid/ru-PD_reid-legenda-o-belom-kone.txt
+    quote: "Белые так и не увидели его, а друзья-индейцы ждут его возвращения до сих пор."
+    shows: [architecture.journey_stages, ending.ending_type]
+    why: "герой не вернулся, но его ждут, и легенда продолжается"
+
+  - id: QT-207
+    fixture: sources/pd/saltykov/ru-PD_saltykov-muzhik-dvuh-generalov.txt
+    quote: "Служили генералы всю жизнь в какой-то регистратуре; там родились, воспитались и состарились, следовательно, ничего не понимали."
+    shows: [genre-contract.comedy_conventions, prose.authorial_voice]
+    why: "серьёзное слово «следовательно» и делает фразу смешной"
+
+  - id: QT-208
+    fixture: sources/pd/saltykov/ru-PD_saltykov-muzhik-dvuh-generalov.txt
+    quote: "Если хочешь сыскать восток, то встань глазами на север, и в правой руке получишь искомое"
+    shows: [humor.humor_type, tone.register_matches_genre]
+    why: "канцелярский слог там, где нужно просто оглядеться"
+
+  - id: QT-209
+    fixture: sources/pd/saltykov/ru-PD_saltykov-muzhik-dvuh-generalov.txt
+    quote: "булки в том самом виде родятся, как их утром к кофею подают!"
+    shows: [humor.laugh_lands, character-appeal.flaw]
+    why: "одна наивная фраза, и о герое известно всё"
+
+  - id: QT-210
+    fixture: sources/pd/saltykov/ru-PD_saltykov-muzhik-dvuh-generalov.txt
+    quote: "мужик везде есть, стоит только поискать его!"
+    shows: [genre-contract.world_rules, worldbuilding.world_consistency]
+    why: "у сказки свой закон, и рассказ ни разу его не нарушает"
+
+  - id: QT-211
+    fixture: sources/pd/saltykov/ru-PD_saltykov-muzhik-dvuh-generalov.txt
+    quote: "нарвал генералам по десятку самых спелых яблоков, а себе взял одно, кислое."
+    shows: [theme.theme_delivery, theme.on_the_nose]
+    why: "вся несправедливость в одном кислом яблоке, без единого упрёка"
+
+  - id: QT-212
+    fixture: sources/pd/saltykov/ru-PD_saltykov-muzhik-dvuh-generalov.txt
+    quote: "Набрал сейчас мужичина дикой конопли, размочил в воде, поколотил, помял — и к вечеру веревка была готова."
+    shows: [pacing.event_density, pacing.pace]
+    why: "целый день работы пролетает в одной строке"
+
+  - id: QT-213
+    fixture: sources/pd/saltykov/ru-PD_saltykov-muzhik-dvuh-generalov.txt
+    quote: "выслали ему рюмку водки да пятак серебра: веселись, мужичина!"
+    shows: [ending.ending_type, theme.theme_delivery]
+    why: "щедрость генералов говорит о них сама"
+
+  - id: QT-214
+    fixture: sources/pd/twain/ru-PD_twain-lyudoedy-v-poezde.txt
+    quote: "Путешествие обещало быть очень веселым"
+    shows: [hook.genre_promise, humor.comedy_mechanics]
+    why: "весёлое обещание перед катастрофой, и шутка заряжена"
+
+  - id: QT-215
+    fixture: sources/pd/twain/ru-PD_twain-lyudoedy-v-poezde.txt
+    quote: "Страшная истина как молния мелькнула в моей голове: мы погребены в снегу!"
+    shows: [architecture.inciting_incident, architecture.act_stakes]
+    why: "одна мысль, и обычная поездка превращается в ловушку"
+
+  - id: QT-216
+    fixture: sources/pd/twain/ru-PD_twain-lyudoedy-v-poezde.txt
+    quote: "Джентльмены, я чужой между вами; я не добивался такого отличия"
+    shows: [humor.humor_type, tone.tone_consistency]
+    why: "он скромничает, будто его избирают в почётный комитет"
+
+  - id: QT-217
+    fixture: sources/pd/twain/ru-PD_twain-lyudoedy-v-poezde.txt
+    quote: "Но джентльмены, разве время теперь рассуждать о жесткости?"
+    shows: [genre-contract.promises_met, genre-contract.comedy_conventions]
+    why: "серьёзные прения о мясе: рассказ шутит ровно так, как обещал"
+
+  - id: QT-218
+    fixture: sources/pd/twain/ru-PD_twain-lyudoedy-v-poezde.txt
+    quote: "На шестой м-р Гаррис был выбран: все подали за него голоса, кроме его самого."
+    shows: [humor.laugh_lands, humor.joke_density]
+    why: "вся соль спрятана в самом хвосте фразы"
+
+  - id: QT-219
+    fixture: sources/pd/twain/ru-PD_twain-lyudoedy-v-poezde.txt
+    quote: "Впоследствии я писал об этом его жене."
+    shows: [humor.joke_density, dialogue.subtext]
+    why: "страшное сказано как вежливая мелочь"
+
+  - id: QT-220
+    fixture: sources/pd/verne/ru-PD_verne-v-2889-godu.txt
+    quote: "— Неужели до сих пор нет никакого ответа с Юпитера?"
+    shows: [worldbuilding.exposition_load, worldbuilding.world_delivery]
+    why: "будущее видно из жалобы на плохую связь, без лекции"
+
+  - id: QT-221
+    fixture: sources/pd/verne/ru-PD_verne-v-2889-godu.txt
+    quote: "Нельзя же, в самом деле, быть в зависимости от погоды"
+    shows: [humor.laugh_lands, worldbuilding.world_consistency]
+    why: "в мире чудес сердятся на то же самое, что и мы"
+
+  - id: QT-222
+    fixture: sources/pd/verne/ru-PD_verne-v-2889-godu.txt
+    quote: "Третий химик открыл новое тело «нигилиум», грамм которого стоил всего три миллиона долларов."
+    shows: [humor.joke_density, humor.humor_type]
+    why: "маленькое «всего» делает фразу смешной"
+
+  - id: QT-223
+    fixture: sources/pd/verne/ru-PD_verne-v-2889-godu.txt
+    quote: "Внизу виднелись города с подвижными тротуарами, передвигавшими людей вдоль улиц"
+    shows: [worldbuilding.specificity, genre-contract.spec_conventions]
+    why: "одна точная придумка, и город будущего уже движется"
+
+  - id: QT-224
+    fixture: sources/pd/verne/ru-PD_verne-v-2889-godu.txt
+    quote: "Аэропоездом или подводным каналом?"
+    shows: [worldbuilding.world_delivery, worldbuilding.exposition_load]
+    why: "о чудесах спрашивают так буднично, что в них веришь"
+
+  - id: QT-225
+    fixture: sources/pd/verne/ru-PD_verne-v-2889-godu.txt
+    quote: "Из ванны послышался крик смущенной женщины: в ней сидела мистрисс Бенет, вернувшаяся из путешествия полчаса назад"
+    shows: [ending.ending_type, humor.comedy_mechanics, genre-contract.promises_met]
+    why: "умная машина подвела в самый неловкий момент: финал честный и смешной"
+
+  - id: QT-226
+    fixture: sources/pd/wells/ru-PD_wells-babochka.txt
+    quote: "Даже для научных споров есть предел, говорили серьёзные люди."
+    shows: [prose.authorial_voice, tone.register_matches_genre]
+    why: "ирония спрятана под очень серьёзным лицом"
+
+  - id: QT-227
+    fixture: sources/pd/wells/ru-PD_wells-babochka.txt
+    quote: "Странно, что она могла попасть в комнату; ведь окна были закрыты."
+    shows: [architecture.mice_quota, genre-contract.dread_vs_shock]
+    why: "маленькая неправильность, с которой начинается большая тревога"
+
+  - id: QT-228
+    fixture: sources/pd/wells/ru-PD_wells-babochka.txt
+    quote: "Ещё страннее, что ему Гэпли, великому энтомологу, она совершенно неизвестна."
+    shows: [architecture.inciting_incident, character-appeal.gmc]
+    why: "задета гордость героя, и теперь он не отступится"
+
+  - id: QT-229
+    fixture: sources/pd/wells/ru-PD_wells-babochka.txt
+    quote: "Инструмент покачнулся, ударился о лампу, опрокинул её и с шумом свалился на пол."
+    shows: [architecture.causal_chain, pacing.event_density]
+    why: "одно толкает другое, и глаз еле успевает"
+
+  - id: QT-230
+    fixture: sources/pd/wells/ru-PD_wells-babochka.txt
+    quote: "В темноте он совершенно ясно увидел Паукинса, который смеялся над ним."
+    shows: [imagery.motif, genre-contract.horror_conventions]
+    why: "старый враг вернулся, и видно, что мучает героя на самом деле"
+
+  - id: QT-231
+    fixture: sources/pd/wells/ru-PD_wells-babochka.txt
+    quote: "— Вот, — сказал Гэпли, — обратная сторона мимикрии: вместо того, чтобы бабочка походила на камень, здесь камень похож на бабочку!"
+    shows: [immersion.pov_consistency, humor.humor_type]
+    why: "учёный объясняет своё безумие по всем правилам науки"
+
+  - id: QT-232
+    fixture: sources/pd/wells/ru-PD_wells-babochka.txt
+    quote: "— Разве вы не видите, вон бабочка, на том краю стола?"
+    shows: [dialogue.dialogue_function, architecture.midpoint_turn]
+    why: "один вопрос, и мы понимаем: бабочку видит только он"
+
+  - id: QT-233
+    fixture: sources/pd/wells/ru-PD_wells-katastrofa.txt
+    quote: "Призрак Хольтера, Скельтера и Граба витал вокруг стола."
+    shows: [imagery.motif, prose.density]
+    why: "долги превратились в привидение, которое садится с тобой пить чай"
+
+  - id: QT-234
+    fixture: sources/pd/wells/ru-PD_wells-katastrofa.txt
+    quote: "— Мне сейчас высморкаться, а не для красоты."
+    shows: [humor.laugh_lands, dialogue.distinct_voices]
+    why: "одна сердитая фраза, и покупатель как живой"
+
+  - id: QT-235
+    fixture: sources/pd/wells/ru-PD_wells-katastrofa.txt
+    quote: "начал стирать пыль с картонок, и без того чистых, а затем принялся складывать вновь уже безукоризненно сложенный кретон"
+    shows: [prose.show_tell, tone.emotional_temperature]
+    why: "отчаяние видно по рукам, которым нужно хоть что-то делать"
+
+  - id: QT-236
+    fixture: sources/pd/wells/ru-PD_wells-katastrofa.txt
+    quote: "— Я не заметила, что тесьма отпоролась, — удивилась Минни."
+    shows: [dialogue.subtext, tension-rhythm.scene_sequel]
+    why: "ссорятся из-за тесьмы, а беда совсем в другом"
+
+  - id: QT-237
+    fixture: sources/pd/wells/ru-PD_wells-katastrofa.txt
+    quote: "Вдруг он молча опустился на колени рядом с ней."
+    shows: [arc.change_evidence, genre-contract.romance_conventions]
+    why: "примирение без единого слова"
+
+  - id: QT-238
+    fixture: sources/pd/wells/ru-PD_wells-katastrofa.txt
+    quote: "На этот раз Минни решила сварить два яйца к завтраку, — не только мужу, но и себе."
+    shows: [ending.setup_payoff, theme.theme_delivery]
+    why: "второе яйцо рассказывает о счастье лучше длинной речи"
+
+  - id: QT-239
+    fixture: sources/pd/wells/ru-PD_wells-neopytnoe-prividenie.txt
+    quote: "Узкие плечи, уже бедер, смятый воротник, короткий пиджак из магазина готового платья, штаны мешком и с бахромой над каблуками."
+    shows: [worldbuilding.specificity, immersion.world_specificity]
+    why: "у призрака штаны с бахромой, и в него сразу веришь"
+
+  - id: QT-240
+    fixture: sources/pd/wells/ru-PD_wells-neopytnoe-prividenie.txt
+    quote: "Всякий раз как я входил в экзаменационную комнату, мне казалось, что все идет кругом."
+    shows: [character-appeal.likeability_hook, audience.appropriateness]
+    why: "призрак боялся экзаменов, и он тут же становится родным"
+
+  - id: QT-241
+    fixture: sources/pd/wells/ru-PD_wells-neopytnoe-prividenie.txt
+    quote: "— Вот мы и дома, — сказал я и сел в кресло, — садитесь и расскажите мне все."
+    shows: [genre-contract.promises_met, humor.comedy_mechanics]
+    why: "с привидением говорят, как с гостем, и обещанная странность только растёт"
+
+  - id: QT-242
+    fixture: sources/pd/wells/ru-PD_wells-neopytnoe-prividenie.txt
+    quote: "часы над площадкой нашли момент как раз подходящим для того, чтобы ударить: раз"
+    shows: [tension-rhythm.peak_matches_target, immersion.sensory_channels]
+    why: "звук падает точно в самую важную секунду"

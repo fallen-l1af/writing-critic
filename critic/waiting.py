@@ -120,8 +120,7 @@ class Talk:
         rng = rng or random.Random()
         own = re.sub(r"\s+", " ", normalize.normalize(story))
         bank = [q for q in (quotes.pool() if bank is None else bank) if q["text"] not in own]
-        rng.shuffle(bank)
-        self.quotes = quotes.for_bubble(bank, preferred)
+        self.quotes = quotes.for_bubble(bank, preferred, rng)
         self.lines = work_lines()
         rng.shuffle(self.lines)
         self.said, self.n = [], 0
