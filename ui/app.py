@@ -774,15 +774,14 @@ class App(tk.Tk):
         self.past = PastChats(box, self, PANEL, WHITE, MUTED)
         self.past.pack(fill="x", pady=(6, 0))
 
-        self._reg(tk.Label(box, text="Размер интерфейса и текста:", bg=PANEL, fg=WHITE),
-                  10, True).pack(anchor="w", pady=(6, 0))
-        sr = tk.Frame(box, bg=PANEL); sr.pack(anchor="w")
-        self._reg(tk.Button(sr, text="A−", command=lambda: self._change_ui_font(-1),
-                            bg="#2a2f40", fg=WHITE, relief="flat", padx=10, pady=2),
-                  10).pack(side="left")
-        self._reg(tk.Button(sr, text="A+", command=lambda: self._change_ui_font(+1),
-                            bg="#2a2f40", fg=WHITE, relief="flat", padx=10, pady=2),
-                  10).pack(side="left", padx=4)
+        self._user_btn = self._reg(tk.Button(box, text=self._you(USER_MENU),
+                                             command=self.open_user_dialog, bg="#2a2f40", fg=WHITE,
+                                             relief="flat", padx=10, pady=4, anchor="w"), 10)
+        self._user_btn.pack(anchor="w", pady=(6, 0))
+        self._reg(tk.Button(box, text="Персонаж: внешность и характер",
+                            command=self.open_persona_editor, bg="#2a2f40", fg=WHITE,
+                            relief="flat", padx=10, pady=4, anchor="w"),
+                  10).pack(anchor="w", pady=(6, 0))
 
         tk.Label(box, text="Лист эмоций", bg=PANEL, fg=WHITE,
                  font=("Sans", 10, "bold")).pack(anchor="w", pady=(8, 0))
@@ -794,43 +793,7 @@ class App(tk.Tk):
         for seq in WHEEL:
             sheet_cb.bind(seq, self._wheel_over_combo)
 
-        self._reg(tk.Button(box, text="Персонаж: внешность и характер",
-                            command=self.open_persona_editor, bg="#2a2f40", fg=WHITE,
-                            relief="flat", padx=10, pady=4, anchor="w"),
-                  10).pack(anchor="w", pady=(6, 0))
-        self._user_btn = self._reg(tk.Button(box, text=self._you(USER_MENU),
-                                             command=self.open_user_dialog, bg="#2a2f40", fg=WHITE,
-                                             relief="flat", padx=10, pady=4, anchor="w"), 10)
-        self._user_btn.pack(anchor="w", pady=(6, 0))
-        self._reg(tk.Button(box, text="Модели и провайдеры",
-                            command=self.open_models_dialog, bg="#2a2f40", fg=WHITE,
-                            relief="flat", padx=10, pady=4, anchor="w"),
-                  10).pack(anchor="w", pady=(6, 0))
-
-        self._runs_row = rr = tk.Frame(box, bg=PANEL)     # видна, пока судья платный (D-242)
-        tk.Label(rr, text="Прогонов судьи:", bg=PANEL, fg=WHITE).pack(side="left")
-        self.rmin = tk.IntVar(value=self.pc["params"].get("n_runs_min", 2))
-        self.rmax = tk.IntVar(value=self.pc["params"].get("n_runs_max", 5))
-        tk.Spinbox(rr, from_=1, to=5, width=3, textvariable=self.rmin).pack(side="left", padx=4)
-        tk.Label(rr, text="…", bg=PANEL, fg=WHITE).pack(side="left")
-        tk.Spinbox(rr, from_=1, to=8, width=3, textvariable=self.rmax).pack(side="left", padx=4)
-        for v in (self.rmin, self.rmax):
-            v.trace_add("write", self._save_runs)
-
-        self._models_head = tk.Label(box, text="Модели и провайдеры", bg=PANEL, fg=WHITE, font=("Sans", 10, "bold"))
-        self._models_head.pack(anchor="w", pady=(8, 0))
-        self.m_judge = tk.StringVar(value=self.pc["models"].get("judge") or MODELS[0])
-        # одна модель и для голоса (отзыв), и для диалога («Поболтать») — D-186
-        self.m_voice = tk.StringVar(value=self.pc["models"].get("voice")
-                                    or self.pc["models"].get("chat") or MODELS[1])
-        self._models_lbl = tk.Label(box, text="", bg=PANEL, fg=MUTED, font=("Sans", 8),
-                                    wraplength=320, justify="left")
-        self._models_lbl.pack(anchor="w")
-        self._update_models_label()
-
         # ---- приоритетные авторы: ВЫПАДАЮЩЕЕ меню с галочками → concepts/preferred_authors.txt
-        tk.Label(box, text="Приоритетные авторы", bg=PANEL, fg=WHITE,
-                 font=("Sans", 10, "bold")).pack(anchor="w", pady=(8, 0))
         self._author_vars = {}
         self._authors_entries = []
         self._authors_popup = None
@@ -853,8 +816,38 @@ class App(tk.Tk):
         self._authors_btn = tk.Button(box, text="Приоритетные авторы ▾",
                                       command=self._open_authors_popup, bg="#2a2f40",
                                       fg=WHITE, relief="flat", padx=10, pady=4, anchor="w")
-        self._authors_btn.pack(anchor="w", pady=(2, 0))
+        self._authors_btn.pack(anchor="w", pady=(8, 0))
         self._update_authors_label()
+
+        sr = tk.Frame(box, bg=PANEL); sr.pack(anchor="w", pady=(8, 0))
+        tk.Label(sr, text="Размер текста:", bg=PANEL, fg=WHITE).pack(side="left")
+        for sign, step in (("A−", -1), ("A+", +1)):
+            self._reg(tk.Button(sr, text=sign, command=lambda n=step: self._change_ui_font(n),
+                                bg="#2a2f40", fg=WHITE, relief="flat", padx=10, pady=2),
+                      10).pack(side="left", padx=(4, 0))
+
+        self._reg(tk.Button(box, text="Модели и провайдеры",
+                            command=self.open_models_dialog, bg="#2a2f40", fg=WHITE,
+                            relief="flat", padx=10, pady=4, anchor="w"),
+                  10).pack(anchor="w", pady=(8, 0))
+        self.m_judge = tk.StringVar(value=self.pc["models"].get("judge") or MODELS[0])
+        # одна модель и для голоса (отзыв), и для диалога («Поболтать») — D-186
+        self.m_voice = tk.StringVar(value=self.pc["models"].get("voice")
+                                    or self.pc["models"].get("chat") or MODELS[1])
+        self._models_lbl = tk.Label(box, text="", bg=PANEL, fg=MUTED, font=("Sans", 8),
+                                    wraplength=320, justify="left")
+        self._models_lbl.pack(anchor="w")
+
+        self._runs_row = rr = tk.Frame(box, bg=PANEL)     # видна, пока судья платный (D-242)
+        tk.Label(rr, text="Прогонов судьи:", bg=PANEL, fg=WHITE).pack(side="left")
+        self.rmin = tk.IntVar(value=self.pc["params"].get("n_runs_min", 2))
+        self.rmax = tk.IntVar(value=self.pc["params"].get("n_runs_max", 5))
+        tk.Spinbox(rr, from_=1, to=5, width=3, textvariable=self.rmin).pack(side="left", padx=4)
+        tk.Label(rr, text="…", bg=PANEL, fg=WHITE).pack(side="left")
+        tk.Spinbox(rr, from_=1, to=8, width=3, textvariable=self.rmax).pack(side="left", padx=4)
+        for v in (self.rmin, self.rmax):
+            v.trace_add("write", self._save_runs)
+        self._update_models_label()
         self._seed_ui_fonts(box)            # масштабируем подписи/кнопки настроек
 
     def _save_runs(self, name, *_a):
@@ -1857,7 +1850,7 @@ class App(tk.Tk):
         if config.free_judge(self.cfg):
             self._runs_row.pack_forget()
         else:
-            self._runs_row.pack(anchor="w", pady=4, before=self._models_head)
+            self._runs_row.pack(anchor="w", pady=4)
         try:
             pv = config.providers(self.cfg)
             rl = config.roles(self.cfg)
