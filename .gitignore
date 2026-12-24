@@ -23,9 +23,10 @@ ui/current_sheet.txt
 # Размер текста, выбранный A+/A− (локальный, D-219).
 ui/text_size.txt
 
-# Чат окна между запусками: в нём рассказы автора (D-230).
+# Чаты окна: в них рассказы автора (D-230, D-249).
 ui/session.json
 ui/session.tmp
+ui/chats/
 
 # Python
 __pycache__/

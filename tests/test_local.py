@@ -121,6 +121,19 @@ class TestSavedChat(unittest.TestCase):
             session.save(p, None)
             self.assertFalse(p.exists())
 
+    def test_past_chats(self):
+        """Список прошлых чатов: свежие первыми, название — первая строка, битый файл не мешает (D-249)."""
+        with tempfile.TemporaryDirectory() as d:
+            folder = Path(d) / "chats"
+            self.assertEqual(session.past(folder), [])
+            self.assertTrue(session.save(folder / "1.json", {"items": [{"who": "user", "text": "\nТоска\nРассказ"}], "time": 10}))
+            session.save(folder / "2.json", {"items": [], "draft": "черновик", "time": 20})
+            (folder / "3.json").write_text("{", encoding="utf-8")
+            self.assertEqual([(c["id"], c["title"]) for c in session.past(folder)], [("2", "черновик"), ("1", "Тоска")])
+            session.save(folder / "2.json", None)
+            self.assertEqual([c["id"] for c in session.past(folder)], ["1"])
+            self.assertFalse(session.save(folder / "1.json" / "x.json", {"items": []}))
+
 
 @unittest.skipUnless(bubble, "нет Pillow")
 class TestBubbleOverChat(unittest.TestCase):

@@ -36,6 +36,7 @@ import face  # noqa: E402  (ui/face.py)
 import sheets as sheets_mod  # noqa: E402  (ui/sheets.py)
 import text_size  # noqa: E402  (ui/text_size.py)
 from bubble import Bubble  # noqa: E402  (ui/bubble.py)
+from past import PastChats  # noqa: E402  (ui/past.py)
 from critic import config, guide, persona, petnames, pipeline, provider, reader, session  # noqa: E402
 from critic import motifs as motifs_mod  # noqa: E402
 from critic import knowledge  # noqa: E402
@@ -60,7 +61,7 @@ FACE_LINES = 3          # высота картинки эмоции = 3 стр�
 FACE_SCALE = 0.9        # ...чуть меньше (≈10%), чтобы точно не выше трёх строк (D-183)
 COPY_SCALE = 3          # значок «копировать»: во сколько раз крупнее базового рисунка 18×16
 COPY_DONE_MS = 1500     # мс: сколько после нажатия видна зелёная галочка
-GREEN = "#2f7d4f"       # «Очистить чат» и галочка «скопировано»
+GREEN = "#2f7d4f"       # «Новый чат» и галочка «скопировано»
 FACE_ASPECT = 152.0 / 168.0     # соотношение сторон лица (ширина / высота), если контент не найден
 _EMO_TAG_RE = re.compile(r"\[\s*([а-яёА-ЯЁ]+)\s*\]")   # метка эмоции в отзыве: [восторг]
 
@@ -89,7 +90,8 @@ class TkAdapter:
                            anchor="center")
 
 
-SESSION_FILE = os.path.join(HERE, "session.json")
+SESSION_FILE = os.path.join(HERE, "session.json")     # открытый чат
+CHATS_DIR = os.path.join(HERE, "chats")               # прошлые чаты (D-249)
 IDLE_HOLD = 10000       # мс: сколько держим реакцию на ответ перед возвратом в idle
 POS_MIN, POS_MAX = 20, 80     # с: удержание положительной эмоции
 NP_MIN, NP_MAX = 2, 10        # с: удержание «рожицы»
@@ -157,6 +159,7 @@ class App(tk.Tk):
         self._analysis_brief = ""                 # конспект последнего разбора (для чата)
         self._chat_log = []                      # недавний диалог для контекста
         self._items = []                         # сообщения чата, чтобы вернуть их после закрытия (D-230)
+        self._chat_id, self._chat_time = self._stamp()
         self._collapsed = {}                     # свёрнутые длинные сообщения пользователя
         self._typing = False                     # в поле ввода есть непробельный текст
         self._load_job = None                    # анимация «Разбираю рассказ…»
@@ -209,9 +212,9 @@ class App(tk.Tk):
         head = self._reg(tk.Label(headbar, text="Чат с критиком", bg=CHAT, fg=WHITE,
                                   anchor="w"), 13, True)
         head.pack(side="left")
-        self._reg(tk.Button(headbar, text="Очистить чат", command=self._clear_chat,
-                            bg=GREEN, fg=WHITE, relief="flat", padx=10, pady=2),
-                  10).pack(side="right")
+        self.new_btn = self._reg(tk.Button(headbar, text="Новый чат", command=self._new_chat,
+                                           bg=GREEN, fg=WHITE, relief="flat", padx=10, pady=2), 10)
+        self.new_btn.pack(side="right")
 
         # ввод фиксируем ВНИЗУ (пакуем до чата), чтобы он всегда был виден
         inp = tk.Frame(right, bg=CHAT)
@@ -719,6 +722,9 @@ class App(tk.Tk):
                  bg=PANEL, fg=MUTED, font=("Sans", 8), wraplength=320,
                  justify="left").pack(anchor="w")
 
+        self.past = PastChats(box, self, PANEL, WHITE, MUTED)
+        self.past.pack(fill="x", pady=(6, 0))
+
         self._reg(tk.Label(box, text="Размер интерфейса и текста:", bg=PANEL, fg=WHITE),
                   10, True).pack(anchor="w", pady=(6, 0))
         sr = tk.Frame(box, bg=PANEL); sr.pack(anchor="w")
@@ -1083,6 +1089,8 @@ class App(tk.Tk):
         except KeyError:                       # раскрытый список Combobox: листается сам
             return
         while anc is not None:
+            if anc is self.past.box and self.past.wheel(e):
+                return
             if anc is self.settings:
                 self.settings.wheel(e)
                 return
@@ -1337,12 +1345,24 @@ class App(tk.Tk):
 
     # --- чат между запусками (D-230)
     def _keep(self, *items):
-        """Запомнить сообщения и записать чат: {items, log, brief, motifs, draft}."""
-        self._items = (self._items + list(items))[-session.LOG_MAX:]
-        draft = self.input.get("1.0", "end").strip()
-        session.save(SESSION_FILE, (self._items or draft) and {
-            "items": self._items, "log": self._chat_log, "brief": self._analysis_brief,
-            "motifs": self._motifs, "draft": draft})
+        """Запомнить сообщения и записать открытый чат. False — записать не вышло."""
+        if items:
+            self._items += items
+            self._chat_time = time.time()
+        chat = self._chat_data(self.input.get("1.0", "end").strip())
+        kept = session.save(SESSION_FILE, (chat["items"] or chat["draft"]) and chat)
+        if items:
+            self.past.draw()
+        return kept
+
+    @staticmethod
+    def _stamp():
+        now = time.time()
+        return str(int(now * 1000)), now
+
+    def _chat_data(self, draft=""):
+        return {"id": self._chat_id, "time": self._chat_time, "items": self._items, "log": self._chat_log,
+                "brief": self._analysis_brief, "motifs": self._motifs, "draft": draft}
 
     def _close(self):
         self._keep()
@@ -1351,11 +1371,17 @@ class App(tk.Tk):
     def _restore_chat(self):
         """Вернуть чат прошлого запуска. Текст, на который не успели ответить, — снова в поле ввода."""
         old = session.load(SESSION_FILE)
-        if not old:
-            return
+        if old:
+            self._show_chat(old, "Это ваш прошлый чат. Начать заново — «Новый чат».")
+        self.past.draw()
+
+    def _show_chat(self, old, note=""):
         self._items = items = old["items"]
+        now = self._stamp()
+        self._chat_id, self._chat_time = old.get("id") or now[0], old.get("time") or now[1]
         self._chat_log, self._analysis_brief = old.get("log") or [], old.get("brief") or ""
         self._motifs = old.get("motifs") or self._motifs
+        self._update_motifs_label()
         draft, cut = old.get("draft") or "", bool(items) and items[-1].get("who") == "user"
         if cut and not draft:
             draft = items.pop().get("text", "")
@@ -1374,11 +1400,70 @@ class App(tk.Tk):
         self._refresh_typing()
         if items or cut:
             self._hint_shown = True
-            self._sys("Это ваш прошлый чат. Начать заново — «Очистить чат»."
-                      + (" Ответить на последнее сообщение критик не успел." if cut else ""))
+            note = " ".join(filter(None, (note, cut and "Ответить на последнее сообщение критик не успел.")))
+            if note:
+                self._sys(note)
 
-    def _clear_chat(self):
-        """Очистить чат: стереть переписку и сбросить контекст (конспект разбора, историю)."""
+    # --- прошлые чаты (D-249): открытый лежит в SESSION_FILE, остальные — в CHATS_DIR по файлу на чат
+    @staticmethod
+    def _chat_file(cid):
+        return os.path.join(CHATS_DIR, f"{cid}.json")
+
+    def chats(self):
+        """Все чаты для списка, свежие первыми."""
+        rows = [{**c, "now": False} for c in session.past(CHATS_DIR) if c["id"] != self._chat_id]
+        if self._items:
+            rows.append({"id": self._chat_id, "title": session.title({"items": self._items}),
+                         "time": self._chat_time, "now": True})
+        return sorted(rows, key=lambda c: -c["time"])
+
+    def _put_away(self, draft=""):
+        """Убрать открытый чат в папку прошлых. False — не вышло, с экрана его убирать нельзя."""
+        if not self._items and not draft or session.save(self._chat_file(self._chat_id), self._chat_data(draft)):
+            return True
+        self._sys("Не удалось сохранить этот чат: проверьте место на диске и права на папку ui/chats.")
+        return False
+
+    def _new_chat(self):
+        """Новый чат; набранное, но не отправленное остаётся в поле ввода."""
+        if self._busy or self._items and not self._put_away():
+            return
+        self._blank_chat()
+        self._sys("Новый чат. Вставьте текст: «Поболтать» — поговорить, "
+                  "«Разобрать рассказ» — полный разбор.")
+        self._sys("Образы на сегодня — " + motifs_mod.label(self._motifs) + ".")
+
+    def open_chat(self, cid):
+        if self._busy or cid == self._chat_id:
+            return
+        chat = session.load(self._chat_file(cid))
+        if chat and not self._put_away(self.input.get("1.0", "end").strip()):
+            return
+        if chat:
+            self._blank_chat()
+            self.input.delete("1.0", "end")
+            self._show_chat({**chat, "id": cid})
+            if self._keep():
+                session.save(self._chat_file(cid), None)
+        self.past.draw()
+
+    def drop_chat(self, cid):
+        """Удалить чат и отдать его содержимое, чтобы можно было вернуть."""
+        if self._busy:
+            return None
+        if cid == self._chat_id:
+            chat = self._chat_data()
+            self._blank_chat()
+        else:
+            chat = session.load(self._chat_file(cid))
+        session.save(self._chat_file(cid), None)
+        return {**chat, "id": cid} if chat else None
+
+    def undrop_chat(self, chat):
+        return session.save(self._chat_file(chat["id"]), chat)
+
+    def _blank_chat(self):
+        """Чистый лист: ни переписки, ни контекста (конспект разбора, история), новые темы шуток."""
         self._stop_loading()
         try:
             self.chat.configure(state="normal")
@@ -1396,10 +1481,9 @@ class App(tk.Tk):
         self._pending_face = self._pending_index = None
         self._roll_motifs()
         self._items = []
+        self._chat_id, self._chat_time = self._stamp()
         self._keep()
-        self._sys("Чат очищен. Вставьте текст: «Поболтать» — поговорить, "
-                  "«Разобрать рассказ» — полный разбор.")
-        self._sys("Образы на сегодня — " + motifs_mod.label(self._motifs) + ".")
+        self.past.draw()
 
     def _update_motifs_label(self):
         """Темы для шуток/метафор сессии — под лицом персонажа."""
@@ -2338,6 +2422,7 @@ class App(tk.Tk):
             self._apply_face_metrics()      # картинка лица = 4 строки → тянется за шрифтом (D-177)
         except Exception:
             pass
+        self.past.draw()
 
     def _change_guide_font(self, d):
         self._guide_size = text_size.clamp("guide", self._guide_size + d)
@@ -2415,6 +2500,7 @@ class App(tk.Tk):
         self._busy = True
         self.send_btn.config(state="disabled")
         self.analyze_btn.config(state="disabled")
+        self.new_btn.config(state="disabled")
         self._stop_idle()
         self._set_face_named("задумчива")     # пока идёт обработка — задумчивое лицо
         self._schedule_blink()                # …и оно мигает (5–8 с)
@@ -2721,8 +2807,7 @@ class App(tk.Tk):
         vote = res.get("vote") or {}
         runs = f"прогонов судьи: {vote.get('runs', '?')}" + ("  ⚠ достигнут максимум" if vote.get("maxed") else "")
         self._keep({"who": "review", "text": res["review"], "meta": meta, "runs": runs})
-        self._animate_critic(res["review"], res.get("script"), runs)
-        self._finish()
+        self._animate_critic(res["review"], res.get("script"), runs)       # закончит сам, дописав отзыв
 
     def _ref_tag(self, start, a, b, cid):
         """Пометить фрагмент [a,b) кликабельной ссылкой на `cid`."""
@@ -2822,6 +2907,7 @@ class App(tk.Tk):
         self._busy = False
         self.send_btn.config(state="normal")
         self.analyze_btn.config(state="normal")
+        self.new_btn.config(state="normal")
         # держим реакцию на слова пользователя 10 сек, затем возвращаемся к смене эмоций
         self._stop_idle()
         self._idle_job = self.after(IDLE_HOLD, self._start_idle)

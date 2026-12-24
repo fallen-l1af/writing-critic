@@ -13,17 +13,19 @@ LOG_MAX = 100            # реплик в журнале диалога
 
 
 def save(path, data):
-    """Сохранить чат между запусками (D-230); нечего хранить — файла нет. Сбой записи чату не мешает."""
+    """Сохранить чат между запусками (D-230); нечего хранить — файла нет. False — записать не вышло."""
     path = Path(path)
     try:
         if not data:
             path.unlink(missing_ok=True)
-            return
+            return True
+        path.parent.mkdir(exist_ok=True)
         tmp = path.with_suffix(".tmp")
         tmp.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
         os.replace(tmp, path)
+        return True
     except OSError:
-        pass
+        return False
 
 
 def load(path):
@@ -34,6 +36,31 @@ def load(path):
         return {}
     ok = isinstance(data, dict) and isinstance(data.get("items"), list)
     return data if ok and all(isinstance(m, dict) for m in data["items"]) else {}
+
+
+def title(chat):
+    """Название чата — первая строка первого сообщения автора, как на странице (D-248)."""
+    said = next((m.get("text") for m in chat["items"] if m.get("who") == "user"), "") or chat.get("draft") or ""
+    return (said.strip().split("\n")[0][:120]) or "Без названия"
+
+
+_heads = {}              # (файл, время записи) → строка списка: чаты с рассказами не перечитываем зря
+
+
+def past(folder):
+    """Чаты из папки: [{id, title, time}], свежие первыми. id — имя файла."""
+    out = []
+    for p in Path(folder).glob("*.json"):
+        try:
+            mark = (str(p), p.stat().st_mtime_ns)
+        except OSError:
+            continue
+        if mark not in _heads:
+            chat = load(p)
+            _heads[mark] = chat and {"id": p.stem, "title": title(chat), "time": chat.get("time") or mark[1] / 1e9}
+        if _heads[mark]:
+            out.append(_heads[mark])
+    return sorted(out, key=lambda c: -c["time"])
 
 
 def meta_line(res):
