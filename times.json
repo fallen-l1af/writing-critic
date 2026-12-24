@@ -9,5 +9,16 @@
   "genre": 14,
   "judge": 144,
   "voice": 334
+ },
+ {
+  "story": "ru-PD_chekhov-zhivaya-hronologiya",
+  "chars": 4775,
+  "ok": true,
+  "error": "",
+  "total": 708,
+  "notes": [],
+  "genre": 24,
+  "judge": 246,
+  "voice": 438
  }
 ]
