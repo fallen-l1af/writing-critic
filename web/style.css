@@ -36,14 +36,17 @@ aside { width: clamp(260px, 19rem, 36vw); flex: none; background: var(--panel); 
 .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 #settings select { width: auto; padding: 4px 6px; }
 summary { cursor: pointer; padding: 4px 0; }
-#chats > div { max-height: 44dvh; overflow-y: auto; overscroll-behavior: contain; }
+#chats { border: 1px solid #454c62; border-radius: 6px; }
+#chats summary { padding: 7px 14px; background: var(--button); border-radius: 5px; outline-offset: -2px; }
+#chats > div { max-height: calc(5 * 3.25rem + 8px); padding: 4px; overflow-y: auto; overscroll-behavior: contain; }
 #chats > div[inert] { opacity: .5; }
-.past { display: flex; align-items: center; gap: 2px; border-radius: 6px; }
+.past { height: 3.25rem; display: flex; align-items: center; gap: 2px; border-radius: 6px; }
 .past.now { background: var(--button); }
-.past .go { flex: 1; min-width: 0; padding: 6px 8px; border: 0; background: none; text-align: left; }
+.past .go { flex: 1; min-width: 0; padding: 2px 8px; border: 0; background: none; text-align: left; }
 .past .go:hover { background: var(--button); }
 .past b { display: block; font-weight: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .past small, #chats p { color: var(--muted); font-size: 0.8125rem; margin: 0; }
+#chats p { padding: 4px 8px; }
 .past.gone { justify-content: space-between; padding: 6px 8px; color: var(--muted); }
 .trash { flex: none; padding: 8px; border: 0; background: none; line-height: 0; }
 .trash:hover { background: #7a2f35; }
