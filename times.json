@@ -105,5 +105,16 @@
   "genre": 12,
   "judge": 153,
   "voice": 451
+ },
+ {
+  "story": "ru-PD_chekhov-posle-teatra",
+  "chars": 5587,
+  "ok": true,
+  "error": "",
+  "total": 674,
+  "notes": [],
+  "genre": 18,
+  "judge": 176,
+  "voice": 480
  }
 ]
