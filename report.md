@@ -8,6 +8,7 @@
 | ru-PD_pushkin-mocart-i-salieri | 9299 | 611 | 28 | 162 | 420 |  |
 | ru-PD_bunin-legkoe-dyhanie | 10754 | 462 | 31 | 157 | 274 | нет отзыва |
 | ru-PD_chekhov-dorogie-uroki | 12421 | 472 | 18 | 180 | 274 | нет отзыва |
+| ru-PD_twain-lyudoedy-v-poezde | 16040 | 549 | 25 | 251 | 274 | нет отзыва |
 | ru-PD_verne-v-2889-godu | 17305 | 481 | 21 | 185 | 274 | нет отзыва |
 | ru-PD_bierce-strazh-mertvetsa | 21993 | 409 | 21 | 197 | 190 |  |
 | ru-PD_wells-neopytnoe-prividenie | 28282 | 321 | 47 | 274 |  | HTTP 429: {"error":{"origin":"provider","message":"The provider is rate-limiting requests for this model. All fallbacks were exhausted, retry shortly or add more providers/models to your routing polic |

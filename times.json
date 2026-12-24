@@ -138,5 +138,16 @@
   "genre": 31,
   "judge": 157,
   "voice": 274
+ },
+ {
+  "story": "ru-PD_twain-lyudoedy-v-poezde",
+  "chars": 16040,
+  "ok": false,
+  "error": "нет отзыва",
+  "total": 549,
+  "notes": [],
+  "genre": 25,
+  "judge": 251,
+  "voice": 274
  }
 ]
