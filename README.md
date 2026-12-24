@@ -90,6 +90,7 @@ python web/build.py && python -m http.server -d web/dist
 - [docs/README.md](docs/README.md) — карта проекта и состояние.
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — компоненты и поток данных.
 - [docs/WRITING_GUIDE.md](docs/WRITING_GUIDE.md) — методичка.
+- [docs/GUIDE_VISION.md](docs/GUIDE_VISION.md) — замысел методички и требования к статьям и цитатам (D-247).
 - [docs/FREE_MODELS.md](docs/FREE_MODELS.md) — как выбирали бесплатную модель (открывается из «Моделей и провайдеров», D-246).
 - [docs/EMOTIONS.md](docs/EMOTIONS.md), [docs/PERSONA.md](docs/PERSONA.md) — эмоции и персонаж.
 - [docs/STICKERS.md](docs/STICKERS.md) — стикерпак для Telegram.

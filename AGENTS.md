@@ -19,6 +19,8 @@
   **не переписывать**; новое — добавлять: в `DECISIONS.md` в конец (и строку в «Оглавление»), в `JOURNAL.md` наверх.
 - **«Живые» доки обновлять**: `README.md`, `docs/README.md`, `docs/ARCHITECTURE.md`, `docs/CONVENTIONS.md`.
   README обязательно — при изменении состояния/структуры/команд.
+- **Базу знаний менять цепочками**: что проверить следом за концепцией, осью, рассказом, цитатой или статьёй — таблица
+  «Что за чем обновлять» в `docs/README.md` (D-247). `concepts/literature.txt` ведётся вручную.
 - **Настроек пользователю — минимум**, только самые необходимые (прямое требование автора).
 - Стиль кода: без лишних комментариев; имитировать существующие приёмы и именование.
 
@@ -44,7 +46,7 @@
 - `web/`: страница для браузера (D-225): `app.js`, `settings.js` (D-228), `dom.js`, `worker.js`, `bridge.py`, `build.py`; выкладывает `.github/workflows/pages.yml`.
 - `concepts/`: `concepts.txt` (≈173), `labels.txt` (оси/каркасы/жанры, меню ярлыков), `rubric.txt`
   (веса, формула, порог), `examples.txt` (few-shot), `quotes.txt` (литературные цитаты для голоса, D-208), `waiting.txt` (запасные реплики облачка, D-212), `guide_terms.txt` (термины → статьи методички, D-214), `fixtures/` (PD-эталоны).
-- `docs/`: `VISION`, `ARCHITECTURE`, `CONVENTIONS`, `GLOSSARY`, `WRITING_GUIDE`, `FREE_MODELS`, `DECISIONS`, `JOURNAL`,
+- `docs/`: `VISION`, `GUIDE_VISION` (замысел методички, D-247), `ARCHITECTURE`, `CONVENTIONS`, `GLOSSARY`, `WRITING_GUIDE`, `FREE_MODELS`, `DECISIONS`, `JOURNAL`,
   `PERSONA`, `MOTIFS`, `EMOTIONS`, `TAGS`, `STICKERS`.
 
 ## Как работает разбор (контур)

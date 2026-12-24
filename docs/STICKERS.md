@@ -1,5 +1,7 @@
 # Стикерпак для Telegram (на основе `cartoonish_2`)
 
+> **Связано:** `EMOTIONS.md`, `../ui/make_stickers.py`. **Когда обновлять:** при смене генератора или набора эмоций.
+
 **Готовый набор:** <https://t.me/addstickers/Writing_critic> — можно добавить себе в Telegram.
 
 Генератор: `python ui/make_stickers.py` (по умолчанию `cartoonish_2`; можно

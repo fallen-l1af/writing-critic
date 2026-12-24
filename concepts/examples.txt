@@ -5,6 +5,7 @@
 #   1) якорь для судьи (few-shot) — для концепций с example_need: high;
 #   2) тест-фикстура — если задан label (ожидаемый вывод судьи).
 # Формат: YAML. Правила — docs/CONVENTIONS.md §3.5. Линт — tools/lint_concepts.py.
+# Что за чем обновлять (концепция → шкала → статья → пример…) — docs/README.md.
 #
 # label (необязателен): тройка facet.axis = value из concepts/labels.txt.
 #   - kind: example        → ярлык, который судья ДОЛЖЕН поставить (концепция есть);

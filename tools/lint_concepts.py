@@ -254,6 +254,17 @@ def main():
             if fn == "quotes.txt" and fx not in fixtures:
                 errors.append(f"{qid}: {fx} нет в manifest.txt (нужны автор и название)")
 
+    # --- literature.txt: каждый рассказ записан, covers включает концепции примеров (D-247)
+    covers = {f"{a.get('folder')}/{w['file']}": set(w.get("covers") or [])
+              for a in load("literature.txt").get("authors") or []
+              for w in a.get("works") or [] if w.get("file")}
+    for fx in sorted(fixtures - set(covers)):
+        errors.append(f"literature: нет записи о {fx}")
+    for e in load("examples.txt").get("examples") or []:
+        fx = e.get("fixture")
+        if fx in covers and e.get("concept") not in covers[fx]:
+            errors.append(f"literature: {fx}: в covers нет {e.get('concept')} (пример {e.get('id')})")
+
     # --- guide_terms.txt: термины → статьи методички (D-214)
     with open(os.path.join(ROOT, "docs", "WRITING_GUIDE.md"), encoding="utf-8") as f:
         articles = set(_re.findall(r"[A-Z]{2,4}-\d{3}", " ".join(
