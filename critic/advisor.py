@@ -9,6 +9,8 @@ import json
 import re
 from pathlib import Path
 
+from . import guide
+
 ROOT = Path(__file__).resolve().parent.parent
 GUIDE = ROOT / "docs" / "WRITING_GUIDE.md"
 
@@ -28,7 +30,7 @@ SYSTEM = (
     "концепции; называй приёмы и давай конкретные советы. Можешь ЦИТИРОВАТЬ методичку — "
     "от короткой фразы до ЦЕЛОГО раздела, когда это уместно, указывая раздел как §Название "
     "или код концепции §STR-001 (в окне такие ссылки кликабельны). "
-    "Если тебе нужен конкретный раздел — верни его название(я) в поле read_sections "
+    "Если тебе нужен конкретный раздел или статья — верни название(я) в поле read_sections "
     "(иначе пустой список). "
     "Ты можешь ШУТИТЬ и предлагать безумные, неожиданные идеи (например, радикально "
     "переписать сцену, добавить абсурдную деталь, спародировать приём). Когда в ответе "
@@ -37,12 +39,15 @@ SYSTEM = (
 )
 
 
-def _guide_sections():
+def _guide_text():
     try:
-        txt = GUIDE.read_text(encoding="utf-8")
+        return GUIDE.read_text(encoding="utf-8")
     except Exception:
-        return []
-    return re.split(r"(?m)^## ", txt)[1:]          # каждая секция начинается с заголовка
+        return ""
+
+
+def _guide_sections():
+    return re.split(r"(?m)^## ", _guide_text())[1:]          # каждая секция начинается с заголовка
 
 
 def _guide_toc():
@@ -54,93 +59,49 @@ def _guide_toc():
 
 
 def _pick_sections(names, limit=3):
-    """Текст запрошенных моделью разделов методички (по вхождению в заголовок)."""
-    secs = _guide_sections()
+    """Текст запрошенных моделью статей (по коду или названию) либо разделов методички."""
+    arts, secs = guide.articles(_guide_text()), _guide_sections()
     got = []
     for want in (names or [])[:limit]:
-        w = str(want).lower().strip().lstrip("# ")
-        for s in secs:
-            if w and w in s.split("\n", 1)[0].lower():
-                got.append("## " + s)
-                break
+        w = str(want).lower().strip().lstrip("#§ ").rstrip(". ")
+        if not w:
+            continue
+        hit = next((a["text"] for a in arts if w.upper() in a["codes"] or w == a["title"].lower()), None) or next(
+            ("## " + s for s in secs if w in s.split("\n", 1)[0].lower()), None) or next(
+            (a["text"] for a in arts if w in a["title"].lower()), None)
+        if hit and hit not in got:
+            got.append(hit)
     return "\n\n".join(got)
 
 
-# facet → разделы методички (для точечной подсказки голосу по топ-находкам)
-_FACET_SECTIONS = {
-    "prose": ["Проза: показ", "Проза: язык"],
-    "imagery": ["Проза: показ"],
-    "dialogue": ["Диалог"],
-    "immersion": ["Мир и погружение"],
-    "narration": ["Повествование"],
-    "hook": ["Завязка и финал"],
-    "ending": ["Завязка и финал"],
-    "architecture": ["Структура: каркасы", "Структура: модели героя", "Структура: альтернативы"],
-    "arc": ["Персонаж: дуги"],
-    "character-appeal": ["Персонаж: вовлечение", "Персонаж: типы"],
-    "theme": ["Тема"],
-    "tension-rhythm": ["Напряжение: волна", "Напряжение: обещание"],
-    "pacing": ["Напряжение: волна"],
-    "tone": ["Тон и юмор"],
-    "humor": ["Тон и юмор", "Жанр: комедия"],
-    "genre-contract": ["Завязка и финал", "Жанр: детектив"],
-    "worldbuilding": ["Мир и погружение", "Жанр: фэнтези"],
-    "audience": ["Тон и юмор"],
+# каркас → статья методички (D-190)
+_STRUCTURE_ARTICLE = {
+    "three-act": "STR-002", "five-act": "STR-003", "freytag": "STR-001", "kishotenketsu": "STR-008",
+    "story-circle": "STR-005", "hero-journey": "STR-004", "mice": "STR-009", "story-spine": "STR-010",
 }
+# находки кода (без концепций) → статья
+_LOCAL_ARTICLE = {"repeats": "EDT-001", "crutch": "EDT-002", "cliche": "PRS-011"}
 
 
-# каркас → раздел методички (D-190)
-_STRUCTURE_SECTIONS = {
-    "three-act": "Структура: каркасы",
-    "five-act": "Структура: каркасы",
-    "freytag": "Структура: каркасы",
-    "kishotenketsu": "Структура: альтернативы",
-    "story-circle": "Структура: модели героя",
-    "hero-journey": "Структура: модели героя",
-    "mice": "Структура: альтернативы",
-    "story-spine": "Структура: альтернативы",
-}
-
-
-def guide_for_findings(facets, limit=2, max_chars=2500, structures=None):
-    """Текст разделов методички, релевантных перечисленным facet'ам (для голоса).
-    Обрезается до max_chars, чтобы не раздувать промпт голосовой модели."""
-    wanted = []
-    for st in (structures or []):
-        key = _STRUCTURE_SECTIONS.get(str(st))
-        if key and key not in wanted:
-            wanted.append(key)
-    for f in (facets or []):
-        for key in _FACET_SECTIONS.get(str(f), []):
-            if key not in wanted:
-                wanted.append(key)
-    txt = _pick_sections(wanted, limit=limit)
-    return txt[:max_chars].rstrip() if txt else txt
+def guide_for_findings(script, structures=None, max_chars=2500):
+    """Статьи методички о самих находках — голосу: сначала значимая критика, потом каркас, потом остальное (D-254)."""
+    def codes(*keys):
+        return [(e.get("concepts") or [_LOCAL_ARTICLE.get(e.get("axis"))])[0] for k in keys for e in script.get(k) or []]
+    frame = [_STRUCTURE_ARTICLE[s] for s in map(str, structures or []) if s in _STRUCTURE_ARTICLE]
+    return guide.essence(_guide_text(), codes("critique_significant") + frame[:1]
+                         + codes("praise_significant", "critique_minor", "praise_minor"), max_chars)
 
 
 def _guide_context(query, budget=8000):
-    """Релевантные разделы методички docs/WRITING_GUIDE.md под запрос."""
-    try:
-        txt = GUIDE.read_text(encoding="utf-8")
-    except Exception:
-        return ""
-    secs = re.split(r"(?m)^## ", txt)
-    words = {w for w in re.findall(r"[A-Za-zА-Яа-яЁё\-]{4,}", query.lower())}
-    scored = []
-    for s in secs[1:]:
-        body = "## " + s
-        sc = sum(1 for w in words if w in body.lower())
-        scored.append((sc, body))
-    scored.sort(key=lambda x: -x[0])
-    out = [secs[0][:1500]]                 # короткая преамбула (принципы)
-    total = len(out[0])
-    for sc, body in scored:
-        if total + len(body) > budget:
-            continue
-        out.append(body)
-        total += len(body)
-        if total >= budget * 0.8:
-            break
+    """Статьи методички под реплику автора: сначала названные своим термином, потом найденные по словам."""
+    md = _guide_text()
+    arts = guide.articles(md)
+    by, at = {c: a for a in arts for c in a["codes"]}, {a["n"]: a for a in arts}
+    named = [by[c] for _, _, c in guide.links(query) + guide.refs(query) if c in by]
+    out = []
+    for a in named + [at[f["n"]] for f in guide.search(guide.index(md), query)]:
+        if a["text"] not in out and sum(map(len, out)) + len(a["text"]) <= budget:
+            out.append(a["text"])
     return "\n\n".join(out)
 
 
@@ -184,7 +145,7 @@ def chat(provider, model, concepts, query, persona_text="", limit=5, temperature
     """
     hits = search(concepts, query, limit)
     ctx = "\n".join(f"- {c['id']} {c['name']}: {c['essence']}" for c in hits)
-    guide = _guide_context(query)
+    found = _guide_context(query)
     system = SYSTEM + ("\n\n---\nПРАВИЛА ПЕРСОНАЖА:\n" + persona_text if persona_text else "")
     if motifs:
         from .motifs import prompt_block
@@ -198,8 +159,8 @@ def chat(provider, model, concepts, query, persona_text="", limit=5, temperature
     if history:
         pre += "НЕДАВНИЙ ДИАЛОГ:\n" + "\n".join(history) + "\n\n"
     user = (f"{pre}РЕПЛИКА ПОЛЬЗОВАТЕЛЯ: {query}\n\n"
-            f"ОГЛАВЛЕНИЕ МЕТОДИЧКИ (можно запросить раздел):\n{_guide_toc()}\n\n"
-            f"РЕЛЕВАНТНЫЕ РАЗДЕЛЫ:\n{guide}\n\n"
+            f"ОГЛАВЛЕНИЕ МЕТОДИЧКИ (можно запросить раздел или статью по названию):\n{_guide_toc()}\n\n"
+            f"РЕЛЕВАНТНЫЕ СТАТЬИ:\n{found}\n\n"
             f"КОНЦЕПЦИИ (подсказка, если уместны):\n{ctx}\n\n"
             "Ответь JSON по схеме (при необходимости — с полем read_sections).")
     d = _ask(provider, model, system, user, temperature)

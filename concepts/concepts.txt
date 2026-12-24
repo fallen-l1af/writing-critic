@@ -462,7 +462,7 @@ concepts:
     name: «Зомби-существительные»
     name_orig: Nominalizations / zombie nouns
     author: Helen Sword; George Orwell
-    source: The Writer's Diet (2016); Politics and the English Language (1946)
+    source: Zombie Nouns (The New York Times, 2012); Politics and the English Language (1946)
     tags: "facet=prose; kind=diagnostic; family=economy-of-style; scale=any; genre=universal; fit=optional; detect=local; transfer=high; evidence=helpful; origin=literary"
     essence: >
       Отглагольные существительные («осуществление», «осознание») и пассив прячут
@@ -519,7 +519,7 @@ concepts:
     name: Лестница абстракции
     name_orig: Ladder of abstraction
     author: S. I. Hayakawa
-    source: Language in Thought and Action (1939)
+    source: Language in Thought and Action (1949)
     tags: "facet=prose; kind=taxonomy; family=abstraction-ladder; scale=any; genre=universal; fit=optional; detect=hybrid; transfer=high; evidence=helpful; origin=literary"
     essence: >
       Слова идут от конкретного («блоха») к абстрактному («существо»). Литература
@@ -2997,8 +2997,8 @@ concepts:
   - id: IMG-002
     name: Мотив
     name_orig: Motif
-    author: практика
-    source: литературная практика
+    author: Борис Томашевский
+    source: Теория литературы. Поэтика (1925)
     tags: "facet=imagery; kind=technique; family=motif; scale=any; genre=universal,literary; fit=optional; detect=llm; transfer=high; evidence=helpful; origin=literary"
     essence: >
       Повторяющийся элемент (фраза, деталь, жест) нанизывает текст и подчёркивает тему.

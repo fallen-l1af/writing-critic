@@ -52,8 +52,73 @@ def links(text, seen=None):
     return out
 
 
+_CODE = re.compile(r"[A-Z]{2,4}-[0-9]{3}")
+
+
+SKIP = {"как", "что", "где", "это", "для", "чтобы", "если", "сделать", "очень", "просто", "мой", "моя", "мои", "меня",
+        "нет", "мне", "рассказ", "рассказе", "рассказа"}
+
+
+def stems(text):
+    """Слова запроса без окончаний: «напряжения» → «напряжен», ё=е; служебные не нужны."""
+    words = [w for w in re.findall(r"[а-яa-z]{3,}", (text or "").lower().replace("ё", "е")) if w not in SKIP]
+    return list(dict.fromkeys(w[:max(4, len(w) - 2)] for w in words))
+
+
+def articles(md):
+    """Статьи методички: [{title, codes, n, text}] — title и n такие же, как в оглавлении."""
+    at = [m.start() for m in re.finditer(r"(?m)^#{1,6}\s+.*\S", md)] + [len(md)]
+    return [{**i, "section": s["title"], "text": re.sub(r"\n+---\s*$", "", md[at[i["n"]]:at[i["n"] + 1]]).strip()}
+            for s in contents(md) for i in s["items"] if i["codes"]]
+
+
+def index(md):
+    """Статьи для поиска: к названию добавлены жалобы из раздела «Что болит», которые на статью ссылаются.
+
+    По нему ищут и окно (`search`), и страница (`findIn` в web/app.js): правила менять вместе.
+    """
+    def flat(s):
+        return " " + re.sub(r"[^а-яa-z]+", " ", s.lower().replace("ё", "е"))
+    pains, topic = {}, ""
+    for ln in md[md.rfind("\n## "):].split("\n"):
+        if ln.startswith("### "):
+            topic = ln[4:]
+        elif ln.startswith("- "):
+            for c in _CODE.findall(ln):
+                pains[c] = f"{pains.get(c, '')} {topic} {ln[2:].rpartition(': ')[0]}"
+    return [{"title": a["title"], "n": a["n"], "head": flat(a["title"]), "body": flat(a["text"]),
+             "pain": flat(" ".join(pains.get(c, "") for c in a["codes"])), "part": flat(a["section"])} for a in articles(md)]
+
+
+def search(idx, query, limit=8):
+    """Статьи по словам запроса, лучшие первыми. Слово только в тексте статьи берём, если больше ничего не нашлось."""
+    want, best, rest = stems(query), [], []
+    for i, a in enumerate(idx):
+        named = sum(10 * (" " + w in a["head"]) + 6 * (" " + w in a["pain"]) + 3 * (" " + w in a["part"]) for w in want)
+        score = named + sum(" " + w in a["body"] for w in want)
+        if score:
+            (best if named else rest).append((-score, i))
+    return [idx[i] for _, i in sorted(best or rest)[:limit]]
+
+
+def essence(md, codes, max_chars=2500):
+    """Что это, зачем и как применять — из статей по кодам, по порядку, пока помещаются."""
+    by = {c: a for a in articles(md) for c in a["codes"]}
+    out, seen = [], set()
+    for c in codes:
+        a = by.get(c)
+        if not a or a["n"] in seen:
+            continue
+        seen.add(a["n"])
+        part = a["text"].split("**Пример")[0].strip()
+        if sum(map(len, out)) + len(part) > max_chars:
+            break
+        out.append(part)
+    return "\n\n".join(out)
+
+
 def contents(md):
-    """Оглавление методички: [{title, n, items: [{title, n}]}]; n — который это заголовок в тексте (D-251).
+    """Оглавление методички: [{title, n, items: [{title, n, codes}]}]; n — который это заголовок в тексте (D-251).
 
     Коды и источники из названий статей убраны: в оглавлении они мешают искать глазами.
     """
@@ -66,7 +131,7 @@ def contents(md):
         elif level == 3 and out:
             name, coded, tail = title.rpartition("]")
             title = re.sub(r"\s*\[[A-Z0-9 ,\-]+(?:\]|$)", "", name + ("" if tail.startswith(" — ") else tail)) if coded else title
-            out[-1]["items"].append({"title": title.replace("*", ""), "n": n})
+            out[-1]["items"].append({"title": title.replace("*", ""), "n": n, "codes": _CODE.findall(m.group(2))})
     return out
 
 

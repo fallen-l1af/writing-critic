@@ -115,14 +115,8 @@ def review(text, cfg=None, use_llm=True, temperature=0.0, judge_fn=None,
     out["structures"] = active
     out["fit"] = fit
     out["genres"] = gg
-    # точечно: разделы методички по топ-находкам → голосу (D-85)
-    top_facets = []
-    for key in ("critique_significant", "praise_significant", "critique_minor", "praise_minor"):
-        for e in (script.get(key) or []):
-            f = e.get("facet")
-            if f and f not in top_facets:
-                top_facets.append(f)
-    guide = guide_for_findings(top_facets, limit=3, structures=active)
+    # точечно: статьи методички о самих находках → голосу (D-85, D-254)
+    guide = guide_for_findings(script, structures=active)
     # смысловые куски: ПОЛНЫЙ бриф (знание) голосу и в диалог (D-197)
     note_items = [i for i in items
                   if verdict._polarity(ctx["labels"], i["facet"], i["axis"], i["value"]) is None

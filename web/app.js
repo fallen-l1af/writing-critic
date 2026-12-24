@@ -517,31 +517,37 @@ const base64 = (file) => new Promise((ok, fail) => {
 addEventListener("beforeunload", (e) => { if (busy) e.preventDefault(); });
 
 // ------------------------------------------------------------ методичка
-function inline(s) {
-  return s.split(/(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/).map((p) =>
-    p.length > 4 && p.startsWith("**") ? el("b", "", p.slice(2, -2))
+function inline(s, refs) {
+  return s.split(/(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`|\[[A-Z]{2,4}-\d{3}\])/).map((p) =>
+    refs?.[p.slice(1, -1)] ? refs[p.slice(1, -1)]() : p.length > 4 && p.startsWith("**") ? el("b", "", p.slice(2, -2))
       : p.length > 2 && p[0] === "*" ? el("i", "", p.slice(1, -1))
         : p.length > 2 && p[0] === "`" ? el("code", "", p.slice(1, -1)) : p);
 }
 
+const headings = () => [...$("article", guide).children].filter((e) => /^H\d$/.test(e.tagName));
+
+function goTo(e) {
+  $(".hit", guide)?.classList.remove("hit");
+  e.classList.add("hit");
+  e.scrollIntoView({ block: "start" });
+}
+
 // Оглавление: разделы раскрываются, статья открывается по щелчку. n — который это заголовок в тексте.
 function contentsOf(list, heads) {
-  const go = ({ title, n }) => button(title, () => {
-    $(".hit", guide)?.classList.remove("hit");
-    heads[n].classList.add("hit");
-    heads[n].scrollIntoView({ block: "start" });
-  }, "ref");
+  const go = ({ title, n }) => button(title, () => goTo(heads[n]), "ref");
   return el("nav", "", el("h4", "", "Оглавление"), ...list.map((s) => (s.items.length
     ? el("details", "", el("summary", "", s.title), go({ title: "Весь раздел", n: s.n }), ...s.items.map(go)) : el("p", "", go(s)))));
 }
 
 function renderGuide(md, contents) {
-  const out = [];
+  const out = [], refs = {};
+  for (const { title, n, codes } of (contents || []).flatMap((s) => s.items))         // код статьи в тексте — ссылка с её названием
+    for (const c of codes) refs[c] = () => button(title, () => goTo(headings()[n]), "ref");
   for (const ln of md.split("\n").map((s) => s.trimEnd()).filter((s) => s && s !== "---")) {
     const h = ln.match(/^(#{1,6})\s+(.*)$/);
     out.push(h ? el(`h${Math.min(h[1].length, 3) + 2}`, "", ...inline(h[2]))
       : ln.startsWith("> ") ? el("blockquote", "", ...inline(ln.slice(2)))
-        : el("p", "", ...inline(ln.replace(/^- /, "• "))));
+        : el("p", "", ...inline(ln.replace(/^- /, "• "), refs)));
   }
   if (contents) {
     const heads = out.filter((e) => /^H\d$/.test(e.tagName));
@@ -552,7 +558,7 @@ function renderGuide(md, contents) {
 
 // Методичка и рассказ о бесплатных моделях открываются в одном окне.
 function showDoc(title, md, contents) {
-  $("#to-contents").hidden = !contents;
+  for (const id of ["#to-contents", "#to-pains", "#guide search"]) $(id).hidden = !contents;
   if ($("h2", guide).textContent !== title) {
     $("h2", guide).textContent = title;
     renderGuide(md, contents);
@@ -565,6 +571,8 @@ function showDoc(title, md, contents) {
 function openGuide(name) {
   showDoc("Методичка: как писать, чтобы работало", about.guide, about.contents);
   $(".hit", guide)?.classList.remove("hit");
+  $("#find").value = "";
+  showFound();
   if (!name) return;
   const find = [name, ...[24, 16, 10].filter((n) => name.length > n).map((n) => name.slice(0, n).trimEnd())]
     .map((s) => s.toLowerCase());
@@ -572,11 +580,41 @@ function openGuide(name) {
     for (const f of find)
       for (const e of guide.querySelectorAll(`article ${sel}`))
         if (e.textContent.toLowerCase().includes(f)) {
-          e.classList.add("hit");
-          e.scrollIntoView({ block: "start" });
+          goTo(e);
           return;
         }
 }
+
+// Поиск по методичке: правила те же, что в critic/guide.py (stems, search).
+const flat = (s) => s.toLowerCase().replaceAll("ё", "е");
+const stems = (s) => [...new Set((flat(s).match(/[а-яa-z]{3,}/g) || []).filter((w) => !about.skip.includes(w))
+  .map((w) => w.slice(0, Math.max(4, w.length - 2))))];
+
+function findIn(query, limit = 8) {
+  const best = [], rest = [];
+  for (const a of about.index) {
+    let named = 0, score = 0;
+    for (const w of stems(query).map((s) => " " + s)) {
+      named += 10 * a.head.includes(w) + 6 * a.pain.includes(w) + 3 * a.part.includes(w);
+      score += a.body.includes(w);
+    }
+    if (named + score) (named ? best : rest).push([named + score, a]);
+  }
+  return (best.length ? best : rest).sort((a, b) => b[0] - a[0]).slice(0, limit).map(([, a]) => a);
+}
+
+function showFound() {
+  const query = $("#find").value, hits = findIn(query);
+  $("#found").replaceChildren(...hits.map((a) => button(a.title, () => goTo(headings()[a.n]), "ref")),
+    ...(!hits.length && stems(query).length
+      ? [el("p", "note", you("Такой статьи нет. [Попробуй|Попробуйте] другое слово или «Что болит»."))] : []));
+}
+$("#find").oninput = showFound;
+$("#find").onkeydown = (e) => {
+  const [first] = e.key === "Enter" ? findIn(e.target.value, 1) : [];
+  if (first) goTo(headings()[first.n]);
+};
+$("#to-pains").onclick = () => goTo(headings()[about.contents.at(-1).n]);
 $("#open-guide").onclick = () => openGuide();
 $("#open-free").onclick = ({ currentTarget: b }) => showDoc(b.textContent, about.freeDoc);
 $("#wide-guide").onclick = ({ currentTarget: b }) => {

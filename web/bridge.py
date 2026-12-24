@@ -144,7 +144,7 @@ class Page:
     @staticmethod
     def _guide():
         md = advisor.GUIDE.read_text(encoding="utf-8")
-        return {"guide": md, "contents": guide.contents(md)}
+        return {"guide": md, "contents": guide.contents(md), "index": guide.index(md), "skip": sorted(guide.SKIP)}
 
     def setup(self, **mine):
         """Настройки страницы: {name, gender, formal, pets, persona, providers, roles, runs, authors};

@@ -2399,6 +2399,9 @@ class App(tk.Tk):
         if contents:
             tk.Button(btns, text="Оглавление", command=lambda: t.yview("toc"), bg="#2a2f40",
                       fg=WHITE, relief="flat", padx=12, pady=4).pack(side="left", padx=(14, 0))
+            tk.Button(btns, text="Что болит", command=lambda: self._guide_go(t, contents[-1]["n"]), bg="#2a2f40",
+                      fg=WHITE, relief="flat", padx=12, pady=4).pack(side="left", padx=(4, 0))
+            self._guide_search(w, guide.index(txt), lambda n: self._guide_go(t, n))
         fr = tk.Frame(w, bg=PANEL); fr.pack(fill="both", expand=True)
         sb = tk.Scrollbar(fr); sb.pack(side="right", fill="y")
         t = tk.Text(fr, wrap="word", bg=PANEL, fg=WHITE, padx=14, pady=10,
@@ -2425,6 +2428,45 @@ class App(tk.Tk):
         except Exception:
             pass
 
+    @staticmethod
+    def _guide_go(t, n):
+        """Показать n-й заголовок методички с верхней строки и подсветить его."""
+        t.tag_remove("hit", "1.0", "end")
+        t.tag_add("hit", f"head{n}", f"head{n} lineend")
+        t.yview(f"head{n}")
+
+    def _guide_search(self, w, index, go):
+        """Строка поиска над методичкой: находки — ссылками под ней, пока в строке что-то написано (D-254)."""
+        box = tk.Frame(w, bg=PANEL)
+        box.pack(fill="x", padx=14, pady=(10, 0))
+        row = tk.Frame(box, bg=PANEL)
+        row.pack(fill="x")
+        tk.Label(row, text="Найти статью:", bg=PANEL, fg=MUTED).pack(side="left", padx=(0, 8))
+        query = tk.StringVar(master=w)
+        entry = tk.Entry(row, textvariable=query, bg="#2a2f40", fg=WHITE, insertbackground=WHITE, relief="flat")
+        entry.pack(side="left", fill="x", expand=True, ipady=4)
+        found = tk.Frame(box, bg=PANEL)
+
+        def show(*_):
+            for c in found.winfo_children():
+                c.destroy()
+            hits = guide.search(index, query.get())
+            for h in hits:
+                b = tk.Label(found, text=h["title"], bg=PANEL, fg=LINK, cursor="hand2", anchor="w")
+                b.pack(fill="x", pady=1)
+                b.bind("<Button-1>", lambda _e, n=h["n"]: go(n))
+            if not hits and guide.stems(query.get()):
+                tk.Label(found, text=self._you("Такой статьи нет. [Попробуй|Попробуйте] другое слово или «Что болит» внизу."),
+                         bg=PANEL, fg=MUTED, anchor="w").pack(fill="x")
+            if found.winfo_children():
+                found.pack(fill="x", pady=(6, 0))
+            else:
+                found.pack_forget()
+
+        query.trace_add("write", show)
+        entry.bind("<Return>", lambda _e: [go(h["n"]) for h in guide.search(index, query.get(), 1)])
+        entry.bind("<Escape>", lambda _e: query.set(""))
+
     def _contents(self, t, contents):
         """Оглавление: разделы раскрываются, статья открывается по щелчку. n — который это заголовок (метка head{n})."""
         def link(tag, command):
@@ -2433,9 +2475,7 @@ class App(tk.Tk):
             t.tag_bind(tag, "<Leave>", lambda _e: t.configure(cursor=""))
 
         def go(n):
-            t.tag_remove("hit", "1.0", "end")
-            t.tag_add("hit", f"head{n}", f"head{n} lineend")
-            t.yview(f"head{n}")
+            self._guide_go(t, n)
 
         def fold(n):
             shut = not int(t.tag_cget(f"items{n}", "elide"))
@@ -2558,6 +2598,7 @@ class App(tk.Tk):
         t.tag_configure("code", font=("Mono", 10), background="#101319")
         t.tag_configure("quote", foreground=MUTED, lmargin1=18, lmargin2=18)
         in_code, heads = False, 0
+        names = {c: i for s in contents or [] for i in s["items"] for c in i["codes"]}
         for ln in md.split("\n"):
             s = ln.rstrip()
             if s.strip().startswith("```"):
@@ -2583,13 +2624,20 @@ class App(tk.Tk):
                 continue
             if s.startswith("- "):
                 s = "• " + s[2:]
-            self._md_ins(t, s + "\n")
+            self._md_ins(t, s + "\n", names=names)
 
-    def _md_ins(self, t, s, tags=()):
-        for part in re.split(r"(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)", s):
+    def _md_ins(self, t, s, tags=(), names=None):
+        for part in re.split(r"(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`|\[[A-Z]{2,4}-[0-9]{3}\])", s):
             if not part:
                 continue
             extra = ()
+            if names and part[1:-1] in names:           # код статьи в тексте — ссылка с её названием
+                n = names[part[1:-1]]["n"]
+                part, extra = names[part[1:-1]]["title"], ("guideref", f"ref{n}")
+                t.tag_configure("guideref", foreground=LINK)
+                t.tag_bind(f"ref{n}", "<Button-1>", lambda _e, n=n: self._guide_go(t, n))
+                t.tag_bind(f"ref{n}", "<Enter>", lambda _e: t.configure(cursor="hand2"))
+                t.tag_bind(f"ref{n}", "<Leave>", lambda _e: t.configure(cursor=""))
             if part.startswith("**") and part.endswith("**") and len(part) > 4:
                 part, extra = part[2:-2], ("bold",)
             elif part.startswith("*") and part.endswith("*") and len(part) > 2:
