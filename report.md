@@ -6,6 +6,7 @@
 | ru-PD_chekhov-posle-teatra | 5587 | 674 | 18 | 176 | 480 |  |
 | ru-PD_chekhov-starost | 8998 | 627 | 21 | 180 | 426 |  |
 | ru-PD_pushkin-mocart-i-salieri | 9299 | 611 | 28 | 162 | 420 |  |
+| ru-PD_bunin-legkoe-dyhanie | 10754 | 462 | 31 | 157 | 274 | нет отзыва |
 | ru-PD_chekhov-dorogie-uroki | 12421 | 472 | 18 | 180 | 274 | нет отзыва |
 | ru-PD_verne-v-2889-godu | 17305 | 481 | 21 | 185 | 274 | нет отзыва |
 | ru-PD_bierce-strazh-mertvetsa | 21993 | 409 | 21 | 197 | 190 |  |

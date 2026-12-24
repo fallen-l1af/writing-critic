@@ -127,5 +127,16 @@
   "genre": 28,
   "judge": 162,
   "voice": 420
+ },
+ {
+  "story": "ru-PD_bunin-legkoe-dyhanie",
+  "chars": 10754,
+  "ok": false,
+  "error": "нет отзыва",
+  "total": 462,
+  "notes": [],
+  "genre": 31,
+  "judge": 157,
+  "voice": 274
  }
 ]
