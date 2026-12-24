@@ -4,6 +4,7 @@
 import base64
 import copy
 import json
+import struct
 import subprocess
 import sys
 import tempfile
@@ -271,6 +272,17 @@ class TestBuild(unittest.TestCase):
     def test_faces(self):
         for mood in bridge.EMOTIONS:
             self.assertIn("<ellipse", build.face_svg(mood))
+
+    def test_character_sheets(self):
+        """Лист страницы и шаблон — одной раскладки, у каждой эмоции поле с открытыми глазами и поле моргания (D-248)."""
+        layout = build.sheet_layout()
+        for p in build.SHEETS.values():
+            self.assertEqual(struct.unpack(">II", p.read_bytes()[16:24]), layout["size"], p.name)
+        self.assertEqual(set(layout["fields"]), set(bridge.EMOTIONS))
+        for fields in layout["fields"].values():
+            self.assertEqual(len(fields), 2)
+            for x, y, w, h in fields:
+                self.assertTrue(0 <= x and x + w <= layout["size"][0] and 0 <= y and y + h <= layout["size"][1])
 
 
 if __name__ == "__main__":

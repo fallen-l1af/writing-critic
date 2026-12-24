@@ -363,6 +363,10 @@ $("#persona-reset").onclick = () => {
   save();
 };
 
+// ------------------------------------------------------------ лист персонажа (sheets.js)
+export const sheetId = () => mine.sheet || "";
+export const setSheet = (id) => { mine.sheet = id; save(); };
+
 // ------------------------------------------------------------ прогоны, авторы
 
 function drawRuns() {

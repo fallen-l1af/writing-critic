@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; img-src 'self' blob:; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <title>Writing Critic</title>
 <link rel="icon" href="faces/0.svg?v=__VERSION__">
 <link rel="stylesheet" href="style.css?v=__VERSION__">
@@ -18,6 +18,8 @@
     <button id="more" type="button" aria-expanded="false" aria-controls="settings">Настройки ▾</button>
   </div>
   <div id="settings">
+    <details id="chats"><summary></summary><div></div></details>
+    <button id="open-sheet" type="button">Лист персонажа</button>
     <button id="open-persona" type="button">Персонаж: внешность и характер</button>
     <button id="open-user" type="button">Как к вам обращаться</button>
     <button id="open-models" type="button">Модели и провайдеры</button>
@@ -34,7 +36,7 @@
 <main>
   <header>
     <h1>Чат с критиком</h1>
-    <button id="clear" type="button">Очистить чат</button>
+    <button id="new-chat" type="button" disabled>Новый чат</button>
   </header>
   <div id="chat" role="log" aria-live="polite"></div>
   <div class="input">
@@ -67,7 +69,7 @@
   <p class="note">Какие модели здесь предлагать, настраивается у каждого провайдера ниже: «Модели».</p>
   <p><button id="open-free" type="button">Как выбирали бесплатную модель</button></p>
   <div class="slots"></div>
-  <p class="note">Ключи и чат хранятся только в этом браузере. На чужом компьютере, когда закончите, сотрите ключи и нажмите «Очистить чат». Рассказ и
+  <p class="note">Ключи и чаты хранятся только в этом браузере. На чужом компьютере, когда закончите, сотрите ключи и удалите свои чаты: «Прошлые чаты» слева. Рассказ и
     ключ уходят прямо к выбранному провайдеру: своего сервера у страницы нет.</p>
   <footer><p class="say" role="status"></p><button class="main" type="button">Закрыть</button></footer>
 </dialog>
@@ -90,10 +92,27 @@
   <form method="dialog">
     <h2 tabindex="-1" autofocus>Персонаж: внешность и характер</h2>
     <p class="note">Имя, роль, характер, манера речи и темы шуток: по этому листу критик пишет отзыв и болтает. Правки
-      сохраняются сами. Новые темы шуток начнутся после «Очистить чат».</p>
+      сохраняются сами. Новые темы шуток начнутся в новом чате.</p>
     <textarea rows="22" spellcheck="false" aria-label="Лист персонажа"></textarea>
     <footer><button class="main">Готово</button><button id="persona-reset" type="button">Вернуть исходного персонажа</button></footer>
   </form>
+</dialog>
+
+<dialog id="sheet">
+  <h2 tabindex="-1" autofocus>Лист персонажа</h2>
+  <p class="note">Все выражения лица критика на одной картинке. Верхний ряд — открытые глаза, нижний — закрытые, для моргания.</p>
+  <div class="sheets"></div>
+  <h3>Нарисовать свой</h3>
+  <ol>
+    <li>Скачайте шаблон и откройте его в любом графическом редакторе.</li>
+    <li>Вставьте по картинке в каждое пунктирное поле: видно будет только то, что внутри. Нижний ряд можно оставить пустым, тогда критик не моргает.</li>
+    <li>Сохраните картинку целиком, не обрезая, и загрузите сюда.</li>
+  </ol>
+  <p class="bar"><a id="get-template" class="button" download="шаблон листа персонажа.png">Скачать шаблон</a>
+    <button id="load-sheet" type="button">Загрузить свой лист</button>
+    <input id="sheet-file" type="file" accept="image/png,image/jpeg,image/webp" hidden></p>
+  <p class="note">Лист хранится только в этом браузере. Если новый персонаж выглядит иначе, поправьте и описание: «Персонаж: внешность и характер».</p>
+  <footer><p class="say" role="status"></p><button class="main" type="button">Закрыть</button></footer>
 </dialog>
 
 <dialog id="guide">
@@ -106,6 +125,8 @@
 </dialog>
 
 <template id="copy-icon"><svg viewBox="0 0 18 16" aria-hidden="true"><path class="back" d="M2 2h8v8H2z"/><path class="front" d="M7 6h8v8H7z"/><path class="tick" d="M4 8l4 4 6-8"/></svg></template>
+
+<template id="trash-icon"><svg viewBox="0 0 20 22" aria-hidden="true"><path d="M2 5h16M7 5V2h6v3M4 5l1 15h10l1-15M8 9v7M12 9v7"/></svg></template>
 
 <script type="module" src="app.js?v=__VERSION__"></script>
 </body>

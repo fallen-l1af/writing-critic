@@ -11,6 +11,7 @@ import hashlib
 import io
 import json
 import shutil
+import struct
 import sys
 import tarfile
 import urllib.request
@@ -23,8 +24,10 @@ ROOT = WEB.parent
 sys.path[:0] = [str(ROOT), str(ROOT / "ui")]
 
 import face2  # noqa: E402  (ui/face2.py)
+import sheets  # noqa: E402  (ui/sheets.py)
 
-PAGE = ["index.html", "style.css", "dom.js", "app.js", "settings.js", "worker.js"]
+PAGE = ["index.html", "style.css", "dom.js", "store.js", "sheets.js", "app.js", "settings.js", "worker.js"]
+SHEETS = {"poli.png": ROOT / "ui/sheets/rendered/cartoonish_2_render.png", "template.png": ROOT / "ui/sheets_template.png"}
 KNOWLEDGE = ["concepts", "examples", "guide_terms", "labels", "literature", "preferred_authors",
              "quotes", "rubric", "waiting"]
 CODE = (["config.toml", "free_models.toml", "persona.txt", "docs/WRITING_GUIDE.md", "docs/FREE_MODELS.md",
@@ -83,6 +86,14 @@ def face_svg(mood, blink=False):
             + "".join(ad.out) + "</svg>")
 
 
+def sheet_layout():
+    """Раскладка листа персонажа для web/sheets.js: размер картинки и поля каждой эмоции."""
+    meta = sheets._read_meta(SHEETS["template.png"].with_suffix(".txt"))
+    rows = [sheets._grid_rects(meta, row) for row in (0, 1)]
+    size = struct.unpack(">II", SHEETS["template.png"].read_bytes()[16:24])          # заголовок PNG
+    return {"size": size, "fields": {e: [r[e] for r in rows] for e in sheets.EMOTIONS}}
+
+
 def fetch(url, digest, algo):
     """Скачать и сверить с записанной здесь суммой: подменённый файл на страницу не попадёт."""
     data = urllib.request.urlopen(url, timeout=120).read()
@@ -133,17 +144,24 @@ def build(out):
         moods[mood] = i
         for blink in (False, True):
             (out / "faces" / f"{i}{'b' if blink else ''}.svg").write_text(face_svg(mood, blink), encoding="utf-8")
+    (out / "sheets").mkdir()
+    for name, src in SHEETS.items():
+        shutil.copy(src, out / "sheets" / name)
+    layout = sheet_layout()
     shutil.copy(ROOT / "ui/fonts/Neucha.ttf", out)
     shutil.copy(ROOT / "ui/fonts/OFL-Neucha.txt", out)
 
     # метка версии в адресах: после обновления браузер не смешает новые файлы со старыми
     page = {n: (WEB / n).read_text(encoding="utf-8") for n in PAGE}
     faces = "".join(p.read_text(encoding="utf-8") for p in sorted((out / "faces").iterdir()))
-    ver = hashlib.sha256(code + "".join(page.values()).encode() + faces.encode()).hexdigest()[:10]
+    pictures = b"".join(p.read_bytes() for p in SHEETS.values())
+    ver = hashlib.sha256(code + "".join(page.values()).encode() + faces.encode() + pictures).hexdigest()[:10]
     heavy = len(code) + sum((py / n).stat().st_size for n in ("pyodide.asm.wasm", "python_stdlib.zip"))
     for name, text in page.items():
         text = (text.replace("__VERSION__", ver).replace("__PYODIDE__", py.name)
-                .replace("__FACES__", json.dumps(moods, ensure_ascii=False)).replace("__BYTES__", str(heavy)))
+                .replace("__FACES__", json.dumps(moods, ensure_ascii=False)).replace("__BYTES__", str(heavy))
+                .replace("__SHEET__", json.dumps(layout, ensure_ascii=False))
+                .replace("__SHEET_RATIO__", "{} / {}".format(*layout["size"])))
         (out / name).write_text(text, encoding="utf-8")
     size = sum(f.stat().st_size for f in out.rglob("*") if f.is_file())
     print(f"{out}: {size / 1e6:.1f} МБ, версия {ver}")

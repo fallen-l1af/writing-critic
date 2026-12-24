@@ -1,4 +1,4 @@
-// Мелочи для разметки, общие для app.js и settings.js.
+// Мелочи для разметки, общие для всех частей страницы.
 
 export const $ = (sel, root = document) => root.querySelector(sel);
 
@@ -13,5 +13,14 @@ export function button(label, onclick, cls) {
   const b = el("button", cls, label);
   b.type = "button";
   b.onclick = onclick;
+  return b;
+}
+
+// Кнопка с белой мусоркой.
+export function trash(label, onclick) {
+  const b = button("", onclick, "trash");
+  b.title = "Удалить";
+  b.setAttribute("aria-label", label);
+  b.append($("#trash-icon").content.cloneNode(true));
   return b;
 }

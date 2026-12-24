@@ -43,7 +43,7 @@
   `judge`, `consensus`, `verdict`, `voice`, `advisor`, `genre`, `pipeline`, `motifs`, `chunks`,
   `persona`, `petnames`, `quotes`, `waiting`, `guide`, `session`, `reader`, `cli`, `__main__`.
 - `ui/`: `app.py` (окно tkinter), `face.py`/`face2.py` (лица), `sheets*.py` + `sheets/`, `bubble.py` (облачко ожидания), `backdrop.py` (чат под облачком), `text_size.py` (размеры текста между запусками, D-219), `session.json` (чат между запусками, вне git, D-230), `make_stickers.py`.
-- `web/`: страница для браузера (D-225): `app.js`, `settings.js` (D-228), `dom.js`, `worker.js`, `bridge.py`, `build.py`; выкладывает `.github/workflows/pages.yml`.
+- `web/`: страница для браузера (D-225): `app.js`, `settings.js` (D-228), `store.js` и `sheets.js` (чаты и листы персонажа, D-248), `dom.js`, `worker.js`, `bridge.py`, `build.py`; выкладывает `.github/workflows/pages.yml`.
 - `concepts/`: `concepts.txt` (≈173), `labels.txt` (оси/каркасы/жанры, меню ярлыков), `rubric.txt`
   (веса, формула, порог), `examples.txt` (few-shot), `quotes.txt` (литературные цитаты для голоса, D-208), `waiting.txt` (запасные реплики облачка, D-212), `guide_terms.txt` (термины → статьи методички, D-214), `fixtures/` (PD-эталоны).
 - `docs/`: `VISION`, `GUIDE_VISION` (замысел методички, D-247), `ARCHITECTURE`, `CONVENTIONS`, `GLOSSARY`, `WRITING_GUIDE`, `FREE_MODELS`, `DECISIONS`, `JOURNAL`,
@@ -109,7 +109,7 @@ per-genre критерии — **D-192**; куски/полный бриф/бю�
   `web/build.py`. На страницу попадает только этот список; секретам и локальным цитатам там не место.
 - Новая настройка в окне, которую поймёт посетитель, нужна и на странице: `web/settings.js` → `Page._cfg` в
   `web/bridge.py` (D-228). Конфиг задачи посреди разбора не менять.
-- Сохранённый чат (D-230) лежит в `ui/session.json` или `localStorage`; судье его не передавать. Новое в чате, что должно
+- Сохранённый чат (D-230) лежит в `ui/session.json`, а на странице — в IndexedDB (`web/store.js`, D-248); судье его не передавать. Новое в чате, что должно
   пережить закрытие, добавлять в `App._keep` и в `kept` (`web/app.js`).
 - Ответ модели приходит потоком (D-231): таймаут — предел молчания, а не всего ответа. То же самое делает `web/worker.js`;
   сроки, признак круга и слова строки ожидания держать одинаковыми.

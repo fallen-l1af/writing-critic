@@ -29,11 +29,7 @@ from sheets import EMOTIONS  # noqa: E402
 
 def build(png_path, txt_path):
     img = L.new_image()
-    d = L.draw_chrome(img, "Шаблон листа эмоций (оформление как в ui/sheets/rendered)")
-    d.text((L.GAP, 54),
-           "Вставьте картинку в каждое пунктирное поле и положите PNG в ui/sheets/rendered/ "
-           "(рядом — копия .txt под именем листа).",
-           fill=render_png.HINT, font=render_png.load_font(16))
+    d = L.draw_chrome(img, "Шаблон листа персонажа: вставьте по картинке в каждое пунктирное поле, размер не меняйте")
     for row in range(L.ROWS):
         for col, emo in enumerate(EMOTIONS):
             fx0, fy0, fx1, fy1 = L.field_box(col, row)

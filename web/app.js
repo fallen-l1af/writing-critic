@@ -1,7 +1,9 @@
 // Страница: чат, лицо, облачко. Разбор и тексты промптов — в critic/ (через worker.js и bridge.py).
 
-import { $, button, el } from "./dom.js?v=__VERSION__";
+import { $, button, el, trash } from "./dom.js?v=__VERSION__";
 import * as settings from "./settings.js?v=__VERSION__";
+import * as sheets from "./sheets.js?v=__VERSION__";
+import * as store from "./store.js?v=__VERSION__";
 
 const FACES = __FACES__;
 const POSITIVE = ["восторг", "умилена", "внимательна"], NEGATIVE = ["скептична", "придирчива", "обижена", "задумчива"];
@@ -43,33 +45,95 @@ function ask(op, name, args = {}, on = {}) {
   });
 }
 
-// ------------------------------------------------------------ чат между открытиями страницы (D-230)
-// items — сообщения; page — журнал, конспект и темы шуток из bridge.py; job — задача без ответа и то, что
-// модели успели на неё ответить. Всё лежит в этом браузере, пока не нажмут «Очистить чат».
-const KEEP = "writing-critic-chat", ITEMS_MAX = 100;
-let kept = { items: [], page: null, draft: "", job: null }, ready = false;
+// ------------------------------------------------------------ чаты посетителя (D-230, D-248)
+// items — сообщения; page — журнал, конспект и темы шуток из bridge.py; job — задача без ответа и то, что модели
+// успели на неё ответить. Чаты лежат в store.js, пока их не удалят, а здесь, в KEEP, — какой открыт и его черновик:
+// при закрытии страницы записать успевает только localStorage.
+const KEEP = "writing-critic-chat";
+const blank = (page) => ({ id: String(Date.now()), time: Date.now(), items: [], page, draft: "", job: null });
+let kept = blank(null), ready = false, moving = false, shut = false, past = [], gone = null;      // shut — хранилище закрыто
 
-function keep(item) {
-  if (item) kept.items = [...kept.items, item].slice(-ITEMS_MAX);
+function jot() {
   if (!ready) return;
-  kept.draft = text.value;
-  for (;;) {
-    try {
-      if (kept.items.length || kept.draft.trim()) localStorage.setItem(KEEP, JSON.stringify(kept));
-      else localStorage.removeItem(KEEP);
-      return;
-    } catch {
-      if (!kept.items.length) return;                                          // места нет совсем
-      kept.items = kept.items.slice(1);                                        // не влезает — забываем старое
-    }
-  }
+  try {
+    localStorage.setItem(KEEP, JSON.stringify(shut ? { ...kept, draft: text.value } : { id: kept.id, draft: text.value }));
+  } catch { /* места нет: чат живёт, пока открыта страница */ }
 }
 
-function lastTime() {
-  try {
-    const old = JSON.parse(localStorage.getItem(KEEP));
-    return Array.isArray(old?.items) ? old : null;
-  } catch { return null; }
+function keep(item) {
+  if (item) Object.assign(kept, { items: [...kept.items, item], time: Date.now() });
+  jot();
+  if (!ready || !kept.items.length) return;
+  store.putChat({ ...kept, draft: text.value }).then(() => { shut = false; if (item) drawPast(); }, () => { shut = true; jot(); });
+}
+
+async function lastTime() {
+  let last;
+  try { last = JSON.parse(localStorage.getItem(KEEP)); } catch { /* испорчено */ }
+  if (!last) return null;
+  if (Array.isArray(last.items)) return { ...blank(null), ...last };           // сохранено до D-248 или при закрытом хранилище
+  const chat = await store.getChat(last.id).catch(() => null);
+  return { ...(chat || blank(null)), draft: last.draft };
+}
+
+// ------------------------------------------------------------ прошлые чаты: меню слева
+const WHEN = new Intl.DateTimeFormat("ru", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+
+async function drawPast() {
+  past = await store.titles().catch(() => []);
+  const list = $("#chats div"), at = list.scrollTop;
+  $("#chats summary").textContent = `Прошлые чаты (${past.length})`;
+  const rows = past.map((c) => {
+    const go = button("", () => openChat(c.id), "go");
+    go.append(el("b", "", c.title), el("small", "", WHEN.format(c.time)));
+    const row = el("div", c.id === kept.id ? "past now" : "past", go, trash(`Удалить чат «${c.title}»`, () => dropChat(c)));
+    if (c.id === kept.id) go.setAttribute("aria-current", "true");
+    return row;
+  });
+  if (gone) {
+    const place = past.findIndex((c) => c.time < gone.time);
+    rows.splice(place < 0 ? rows.length : place, 0, el("div", "past gone", "Чат удалён", button("Вернуть", undrop)));
+  }
+  list.replaceChildren(...(rows.length ? rows : [el("p", "", "Здесь появятся ваши разборы и разговоры.")]));
+  list.scrollTop = at;
+}
+
+async function dropChat({ id }) {
+  if (busy || moving) return;
+  const chat = await store.getChat(id);
+  await store.removeChat(id);
+  gone = chat;
+  setTimeout(() => { if (gone === chat) { gone = null; drawPast(); } }, 15000);
+  if (id === kept.id) await turn(fresh);
+  drawPast();
+}
+
+async function undrop() {
+  await store.putChat(gone);
+  gone = null;
+  drawPast();
+}
+
+// Сменить чат на экране: how готовит новый kept.
+async function turn(how) {
+  if (moving) return;
+  moving = true;
+  begin(true);
+  chat.replaceChildren();
+  hinted = false;
+  try { await how(); } finally { moving = false; begin(false); }
+  jot();
+  drawPast();
+  lacking("judge", "voice");
+}
+
+async function openChat(id) {
+  if (busy || moving || id === kept.id) return;
+  const next = await store.getChat(id);
+  if (!next) return drawPast();
+  if (kept.items.length || text.value.trim()) await store.putChat({ ...kept, draft: text.value });
+  await turn(() => resume(next));
+  if ($("#settings").classList.contains("open")) $("#more").click();           // на телефоне меню закрывает чат
 }
 
 // Чего не хватает, чтобы роли ответили; сообщение в чате живёт, пока это не исправят.
@@ -151,7 +215,7 @@ function loader(base) {
 
 // ------------------------------------------------------------ лицо
 let mood = "внимательна", idleTimer, blinkTimer;
-const faceUrl = (m, blink) => `faces/${FACES[m] ?? FACES["внимательна"]}${blink ? "b" : ""}.svg?v=__VERSION__`;
+const { faceUrl } = sheets;
 const rnd = (a, b) => a + Math.random() * (b - a);
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 
@@ -178,6 +242,12 @@ function idle(after = 0) {
       idle(rnd(2000, 4000));
     }, rnd(20000, 60000));
   }, after);
+}
+
+// Сменили лист персонажа: новое лицо и у прежних сообщений.
+function redraw() {
+  face(mood);
+  for (const img of chat.querySelectorAll(".block img")) img.src = faceUrl(img.alt);
 }
 
 $("#face").onclick = () => {
@@ -254,7 +324,8 @@ $("button", bubble).onclick = cloudHide;
 // ------------------------------------------------------------ действия
 function begin(on) {
   busy = on;
-  for (const id of ["#analyze", "#send", "#clear"]) $(id).disabled = on;
+  for (const id of ["#analyze", "#send", "#new-chat"]) $(id).disabled = on;
+  $("#chats div").inert = on;
   clearTimeout(idleTimer);
   if (on) face("задумчива"); else idle(IDLE_HOLD);
   blink();
@@ -358,9 +429,9 @@ let typing;
 text.oninput = () => {
   if (text.value.split(/\s+/).length > STORY_WORDS) storyHint();
   clearTimeout(typing);
-  typing = setTimeout(keep, 500);
+  typing = setTimeout(jot, 500);
 };
-addEventListener("pagehide", () => keep());
+addEventListener("pagehide", () => jot());
 
 const motifs = ({ main, others }) => {
   $("#motifs").textContent = main ? `темы шуток: главная — ${main}${others.length ? `; вторая — ${others.join(", ")}` : ""}` : "";
@@ -371,22 +442,22 @@ async function fresh() {
   await ask("call", "setup", settings.wire());
   const page = await ask("call", "clear");
   motifs(page.motifs);
-  kept = { items: [], page: await ask("call", "state"), draft: "", job: null };
+  kept = blank(await ask("call", "state"));
 }
 
-// Вернуть чат прошлого открытия. Прерванную задачу продолжаем по кнопке: ответы моделей могут быть платными.
+// Вернуть прошлый чат. Прерванную задачу продолжаем по кнопке: ответы моделей могут быть платными.
 async function resume(old) {
   await ask("call", "setup", settings.wire());
   motifs((await ask("call", "restore", old.page)).motifs);
-  kept = { ...kept, ...old };
+  kept = old;
   for (const m of old.items) if (m.who === "user") user(m.text); else if (m.who === "critic") critic(m.blocks, m.text); else sys(m.text);
   text.value = old.draft || "";
-  hinted = true;
+  hinted = old.items.length > 0;
   const { job } = old, mood = old.items.findLast((m) => m.who === "critic")?.blocks[0].mood;
   if (mood) face(mood);
-  if (!job) return sys("Это ваш прошлый чат. Начать заново — «Очистить чат».");
+  if (!job) return;
   const n = Object.keys(job.got).length;
-  const box = sys(`${job.name === "review" ? "Разбор" : "Ответ"} прервался, когда страницу закрыли. ${n ? "Готовые ответы моделей сохранились. " : ""}`,
+  const box = sys(`${job.name === "review" ? "Разбор" : "Ответ"} не закончен. ${n ? "Готовые ответы моделей сохранились. " : ""}`,
     button("Продолжить", () => {
       if (busy) return;
       if (lacking("judge", "voice")) return settings.openModels();
@@ -395,12 +466,11 @@ async function resume(old) {
     }));
 }
 
-$("#clear").onclick = async () => {
-  chat.replaceChildren();
-  hinted = false;
-  await fresh();
-  keep();
-  sys("Чат очищен. Вставьте текст: «Поболтать» — поговорить, «Разобрать рассказ» — полный разбор.");
+$("#new-chat").onclick = async () => {
+  if (busy || moving) return;
+  if (kept.items.length) await store.putChat({ ...kept, draft: "" }).catch(() => {});       // черновик переходит в новый чат
+  await turn(fresh);
+  sys("Новый чат. Вставьте текст: «Поболтать» — поговорить, «Разобрать рассказ» — полный разбор.");
 };
 
 $("#open-file").onclick = () => $("#file").click();
@@ -499,13 +569,17 @@ try {
     $("#where").textContent = `Рассказ уходит только сюда: ${settings.places()}.`;
     $("#free-limit").hidden = !settings.isFree();
   } });
-  const old = lastTime();
+  const old = await lastTime();
+  await sheets.start({ chosen: settings.sheetId, save: settings.setSheet, changed: redraw });
   if (!old?.page) await fresh();
   loading.remove();
   if (old?.page) await resume(old);
   else text.value ||= old?.draft || "";
   ready = true;
-  $("#analyze").disabled = $("#send").disabled = false;
+  if (kept.items.length) sys("Это ваш прошлый чат. Начать заново — «Новый чат».");
+  keep();
+  drawPast();
+  $("#analyze").disabled = $("#send").disabled = $("#new-chat").disabled = false;
   lacking("judge", "voice");
 } catch (e) {
   loading.textContent = `Не удалось запустить критика: ${e.message}. Обновите страницу или откройте её в свежей версии браузера.`;
