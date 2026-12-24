@@ -5,6 +5,7 @@
 | ru-PD_chekhov-zhivaya-hronologiya | 4775 | 708 | 24 | 246 | 438 |  |
 | ru-PD_chekhov-posle-teatra | 5587 | 674 | 18 | 176 | 480 |  |
 | ru-PD_chekhov-starost | 8998 | 627 | 21 | 180 | 426 |  |
+| ru-PD_pushkin-mocart-i-salieri | 9299 | 611 | 28 | 162 | 420 |  |
 | ru-PD_chekhov-dorogie-uroki | 12421 | 472 | 18 | 180 | 274 | нет отзыва |
 | ru-PD_verne-v-2889-godu | 17305 | 481 | 21 | 185 | 274 | нет отзыва |
 | ru-PD_bierce-strazh-mertvetsa | 21993 | 409 | 21 | 197 | 190 |  |
@@ -12,8 +13,8 @@
 | ru-PD_london-syn-solntsa | 36115 | 548 | 274 | 274 |  | HTTP 429: {"error":{"origin":"provider","message":"The provider is rate-limiting requests for this model. All fallbacks were exhausted, retry shortly or add more providers/models to your routing polic |
 | ru-PD_doyle-v-pustom-dome | 44083 | 548 | 274 | 274 |  | HTTP 429: {"error":{"origin":"provider","message":"The provider is rate-limiting requests for this model. All fallbacks were exhausted, retry shortly or add more providers/models to your routing polic |
 
-всего: 679 с + -11.1 с на 1000 знаков
+всего: 683 с + -11.0 с на 1000 знаков
 
-судья: 173 с + 1.2 с на 1000 знаков
+судья: 171 с + 1.1 с на 1000 знаков
 
-голос: 490 с + -12.6 с на 1000 знаков
+голос: 495 с + -12.4 с на 1000 знаков

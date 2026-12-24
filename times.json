@@ -116,5 +116,16 @@
   "genre": 18,
   "judge": 176,
   "voice": 480
+ },
+ {
+  "story": "ru-PD_pushkin-mocart-i-salieri",
+  "chars": 9299,
+  "ok": true,
+  "error": "",
+  "total": 611,
+  "notes": [],
+  "genre": 28,
+  "judge": 162,
+  "voice": 420
  }
 ]
