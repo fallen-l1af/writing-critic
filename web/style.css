@@ -164,8 +164,16 @@ dialog .main { background: #2f4a3a; }
 #guide[open] { display: flex; flex-direction: column; }
 #guide > header { flex-wrap: wrap; }
 #guide > header span { display: flex; flex-wrap: wrap; gap: 5px; }
+#guide > header > span { flex-basis: 100%; }
+#guide > header span span { margin-left: auto; }
+#guide search { flex-basis: 100%; }
+#guide [hidden] { display: none; }
+#guide search input { width: 100%; }
+#found { max-height: 30dvh; overflow-y: auto; }
+#found .ref { display: block; text-align: left; padding: 5px 0; }
 #guide article { font-size: calc(17px * var(--size, 1)); flex: 1; overflow-y: auto; padding: 0 24px 24px; overflow-wrap: anywhere; }
 #guide article p { margin: 0 0 8px; }
+#guide article p.part { margin-bottom: 2px; }
 #guide h3 { font-size: 1.4em; } #guide h4 { font-size: 1.24em; margin: 26px 0 8px; } #guide h5 { font-size: 1.06em; margin: 20px 0 6px; }
 #guide nav { margin: 18px 0; }
 #guide nav h4 { margin: 0 0 6px; }

@@ -900,12 +900,12 @@ class TestWaitingBubble(unittest.TestCase):
         self.assertIn("Ого, номер 0!", p.asked[1][1]["content"])     # просим не повторяться
 
     def test_talk_without_voice(self):
-        from critic import waiting
+        from critic import address, waiting
         t = waiting.Talk("Рассказ.", self.P(*[RuntimeError("429")] * 200), "m")
         t.quotes = t.quotes[:12]
         got = [t.next() for _ in range(3)]
         self.assertTrue(got[0]["quote"] and got[0]["remark"] == "")
-        self.assertIn(got[2]["remark"], [waiting.you(x) for x in waiting.work_lines()])
+        self.assertIn(got[2]["remark"], [address.you(ln, t.user) for ln in waiting.work_lines()])
         rest = [t.next() for _ in range(40)]
         self.assertIsNone(rest[-1])                              # всё сказано — молчим
 

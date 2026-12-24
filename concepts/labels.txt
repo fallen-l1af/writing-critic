@@ -436,7 +436,7 @@ facets:
         evidence: required
         polarity: {ok: [earned, twist-prepared, open-intended], bad: [twist-unearned, deus-ex-machina, abrupt]}
         praise: {big: [earned, twist-prepared]}
-        concepts: [END-001, END-002]
+        concepts: [END-001, END-002, END-008]
         advice:
           fix:
             twist-unearned: "заложить раньше одну-две незаметные приметы, которые делают поворот честным."
@@ -500,7 +500,7 @@ facets:
         evidence: helpful
         polarity: {ok: [yes, partial], bad: [no]}
         praise: {big: [yes], small: [partial]}
-        concepts: [DIA-002]
+        concepts: [DIA-005]
         advice:
           why: "по реплике должно быть слышно, кто говорит: у каждого свои слова, ритм и цель."
           fix: "дать каждому говорящему свою привычку речи и своё желание в этом разговоре."
@@ -700,7 +700,7 @@ facets:
         evidence: helpful
         polarity: {ok: [distinct], bad: [generic]}
         praise: {big: [distinct]}
-        concepts: [PRS-007]
+        concepts: [PRS-017]
         advice:
           why: "голос — это узнаваемая манера: выбор слов, ритм и взгляд, по которым автора отличишь от другого."
           fix: "заменить одну-две общие фразы тем, что мог заметить и так сказать только этот рассказчик."
@@ -827,7 +827,7 @@ facets:
         evidence: required
         polarity: {ok: [consistent, soft], bad: [broken]}
         praise: {small: [soft]}
-        concepts: [FAN-001, GEN-004, FAN-002]
+        concepts: [FAN-001, GEN-004]
       - id: specificity
         question: "Насколько мир конкретен?"
         values: [rich, thin, generic, unclear]

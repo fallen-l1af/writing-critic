@@ -244,7 +244,7 @@ class TestBridge(unittest.TestCase):
         got = self.page.expect("а" * 5000, [])
         start, per_1000 = config.free_services()["requesty"]["seconds"]
         self.assertAlmostEqual(timing.seconds(5000, self.page._cfg()), 1.2 * (start + 5 * per_1000))
-        self.assertEqual((got["wait"], got["line"]), ("обычно до 8,5 минуты", "Разбор такого рассказа обычно занимает до 8,5 минуты."))
+        self.assertEqual((got["wait"], got["line"]), ("обычно до 9,5 минуты", "Разбор такого рассказа обычно занимает до 9,5 минуты."))
         self.assertIn("не по силам", self.page.expect("а" * 20001, [])["line"])
         own = {"models": {"judge": "a", "voice": "b"}, "params": {"n_runs_min": 2, "n_runs_max": 5}, "providers": {"slot1": {}},
                "roles": {"judge": "slot1", "voice": "slot1"}}
