@@ -5,12 +5,13 @@
 | ru-PD_chekhov-zhivaya-hronologiya | 4775 | 520 | 22 | 262 | 235 |  |
 | ru-PD_chekhov-posle-teatra | 5587 | 350 | 18 | 184 | 148 |  |
 | ru-PD_chekhov-starost | 8998 | 475 | 21 | 177 | 278 |  |
+| ru-PD_pushkin-mocart-i-salieri | 9299 | 455 | 28 | 194 | 232 |  |
 | ru-PD_chekhov-dorogie-uroki | 12421 | 472 | 18 | 195 | 258 |  |
 | ru-PD_verne-v-2889-godu | 17305 | 433 | 23 | 192 | 219 |  |
 | ru-PD_wells-krasnaya-komnata | 19043 | 468 | 24 | 203 | 240 |  |
 
-всего: 416 с + 2.5 с на 1000 знаков
+всего: 418 с + 2.5 с на 1000 знаков
 
-судья: 178 с + 1.2 с на 1000 знаков
+судья: 179 с + 1.1 с на 1000 знаков
 
 голос: 223 с + 0.9 с на 1000 знаков
