@@ -3,6 +3,7 @@
 | ru-PD_chekhov-tolsty-i-tonkiy | 3474 | 492 | 14 | 144 | 334 |  |
 | ru-PD_chekhov-zhivaya-hronologiya | 4775 | 708 | 24 | 246 | 438 |  |
 | ru-PD_chekhov-starost | 8998 | 627 | 21 | 180 | 426 |  |
+| ru-PD_chekhov-dorogie-uroki | 12421 | 472 | 18 | 180 | 274 | нет отзыва |
 
 всего: 530 с + 13.7 с на 1000 знаков
 

@@ -31,5 +31,16 @@
   "genre": 21,
   "judge": 180,
   "voice": 426
+ },
+ {
+  "story": "ru-PD_chekhov-dorogie-uroki",
+  "chars": 12421,
+  "ok": false,
+  "error": "нет отзыва",
+  "total": 472,
+  "notes": [],
+  "genre": 18,
+  "judge": 180,
+  "voice": 274
  }
 ]
