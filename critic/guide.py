@@ -73,14 +73,14 @@ def articles(md):
 
 
 def index(md):
-    """Статьи для поиска: к названию добавлены жалобы из раздела «Что болит», которые на статью ссылаются.
+    """Статьи для поиска: к названию добавлены жалобы из «Быстрой помощи» (первый раздел), которые на статью ссылаются.
 
     По нему ищут и окно (`search`), и страница (`findIn` в web/app.js): правила менять вместе.
     """
     def flat(s):
         return " " + re.sub(r"[^а-яa-z]+", " ", s.lower().replace("ё", "е"))
     pains, topic = {}, ""
-    for ln in md[md.rfind("\n## "):].split("\n"):
+    for ln in md.split("\n## ")[1].split("\n"):
         if ln.startswith("### "):
             topic = ln[4:]
         elif ln.startswith("- "):

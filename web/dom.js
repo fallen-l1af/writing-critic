@@ -24,6 +24,17 @@ export function address(who) {
   for (const e of document.querySelectorAll("[data-you-hint]")) e.placeholder = you(e.dataset.youHint);
 }
 
+// Ссылка внутри фразы: в отличие от кнопки, переносится по словам вместе с текстом.
+export function link(label, onclick) {
+  const a = el("a", "ref", label);
+  a.href = "#";
+  a.onclick = (e) => {
+    e.preventDefault();
+    onclick();
+  };
+  return a;
+}
+
 export function button(label, onclick, cls) {
   const b = el("button", cls, label);
   b.type = "button";

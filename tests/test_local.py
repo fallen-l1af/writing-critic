@@ -267,6 +267,8 @@ class TestInterface(unittest.TestCase):
         toc = guide.contents(md)
         heads = [ln for ln in md.split("\n") if ln.startswith("#")]
         self.assertEqual([s["title"] for s in toc], [h[3:].strip() for h in heads if h.startswith("## ")])
+        self.assertTrue(toc[0]["title"].startswith("Быстрая помощь"))        # окно и страница ставят её перед оглавлением
+        self.assertFalse(any(i["codes"] for i in toc[0]["items"]))
         for s in toc:
             for i in s["items"]:
                 self.assertIn(i["title"].split()[0], heads[i["n"]].replace("*", ""))
@@ -277,7 +279,7 @@ class TestInterface(unittest.TestCase):
 
         def first(query):
             return [a["title"] for a in guide.search(idx, query, 3)]
-        self.assertIn("Провисание", first("скучно в середине"))              # жалоба из «Что болит»
+        self.assertIn("Провисание", first("скучно в середине"))              # жалоба из «Быстрой помощи»
         self.assertIn("Правило трёх", first("как сделать смешно"))
         self.assertEqual(first("Хронотопа")[:1], ["Хронотоп"])               # другое окончание
         self.assertEqual(first("как это сделать"), [])                       # одни служебные слова

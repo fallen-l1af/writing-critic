@@ -164,6 +164,8 @@ dialog .main { background: #2f4a3a; }
 #guide[open] { display: flex; flex-direction: column; }
 #guide > header { flex-wrap: wrap; }
 #guide > header span { display: flex; flex-wrap: wrap; gap: 5px; }
+#guide > header > span { flex-basis: 100%; }
+#guide > header span span { margin-left: auto; }
 #guide search { flex-basis: 100%; }
 #guide [hidden] { display: none; }
 #guide search input { width: 100%; }

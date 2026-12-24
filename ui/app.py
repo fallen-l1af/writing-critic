@@ -2399,7 +2399,7 @@ class App(tk.Tk):
         if contents:
             tk.Button(btns, text="Оглавление", command=lambda: t.yview("toc"), bg="#2a2f40",
                       fg=WHITE, relief="flat", padx=12, pady=4).pack(side="left", padx=(14, 0))
-            tk.Button(btns, text="Что болит", command=lambda: self._guide_go(t, contents[-1]["n"]), bg="#2a2f40",
+            tk.Button(btns, text="Быстрая помощь", command=lambda: self._guide_go(t, contents[0]["n"]), bg="#2a2f40",
                       fg=WHITE, relief="flat", padx=12, pady=4).pack(side="left", padx=(4, 0))
             self._guide_search(w, guide.index(txt), lambda n: self._guide_go(t, n))
         fr = tk.Frame(w, bg=PANEL); fr.pack(fill="both", expand=True)
@@ -2460,7 +2460,7 @@ class App(tk.Tk):
                 b.pack(fill="x", pady=1)
                 b.bind("<Button-1>", lambda _e, n=h["n"]: pick(n))
             if not hits and guide.stems(query.get()):
-                tk.Label(found, text=self._you("Такой статьи нет. [Попробуй|Попробуйте] другое слово или «Что болит» внизу."),
+                tk.Label(found, text=self._you("Такой статьи нет. [Попробуй|Попробуйте] другое слово или «Быструю помощь» внизу."),
                          bg=PANEL, fg=MUTED, anchor="w").pack(fill="x")
             if found.winfo_children():
                 found.pack(fill="x", pady=(6, 0))
@@ -2471,13 +2471,14 @@ class App(tk.Tk):
         entry.bind("<Return>", lambda _e: [pick(h["n"]) for h in guide.search(index, query.get(), 1)])
         entry.bind("<Escape>", lambda _e: query.set(""))
 
+    @staticmethod
+    def _guide_link(t, tag, command):
+        t.tag_bind(tag, "<Button-1>", lambda _e: command())
+        t.tag_bind(tag, "<Enter>", lambda _e: t.configure(cursor="hand2"))
+        t.tag_bind(tag, "<Leave>", lambda _e: t.configure(cursor=""))
+
     def _contents(self, t, contents):
         """Оглавление: разделы раскрываются, статья открывается по щелчку. n — который это заголовок (метка head{n})."""
-        def link(tag, command):
-            t.tag_bind(tag, "<Button-1>", lambda _e: command())
-            t.tag_bind(tag, "<Enter>", lambda _e: t.configure(cursor="hand2"))
-            t.tag_bind(tag, "<Leave>", lambda _e: t.configure(cursor=""))
-
         def go(n):
             self._guide_go(t, n)
 
@@ -2495,15 +2496,14 @@ class App(tk.Tk):
         t.tag_configure("toc", spacing1=3, spacing3=3)
         t.tag_configure("tocitem", foreground=LINK, lmargin1=36, lmargin2=36, spacing1=3, spacing3=3)
         t.insert("end", "Оглавление\n", ("h2",))
-        for s in contents[-1:] + contents[:-1]:            # «Что болит» — первым и раскрытым, чтобы его заметили (D-256)
-            n, pains = s["n"], s is contents[-1]
-            title = s["title"].partition(". ")[2] if pains else s["title"]
-            t.insert("end", f"{('▾' if pains else '▸') if s['items'] else '  '} {title}\n", ("toc", f"sec{n}"))
-            link(f"sec{n}", lambda n=n, fn=fold if s["items"] else go: fn(n))
-            t.tag_configure(f"items{n}", elide=not pains)
+        for s in contents:
+            n = s["n"]
+            t.insert("end", f"{'▸' if s['items'] else '  '} {s['title']}\n", ("toc", f"sec{n}"))
+            self._guide_link(t, f"sec{n}", lambda n=n, fn=fold if s["items"] else go: fn(n))
+            t.tag_configure(f"items{n}", elide=True)
             for i in [{"title": "Весь раздел", "n": n}] + s["items"] if s["items"] else []:
                 t.insert("end", i["title"] + "\n", ("tocitem", f"items{n}", f"go{n}.{i['n']}"))
-                link(f"go{n}.{i['n']}", lambda n=i["n"]: go(n))
+                self._guide_link(t, f"go{n}.{i['n']}", lambda n=i["n"]: go(n))
         t.insert("end", "\n")
         t.mark_set("toc_end", "end-1c")
         t.mark_gravity("toc_end", "left")
@@ -2515,16 +2515,16 @@ class App(tk.Tk):
         if not nm:
             return None
         cands = [nm] + [nm[:k].rstrip() for k in (24, 16, 10) if len(nm) > k]
-        heads = []
+        heads, start = [], "toc_end" if "toc_end" in t.mark_names() else "1.0"        # «Быстрая помощь» — не статья
         for tag in ("h3", "h2", "h1"):
             r = t.tag_ranges(tag)
-            heads += [(str(a), t.get(a, b).lower()) for a, b in zip(r[::2], r[1::2])]
+            heads += [(str(a), t.get(a, b).lower()) for a, b in zip(r[::2], r[1::2]) if t.compare(a, ">=", start)]
         for c in cands:
             for idx, title in heads:
                 if c.lower() in title:
                     return idx
         for c in cands:                           # запасной путь — любое вхождение
-            pos = t.search(c, "toc_end" if "toc_end" in t.mark_names() else "1.0", stopindex="end", nocase=True)
+            pos = t.search(c, start, stopindex="end", nocase=True)
             if pos:
                 return pos
         return None
@@ -2614,8 +2614,8 @@ class App(tk.Tk):
                 continue
             m = re.match(r"^(#{1,6})\s+(.*)$", s)
             if m:
-                if heads == 1 and contents:
-                    self._contents(t, contents)
+                if contents and heads == contents[1]["n"]:       # «Быстрая помощь» — до оглавления (D-257)
+                    self._contents(t, contents[1:])
                 t.mark_set(f"head{heads}", "end-1c")
                 t.mark_gravity(f"head{heads}", "left")
                 heads += 1
@@ -2640,9 +2640,7 @@ class App(tk.Tk):
                 n = names[part[1:-1]]["n"]
                 part, extra = names[part[1:-1]]["title"], ("guideref", f"ref{n}")
                 t.tag_configure("guideref", foreground=LINK)
-                t.tag_bind(f"ref{n}", "<Button-1>", lambda _e, n=n: self._guide_go(t, n))
-                t.tag_bind(f"ref{n}", "<Enter>", lambda _e: t.configure(cursor="hand2"))
-                t.tag_bind(f"ref{n}", "<Leave>", lambda _e: t.configure(cursor=""))
+                self._guide_link(t, f"ref{n}", lambda n=n: self._guide_go(t, n))
             if part.startswith("**") and part.endswith("**") and len(part) > 4:
                 part, extra = part[2:-2], ("bold",)
             elif part.startswith("*") and part.endswith("*") and len(part) > 2:

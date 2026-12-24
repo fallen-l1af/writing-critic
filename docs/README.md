@@ -45,7 +45,7 @@
 - **Стикерпак Telegram** из `cartoonish_2`: `python ui/make_stickers.py` → `ui/stickers/cartoonish_2/`
   (16 стикеров 512×512 PNG на тёмном фоне: рамка, пунктир, подпись; открытые и закрытые глаза); готовый набор: <https://t.me/addstickers/Writing_critic>; загрузка — через @Stickers, см. `docs/STICKERS.md`.
 - **Методичка** (`docs/WRITING_GUIDE.md`, D-254): по статье на каждую из 191 концепции; замысел — `docs/GUIDE_VISION.md`. Примеры из рассказов
-  дословные (проверяет линтер), с пояснением и названием произведения. Последний раздел — «Что болит»: от жалобы к статьям; в оглавлении он первый и раскрыт (D-256). Поиск — в окне и на
+  дословные (проверяет линтер), с пояснением и названием произведения. Перед оглавлением — «Быстрая помощь»: от жалобы к статьям (D-257). Поиск — в окне и на
   странице; код статьи в тексте показан ссылкой с её названием. Голос и советник получают статьи о самих находках, а не начало раздела.
 - **Ссылки на методичку** (D-214): термины из `concepts/guide_terms.txt` в отзыве и в диалоге становятся ссылками; ставит их код (`critic/guide.py`), одна на статью, внутри цитат — нет. Щелчок открывает статью с верхней строки окна. Коды `§STR-001` и `§Раздел` тоже работают.
 - **Лист эмоций** выбирается в окне (настройки): **отрендеренные** листы (`ui/sheets/rendered/`, имя = имя файла; `cartoonish_2_render` по умолчанию) / свои PNG-наборы. Процедурные `cartoonish_1/2` в UI не показываются (D-77). Шаблон — `ui/sheets_template.png`
@@ -216,7 +216,7 @@ python -m unittest discover -s tests
 | **Концепция** (`concepts.txt`) | `meta.count` → кто её проверяет: ось в `labels.txt` или код → статья в `WRITING_GUIDE.md` → термины в `guide_terms.txt` → пример в `examples.txt` → генераторы: `bibliography.txt`, `coverage.txt`, `TAGS.md` |
 | **Тег** (`tag_dictionary`) | `TAGS.md` (генератор) → меню в `labels.txt`, если это новая грань |
 | **Ось** (`labels.txt`) | `meta` → концепции оси → `praise` и `advice` → примеры с `label` → порядок в `critic/chunks.py` (`AXIS_ORDER`) → вес в `rubric.txt` |
-| **Статья методички** | `GUIDE_VISION.md` (состав) → `guide_terms.txt` → жалоба в разделе «Что болит» → `covers` рассказа в `literature.txt` → та же мысль в `concepts.txt` |
+| **Статья методички** | `GUIDE_VISION.md` (состав) → `guide_terms.txt` → жалоба в «Быстрой помощи» → `covers` рассказа в `literature.txt` → та же мысль в `concepts.txt` |
 | **Рассказ** (`fixtures/sources/`) | `fixtures/manifest.txt` → `literature.txt` → при пользе `examples.txt`, `quotes.txt` |
 | **Пример** (`examples.txt`) | `covers` в `literature.txt` → `coverage.txt` |
 | **Цитата для голоса** (`quotes.txt`) | рассказ есть в `manifest.txt`; оси в `shows` есть в `labels.txt` |

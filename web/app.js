@@ -1,6 +1,6 @@
 // Страница: чат, лицо, облачко. Разбор и тексты промптов — в critic/ (через worker.js и bridge.py).
 
-import { $, address, button, el, trash, you } from "./dom.js?v=__VERSION__";
+import { $, address, button, el, link, trash, you } from "./dom.js?v=__VERSION__";
 import * as settings from "./settings.js?v=__VERSION__";
 import * as sheets from "./sheets.js?v=__VERSION__";
 import * as store from "./store.js?v=__VERSION__";
@@ -197,7 +197,7 @@ function critic(blocks, raw) {
     img.src = faceUrl(mood);
     img.alt = mood;
     box.append(el("div", "block", img, el("div", "", ...parts.map(([s, ref]) =>
-      ref ? button(s, () => openGuide(ref), "ref") : s))));
+      ref ? link(s, () => openGuide(ref)) : s))));
   }
   box.append(copyMark(raw));
   add(box, true);
@@ -537,15 +537,13 @@ function contentsOf(list, heads) {
   const go = ({ title, n }) => button(title, () => goTo(heads[n]), "ref");
   const part = (s) => (s.items.length
     ? el("details", "", el("summary", "", s.title), go({ title: "Весь раздел", n: s.n }), ...s.items.map(go)) : el("p", "", go(s)));
-  const last = list.at(-1), pains = part({ ...last, title: last.title.replace(/^\d+\. /, "") });
-  pains.open = true;                                    // «Что болит» — первым и раскрытым, чтобы его заметили (D-256)
-  return el("nav", "", el("h4", "", "Оглавление"), pains, ...list.slice(0, -1).map(part));
+  return el("nav", "", el("h4", "", "Оглавление"), ...list.map(part));
 }
 
 function renderGuide(md, contents) {
   const out = [], refs = {};
   for (const { title, n, codes } of (contents || []).flatMap((s) => s.items))         // код статьи в тексте — ссылка с её названием
-    for (const c of codes) refs[c] = () => button(title, () => goTo(headings()[n]), "ref");
+    for (const c of codes) refs[c] = () => link(title, () => goTo(headings()[n]));
   for (const ln of md.split("\n").map((s) => s.trimEnd()).filter((s) => s && s !== "---")) {
     const h = ln.match(/^(#{1,6})\s+(.*)$/);
     out.push(h ? el(`h${Math.min(h[1].length, 3) + 2}`, "", ...inline(h[2]))
@@ -554,14 +552,14 @@ function renderGuide(md, contents) {
   }
   if (contents) {
     const heads = out.filter((e) => /^H\d$/.test(e.tagName));
-    out.splice(out.indexOf(heads[1]), 0, contentsOf(contents, heads));
+    out.splice(out.indexOf(heads[contents[1].n]), 0, contentsOf(contents.slice(1), heads));      // «Быстрая помощь» — до оглавления (D-257)
   }
   $("article", guide).replaceChildren(...out);
 }
 
 // Методичка и рассказ о бесплатных моделях открываются в одном окне.
 function showDoc(title, md, contents) {
-  for (const id of ["#to-contents", "#to-pains", "#guide search"]) $(id).hidden = !contents;
+  for (const id of ["#to-contents", "#to-help", "#guide search"]) $(id).hidden = !contents;
   if ($("h2", guide).textContent !== title) {
     $("h2", guide).textContent = title;
     renderGuide(md, contents);
@@ -570,7 +568,7 @@ function showDoc(title, md, contents) {
   guide.showModal();
 }
 
-// Место в методичке по коду статьи или названию раздела: сначала среди заголовков (как в окне).
+// Место в методичке по коду статьи или названию раздела: сначала среди заголовков, после оглавления (как в окне).
 function openGuide(name) {
   showDoc("Методичка: как писать, чтобы работало", about.guide, about.contents);
   $(".hit", guide)?.classList.remove("hit");
@@ -581,7 +579,7 @@ function openGuide(name) {
     .map((s) => s.toLowerCase());
   for (const sel of ["h5", "h4", "h3", "p"])
     for (const f of find)
-      for (const e of guide.querySelectorAll(`article ${sel}`))
+      for (const e of guide.querySelectorAll(`article > nav ~ ${sel}`))
         if (e.textContent.toLowerCase().includes(f)) {
           goTo(e);
           return;
@@ -613,7 +611,7 @@ function showFound() {
     goTo(headings()[a.n]);
   }, "ref")),
     ...(!hits.length && stems(query).length
-      ? [el("p", "note", you("Такой статьи нет. [Попробуй|Попробуйте] другое слово или «Что болит»."))] : []));
+      ? [el("p", "note", you("Такой статьи нет. [Попробуй|Попробуйте] другое слово или «Быструю помощь»."))] : []));
 }
 $("#find").oninput = showFound;
 $("#find").onkeydown = (e) => {
@@ -622,7 +620,7 @@ $("#find").onkeydown = (e) => {
   $("#found").replaceChildren();
   goTo(headings()[first.n]);
 };
-$("#to-pains").onclick = () => goTo(headings()[about.contents.at(-1).n]);
+$("#to-help").onclick = () => goTo(headings()[about.contents[0].n]);
 $("#open-guide").onclick = () => openGuide();
 $("#open-free").onclick = ({ currentTarget: b }) => showDoc(b.textContent, about.freeDoc);
 $("#wide-guide").onclick = ({ currentTarget: b }) => {
