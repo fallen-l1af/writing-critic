@@ -1,0 +1,42 @@
+# Время разбора на бесплатной модели от длины рассказа (D-248): запускается вручную. Секунды складываются в ветку gemma-time,
+# следующий запуск продолжает с того же места. Рассказы — только из concepts/fixtures (public domain).
+name: Время разбора
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: temperature
+
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      - run: pip install PyYAML
+      - name: Ветка с замерами
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git fetch origin gemma-time; then
+            git worktree add -B gemma-time out FETCH_HEAD
+          else
+            git worktree add --orphan -b gemma-time out
+          fi
+      - name: Замер
+        env:
+          REQUESTY_FREE_KEY: ${{ secrets.REQUESTY_FREE_KEY }}
+        run: |
+          save() {
+            python tools/time_report.py report --out out > "$RUNNER_TEMP/report.md" && mv "$RUNNER_TEMP/report.md" out/report.md || true
+            git -C out add -A && git -C out commit -qm "Замеры времени" && git -C out push -q origin gemma-time || true
+          }
+          python tools/time_report.py run --out out --hours 5 & job=$!
+          while kill -0 $job 2>/dev/null; do sleep 180; save; done
+          code=0; wait $job || code=$?; save; exit $code
