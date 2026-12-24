@@ -1,0 +1,41 @@
+# =====================================================================
+# INTENT EXPECTED — ожидаемый замысел рассказов для пробы (docs/CRITIC_PLAN.md, этап 1), YAML
+# ---------------------------------------------------------------------
+# Записано до запуска модели, 2026-12-24. Первое значение — главное ожидание, остальные тоже считаем верными (не больше двух).
+# Составил Claude; автор проекта может поправить. Значения — из concepts/intent.txt.
+# =====================================================================
+
+stories:
+  ru-PD_chekhov-tolsty-i-tonkiy:
+    {feeling: [laughter, sadness, reflection], support: [idea, hero, event], hero: [type, same], attitude: [mockery, judgement],
+     world: [background], idea: [between-lines], ending: [closed, circle]}
+  ru-PD_chekhov-hameleon:
+    {feeling: [laughter, reflection], support: [hero, idea, joke], hero: [same, type], attitude: [mockery, judgement],
+     world: [background, pressure], idea: [between-lines], ending: [circle, closed]}
+  ru-PD_chekhov-smert-chinovnika:
+    {feeling: [laughter, sadness, reflection], support: [hero, event, joke], hero: [type, breaks, same], attitude: [mockery],
+     world: [background, pressure], idea: [between-lines], ending: [turn, closed]}
+  ru-PD_chekhov-toska:
+    {feeling: [sadness], support: [hero, mood], hero: [same, breaks], attitude: [sympathy],
+     world: [pressure, background], idea: [between-lines], ending: [closed, turn]}
+  ru-PD_bunin-legkoe-dyhanie:
+    {feeling: [sadness, reflection, delight], support: [hero, mood, idea], hero: [breaks, same], attitude: [sympathy, neutral],
+     world: [background], idea: [between-lines, open-question], ending: [circle, open]}
+  ru-PD_poe-serdce-oblichitel:
+    {feeling: [fear, anxiety], support: [hero, mood], hero: [breaks], attitude: [neutral, judgement],
+     world: [background], idea: [between-lines, pleasure], ending: [turn, closed]}
+  ru-PD_reid-legenda-o-belom-kone:
+    {feeling: [wonder, delight], support: [mystery, event], hero: [same, type], attitude: [sympathy, neutral],
+     world: [place, fable], idea: [pleasure, open-question], ending: [open, circle]}
+  ru-PD_saltykov-muzhik-dvuh-generalov:
+    {feeling: [laughter, anger, reflection], support: [idea, joke], hero: [type, same], attitude: [mockery, judgement],
+     world: [fable], idea: [between-lines, moral], ending: [closed, circle]}
+  ru-PD_wells-krasnaya-komnata:
+    {feeling: [fear, anxiety], support: [mood, mystery, event], hero: [changes, breaks], attitude: [neutral, sympathy],
+     world: [pressure, strange], idea: [moral, between-lines], ending: [turn, closed]}
+  ru-PD_verne-v-2889-godu:
+    {feeling: [wonder, delight, laughter], support: [world], hero: [eyes, type, same], attitude: [neutral, mockery],
+     world: [place], idea: [pleasure, between-lines], ending: [turn, closed]}
+  # начало «Старости» до середины: проверяем только финал
+  ru-PD_chekhov-starost-otryvok:
+    {ending: [excerpt, cut]}
