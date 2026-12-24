@@ -169,5 +169,15 @@
   "notes": [],
   "genre": 65,
   "judge": 273
+ },
+ {
+  "story": "ru-PD_chekhov-shvedskaya-spichka",
+  "chars": 34595,
+  "ok": false,
+  "error": "HTTP 429: {\"error\":{\"origin\":\"provider\",\"message\":\"The provider is rate-limiting requests for this model. All fallbacks were exhausted, retry shortly or add more providers/models to your routing polic",
+  "total": 327,
+  "notes": [],
+  "genre": 53,
+  "judge": 274
  }
 ]
