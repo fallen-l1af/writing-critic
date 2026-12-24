@@ -34,7 +34,10 @@ def seconds(chars, cfg, past=()):
 
 
 def words(sec):
-    n = max(1, math.ceil(sec / 60))
+    """До полуминуты, всегда вверх: просьба автора, чтобы медлительность модели огорчала меньше."""
+    n, half = divmod(max(1, math.ceil(sec / 30)), 2)
+    if half:
+        return f"до {n},5 минуты" if n else "до полуминуты"
     return f"до {n} " + ("минуты" if n % 10 == 1 and n % 100 != 11 else "минут")
 
 

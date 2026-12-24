@@ -244,15 +244,15 @@ class TestBridge(unittest.TestCase):
         got = self.page.expect("а" * 5000, [])
         start, per_1000 = config.free_services()["requesty"]["seconds"]
         self.assertAlmostEqual(timing.seconds(5000, self.page._cfg()), 1.2 * (start + 5 * per_1000))
-        self.assertEqual((got["wait"], got["line"]), ("обычно до 9 минут", "Разбор такого рассказа обычно занимает до 9 минут."))
+        self.assertEqual((got["wait"], got["line"]), ("обычно до 8,5 минуты", "Разбор такого рассказа обычно занимает до 8,5 минуты."))
         self.assertIn("не по силам", self.page.expect("а" * 20001, [])["line"])
         own = {"models": {"judge": "a", "voice": "b"}, "params": {"n_runs_min": 2, "n_runs_max": 5}, "providers": {"slot1": {}},
                "roles": {"judge": "slot1", "voice": "slot1"}}
         self.assertEqual(timing.expect("а" * 90000, own), {"line": "", "wait": "", "key": "a | b | 2-5"})
         past = [{"key": "a | b | 2-5", "sec": s} for s in (9999, 100, 100, 100, 100, 100)] + [{"key": "другие", "sec": 1}]
         self.assertAlmostEqual(timing.seconds(100, own, past), 120)
-        self.assertEqual([timing.words(s) for s in (5, 60, 61, 1250)],
-                         ["до 1 минуты", "до 1 минуты", "до 2 минут", "до 21 минуты"])
+        self.assertEqual([timing.words(s) for s in (5, 60, 61, 91, 1250)],
+                         ["до полуминуты", "до 1 минуты", "до 1,5 минуты", "до 2 минут", "до 21 минуты"])
 
     def test_open_file(self):
         def opened(data):
