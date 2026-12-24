@@ -21,7 +21,7 @@ sys.path.insert(0, str(ROOT))
 from critic import config, pipeline, provider  # noqa: E402
 
 PD = ROOT / "concepts/fixtures/sources/pd"
-SIZES = [2000, 4500, 8000, 12000, 17000, 22000, 28000, 36000, 45000]
+SIZES = [2000, 4500, 8000, 12000, 17000, 19500]            # длиннее бесплатная модель не принимает
 
 
 def free_config():
@@ -87,6 +87,7 @@ def do_run(args):
     path = Path(args.out) / "times.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     done = json.loads(path.read_text(encoding="utf-8")) if path.exists() else []
+    done = [d for d in done if "asks" in d]                 # прежние замеры ждали отказов, которых больше нет (D-250)
     cfg, until = free_config(), time.time() + 3600 * args.hours
     for size, story in plan(args.per_size):
         if time.time() > until or any(d["story"] == story.stem and d["ok"] for d in done):

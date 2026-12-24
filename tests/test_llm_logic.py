@@ -527,6 +527,34 @@ class TestAdvice(unittest.TestCase):
         self.assertNotIn("превращается в мораль", menu)
         self.assertNotIn("'big'", menu)
 
+    def test_free_model_gets_only_what_it_accepts(self):
+        """Велик запрос — без рассказа; велик и так — отказ сразу, без четырёх минут ожидания (D-250)."""
+        from critic import chunks
+        import critic.provider as prov
+
+        class P(prov.OpenAIProvider):
+            seen = []
+
+            def chat(self, model, msgs, **kw):
+                self.seen.append(prov.size(msgs))
+                return "[придирчива] " + "Ответ. " * 300
+
+        sc = {"critique_significant": [self._entry("arc", "agency", "low")]}
+        p = P("https://a/v1", "key")
+        kw = {"chunks": chunks.build(sc), "advice": self.advice, "story": "а" * 9000}
+        voice.compose(p, "m", sc, **kw)
+        full, again = p.seen
+        self.assertGreater(again, full)
+        P.seen, p.request_max = [], full
+        voice.compose(p, "m", sc, **kw)
+        self.assertEqual(p.seen[0], full)
+        self.assertLess(p.seen[1], full)                      # переписать просим уже без рассказа
+        real = prov.OpenAIProvider("https://a/v1", "key")
+        real.request_max = 10
+        with mock.patch.object(prov, "_post") as post, self.assertRaisesRegex(ProviderError, "слишком длинный"):
+            real.chat("m", [{"role": "user", "content": "а" * 11}])
+        post.assert_not_called()
+
     def test_compose_gets_form_advice_and_story(self):
         from critic import chunks
 

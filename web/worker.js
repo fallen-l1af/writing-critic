@@ -81,7 +81,8 @@ async function ask({ url, headers, body: question, timeout, retries, finish: wor
   let body = cured.get(same) || question, heat = body.temperature, circles = 0, finish = null, lucky = false;
   for (let attempt = 0; ; attempt++) {
     const res = await post(url, headers, body, timeout, tell);
-    if (/^HTTP 429/.test(res.error) && !res.error.includes("insufficient_quota")) {
+    const hopeless = body === finish && heat !== undefined;       // с раздумьями запрос стал велик: ждать без толку (D-250)
+    if (/^HTTP 429/.test(res.error) && !hopeless && !res.error.includes("insufficient_quota")) {
       if (waits.length) {
         tell(`сервис просит подождать, повторю через ${waits[0]} с`);
         await pause(1000 * waits.shift());
@@ -90,7 +91,7 @@ async function ask({ url, headers, body: question, timeout, retries, finish: wor
       }
       res.again = false;
     }
-    if (body === finish && (res.data ? !complete(res.data) : /^HTTP 400/.test(res.error)))     // не умеет отвечать без раздумий
+    if (body === finish && (res.data ? !complete(res.data) : /^HTTP 4(00|29)/.test(res.error)))     // не умеет отвечать без раздумий или не принял их
       Object.assign(res, { data: null, error: "модель ходит по кругу в раздумьях", again: true, circle: true });
     if ((res.circle || res.broken && must.length) && !finish && res.thoughts && decided(must, res.thoughts)) {
       tell(res.circle ? "модель пошла по кругу, прошу ответить по её раздумьям"

@@ -112,12 +112,13 @@ def _post(url, headers, body, timeout, retries):
         except urllib.error.HTTPError as e:
             detail = e.read().decode("utf-8", "replace")[:400]
             last = ProviderError(f"HTTP {e.code}: {detail}")
-            if e.code == 429 and waits and "insufficient_quota" not in detail:
+            hopeless = body is finish and heat is not None         # с раздумьями запрос стал велик: ждать без толку (D-250)
+            if e.code == 429 and waits and not hopeless and "insufficient_quota" not in detail:
                 tell(f"сервис просит подождать, повторю через {waits[0]} с")
                 time.sleep(waits.pop(0))
                 continue
             again = e.code in (500, 502, 503, 504)
-            circled = body is finish and e.code == 400            # не умеет отвечать без раздумий
+            circled = body is finish and e.code in (400, 429)     # не умеет отвечать без раздумий или не принял их
         except Circle as e:
             last, circled = ProviderError(str(e)), True
             if finish is None and e.thoughts and decided(question, e.thoughts):
@@ -240,10 +241,15 @@ def parallel(fn, n):
         return list(ex.map(run, range(n)))
 
 
+def size(messages):
+    return sum(len(str(m.get("content") or "")) for m in messages)
+
+
 class OpenAIProvider:
     """OpenAI-совместимый endpoint: /chat/completions + Authorization: Bearer."""
 
     kind = "openai"
+    request_max = None               # знаков в запросе, больше бесплатный сервис не примет (D-250)
 
     def __init__(self, base_url, api_key, timeout=90, retries=1):
         if not base_url:
@@ -261,6 +267,9 @@ class OpenAIProvider:
              timeout=None):
         if not model:
             raise ProviderError("Не задан id модели в config.toml [models]")
+        if self.request_max and size(messages) > self.request_max:
+            raise ProviderError("Текст слишком длинный для бесплатной модели: ей по силам рассказы примерно до 20 000 знаков. "
+                                "[Сократи|Сократите] его или [выбери|выберите] другую модель в «Модели и провайдеры».")
         body = {"model": model, "messages": messages, "temperature": temperature}
         if json_mode:
             body["response_format"] = {"type": "json_object"}

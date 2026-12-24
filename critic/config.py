@@ -152,9 +152,14 @@ def roles(cfg):
 
 def free_judge(cfg):
     """Судит ли бесплатная модель «Провайдера 0», на любом слоте: её прогоны совпадают дословно, хватает одного (D-242)."""
-    p = providers(cfg).get(roles(cfg)["judge"]) or {}
-    model, url = (cfg.get("models") or {}).get("judge"), (p.get("base_url") or "").rstrip("/")
-    return any(model in s["judge"] and url == s["base_url"].rstrip("/") for s in free_services().values())
+    return bool(free_service(cfg, "judge"))
+
+
+def free_service(cfg, role):
+    """Сервис бесплатных моделей, если роль отдана его модели, на любом слоте; иначе {}."""
+    p = providers(cfg).get(roles(cfg)[role]) or {}
+    model, url = (cfg.get("models") or {}).get(role), (p.get("base_url") or "").rstrip("/")
+    return next((s for s in free_services().values() if model in s[role] and url == s["base_url"].rstrip("/")), {})
 
 
 def provider_for(cfg, role="judge"):
@@ -170,9 +175,11 @@ def provider_for(cfg, role="judge"):
         if not key:
             raise prov.ProviderError(f"Нужен бесплатный ключ {p['label']}: [открой|откройте] настройки → "
                                      "«Модели и провайдеры» → «Провайдер 0».")
-    return prov.make_provider(p.get("kind"), url, key,
-                              timeout=max(prm.get("llm_timeout", 90), p.get("timeout", 0)),
-                              retries=prm.get("llm_retries", 1))
+    client = prov.make_provider(p.get("kind"), url, key,
+                                timeout=max(prm.get("llm_timeout", 90), p.get("timeout", 0)),
+                                retries=prm.get("llm_retries", 1))
+    client.request_max = free_service(cfg, role if role == "judge" else "voice").get("request_max")
+    return client
 
 
 DEFAULT_USER = {"name": "Даша", "gender": "f", "pet_names_on": True,
