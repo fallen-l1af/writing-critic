@@ -99,6 +99,7 @@ POSITIVES = ["восторг", "умилена", "внимательна"]
 NEGATIVES = ["скептична", "придирчива", "обижена", "задумчива", "озорство"]
 MISCHIEF_MAX = 1.0             # с: «озорство» — не дольше 1 секунды
 SEL_DARKEN = 0.8               # выделение: во сколько раз темнее фон сообщения
+FREE_DOC = "Как выбирали бесплатную модель"
 WHEEL = ("<MouseWheel>", "<Button-4>", "<Button-5>")   # колесо: Tk 9 и Tk 8.6 на Linux
 TYPING_MOODS = ["умилена", "внимательна", "скептична", "озорство"]  # разрешены при наборе текста
 TYPING_CALM = ["умилена", "внимательна"]        # «спокойные» при наборе
@@ -1949,6 +1950,9 @@ class App(tk.Tk):
             model_cb[role] = combo(row, width=36, state="normal", textvariable=model[role])
             model_cb[role].pack(side="left", fill="x", expand=True, padx=4)
         lab(box, "Какие модели здесь предлагать, настраивается у каждого провайдера ниже: «Модели».")
+        if free:
+            tk.Button(box, text=FREE_DOC, bg="#2a2f40", fg=WHITE, relief="flat", padx=10, pady=2,
+                      command=lambda: self.open_guide(name="FREE_MODELS.md", title=FREE_DOC)).pack(anchor="w", pady=(6, 0))
 
         # --- провайдеры: выключенный свёрнут в строку, но всё введённое хранится
         def block(slot, title):
@@ -2216,14 +2220,14 @@ class App(tk.Tk):
         except Exception: pass
         w.deiconify()
 
-    def open_guide(self, anchor=None):
-        """Показать методичку (docs/WRITING_GUIDE.md). `anchor` — ID концепции (напр. STR-001):
+    def open_guide(self, anchor=None, name="WRITING_GUIDE.md", title="Методичка: как писать, чтобы работало"):
+        """Показать методичку или другой документ из docs/. `anchor` — ID концепции (напр. STR-001):
         окно откроется на нужном месте и подсветит его."""
-        path = os.path.join(ROOT, "docs", "WRITING_GUIDE.md")
+        path = os.path.join(ROOT, "docs", name)
         try:
             txt = open(path, encoding="utf-8").read()
         except Exception as e:
-            self._sys(f"Не удалось открыть методичку: {e}")
+            self._sys(f"Не удалось открыть «{title}»: {e}")
             return
         # переиспользуем уже открытое окно методички
         gw = getattr(self, "_guide_win", None)
@@ -2237,7 +2241,7 @@ class App(tk.Tk):
         self._guide_win = w
         try: w.transient(self)          # диалог главного окна — не «отдельное окно» для WM
         except Exception: pass
-        w.title("Методичка: как писать, чтобы работало")
+        w.title(title)
         w.geometry("820x760")
         w.minsize(520, 420)
         w.configure(bg=PANEL)

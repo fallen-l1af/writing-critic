@@ -130,6 +130,7 @@ class Page:
         pref = knowledge.preferred_folders()
         return {"free": {"service": name, "models": list(dict.fromkeys(svc["judge"] + svc["voice"])),
                          **{f: svc[f] for f in ("judge", "label", "base_url", "key_url", "about", "steps", "privacy")}},
+                "freeDoc": (config.ROOT / "docs/FREE_MODELS.md").read_text(encoding="utf-8"),
                 "own": {"label": own.get("label", ""), "url": own.get("base_url", "")},
                 "models": {"openai": config.MODELS, "anthropic": config.CLAUDE_MODELS,
                            "voice_first": config.VOICE_FIRST},

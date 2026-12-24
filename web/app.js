@@ -448,9 +448,19 @@ function renderGuide(md) {
   $("article", guide).replaceChildren(...out);
 }
 
+// Методичка и рассказ о бесплатных моделях открываются в одном окне.
+function showDoc(title, md) {
+  if ($("h2", guide).textContent !== title) {
+    $("h2", guide).textContent = title;
+    renderGuide(md);
+    $("article", guide).scrollTop = 0;
+  }
+  guide.showModal();
+}
+
 // Место в методичке по коду статьи или названию раздела: сначала среди заголовков (как в окне).
 function openGuide(name) {
-  guide.showModal();
+  showDoc("Методичка: как писать, чтобы работало", about.guide);
   $(".hit", guide)?.classList.remove("hit");
   if (!name) return;
   const find = [name, ...[24, 16, 10].filter((n) => name.length > n).map((n) => name.slice(0, n).trimEnd())]
@@ -465,6 +475,7 @@ function openGuide(name) {
         }
 }
 $("#open-guide").onclick = () => openGuide();
+$("#open-free").onclick = ({ currentTarget: b }) => showDoc(b.textContent, about.freeDoc);
 $("#wide-guide").onclick = ({ currentTarget: b }) => {
   const art = $("article", guide), top = art.getBoundingClientRect().top;
   const seen = [...art.children].find((e) => e.getBoundingClientRect().bottom > top);        // не терять место
@@ -490,7 +501,6 @@ try {
   } });
   const old = lastTime();
   if (!old?.page) await fresh();
-  renderGuide(about.guide);
   loading.remove();
   if (old?.page) await resume(old);
   else text.value ||= old?.draft || "";

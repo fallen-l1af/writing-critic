@@ -113,6 +113,7 @@ python -m unittest discover -s tests
 | `docs/PERSONA.md` | тон, меню настроений, приёмы персонажа | проза |
 | `docs/EMOTIONS.md` | эмоции критика и их отображение | проза |
 | `docs/WRITING_GUIDE.md` | методичка: как писать, чтобы работало (в GUI — с рендером Markdown) | проза |
+| `docs/FREE_MODELS.md` | как выбирали бесплатную модель: что проверяли, ограничения (открывается из меню моделей, D-246) | проза |
 | `docs/ARCHITECTURE.md` | компоненты и поток данных | проза + схема |
 | `docs/DECISIONS.md` | журнал решений (ADR) | проза, append |
 | `docs/JOURNAL.md` | хронология, открытые вопросы | проза, append |
