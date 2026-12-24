@@ -125,6 +125,7 @@ async function turn(how) {
   chat.replaceChildren();
   hinted = false;
   try { await how(); } finally { moving = false; begin(false); }
+  howLong();
   jot();
   drawPast();
   lacking("judge", "voice");
@@ -203,19 +204,19 @@ function critic(blocks, raw) {
   add(box, true);
 }
 
-function loader(base) {
+function loader(base, usual = "") {
   const box = sys(""), from = Date.now();
   let step = "";
   box.setAttribute("aria-live", "off");
   const draw = () => {
     const s = Math.floor((Date.now() - from) / 1000);
     const last = chat.scrollHeight - chat.scrollTop - chat.clientHeight < 40;
-    box.textContent = `${base}${step && ` (${step})`}… ${s >= 60 ? `${Math.floor(s / 60)} мин ` : ""}${s % 60} с`;
+    box.textContent = `${base}${step && ` (${step})`}… ${s >= 60 ? `${Math.floor(s / 60)} мин ` : ""}${s % 60} с${usual && `, ${usual}`}`;
     if (last) chat.scrollTop = chat.scrollHeight;                    // строка выросла — не прятать её под поле ввода
   };
   const timer = setInterval(draw, 1000);
   draw();
-  return { step(s) { step = s; }, stop() { clearInterval(timer); } };
+  return { step(s) { step = s; }, usual(s) { usual = s; }, stop() { clearInterval(timer); } };
 }
 
 // ------------------------------------------------------------ лицо
@@ -347,6 +348,28 @@ function explain(failed) {
     403: `${who} не принял ключ. [Проверь|Проверьте], целиком ли он скопирован и доступна ли по нему эта модель.` }[code];
 }
 
+// ------------------------------------------------------------ сколько ждать разбор (D-250)
+const TIMES = "writing-critic-times", TIMES_MAX = 40;
+const times = () => { try { return JSON.parse(localStorage.getItem(TIMES)) || []; } catch { return []; } };
+
+function took(key, sec) {
+  try { localStorage.setItem(TIMES, JSON.stringify([...times(), { key, sec }].slice(-TIMES_MAX))); } catch { /* места нет */ }
+}
+
+async function expect(s) {
+  await ask("call", "setup", settings.wire());
+  return ask("call", "expect", { text: s, past: times() });
+}
+
+async function howLong() {
+  const s = text.value.trim(), story = !busy && s.split(/\s+/).length > STORY_WORDS;
+  const line = story ? (await expect(s).catch(() => ({ line: "" }))).line : "";
+  if (busy || s !== text.value.trim()) return;                                // пока считали, текст изменился
+  $("#how-long").textContent = line;
+  $("#how-long").hidden = !line;
+  $("#free-limit").hidden = !!line || !settings.isFree();
+}
+
 const TASKS = { review: { base: "Разбираю рассказ", show: showReview }, chat: { base: "Диалог", show: showChat } };
 
 async function work(op, name, args) {
@@ -358,13 +381,17 @@ async function work(op, name, args) {
   let res;
   try {
     await ask("call", "setup", settings.wire());
+    const from = Date.now(), wait = name === "review" && op === "run" && await expect(args.text);
+    if (wait) line.usual(wait.wait);
     res = await ask(op, name, args, { progress: line.step, got(a) { Object.assign(kept.job.got, a); keep(); } });
+    if (wait && res.done && !res.done.partial && !args.got) took(wait.key, Math.round((Date.now() - from) / 1000));
   } catch (e) {
     res = { error: `Сбой: ${e.message}` };
   }
   line.stop();
   cloudStop();
   begin(false);
+  howLong();
   const again = () => { box.querySelectorAll("button").forEach((b) => b.remove()); work("retry", name, { job: res.job }); };
   let box;
   if (res.done) {
@@ -388,6 +415,7 @@ function take(empty, ...roles) {
   if (!s) { sys(empty); return ""; }
   if (lacking(...roles)) { settings.openModels(); return ""; }                 // написанное остаётся в поле
   text.value = "";
+  howLong();
   user(s);
   keep({ who: "user", text: s });
   return s;
@@ -442,7 +470,7 @@ let typing;
 text.oninput = () => {
   if (text.value.split(/\s+/).length > STORY_WORDS) storyHint();
   clearTimeout(typing);
-  typing = setTimeout(jot, 500);
+  typing = setTimeout(() => { jot(); howLong(); }, 500);
 };
 addEventListener("pagehide", () => jot());
 
@@ -499,6 +527,7 @@ $("#file").onchange = async ({ target }) => {
     const got = await ask("call", "open", { data: await base64(file) });
     if (got.error) throw new Error(got.error);
     text.value = got.text;
+    howLong();
     keep();
     note.textContent = `Загружен файл: ${file.name}`;
   } catch (e) {
@@ -631,7 +660,7 @@ try {
     if ($(".no-key", chat)) lacking("judge", "voice");
     greet();
     $("#where").textContent = `Рассказ уходит только сюда: ${settings.places()}.`;
-    $("#free-limit").hidden = !settings.isFree();
+    howLong();
   } });
   const old = await lastTime();
   await sheets.start({ chosen: settings.sheetId, save: settings.setSheet, changed: redraw });
@@ -639,6 +668,7 @@ try {
   loading.remove();
   if (old?.page) await resume(old);
   else text.value ||= old?.draft || "";
+  howLong();
   ready = true;
   if (kept.items.length) sys("Это [твой|ваш] прошлый чат. Начать заново — «Новый чат».");
   keep();

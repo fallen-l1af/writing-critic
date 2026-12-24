@@ -905,7 +905,7 @@ class TestWaitingBubble(unittest.TestCase):
         t.quotes = t.quotes[:12]
         got = [t.next() for _ in range(3)]
         self.assertTrue(got[0]["quote"] and got[0]["remark"] == "")
-        self.assertIn(got[2]["remark"], waiting.work_lines())
+        self.assertIn(got[2]["remark"], [waiting.you(x) for x in waiting.work_lines()])
         rest = [t.next() for _ in range(40)]
         self.assertIsNone(rest[-1])                              # всё сказано — молчим
 

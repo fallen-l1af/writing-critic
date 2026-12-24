@@ -15,7 +15,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / "web")]
 
-from critic import config, guide, knowledge, motifs, persona, provider, session, voice  # noqa: E402
+from critic import config, guide, knowledge, motifs, persona, provider, session, timing, voice  # noqa: E402
 
 _own = provider._post, provider.parallel
 import bridge  # noqa: E402  (web/bridge.py; подменяет сеть и потоки в critic.provider)
@@ -238,6 +238,21 @@ class TestBridge(unittest.TestCase):
         self.assertTrue(about["models"]["openai"] and about["models"]["anthropic"] and about["free"]["models"])
         self.assertTrue(any(a["on"] for a in about["authors"]))
         self.assertTrue(all("/pd/" in a["folder"] for a in about["authors"]))
+
+    def test_expected_time(self):
+        """Время обещаем с запасом: у бесплатной модели по замеру, у своей по прошлым разборам (D-250)."""
+        got = self.page.expect("а" * 5000, [])
+        start, per_1000 = config.free_services()["requesty"]["seconds"]
+        self.assertAlmostEqual(timing.seconds(5000, self.page._cfg()), 1.2 * (start + 5 * per_1000))
+        self.assertEqual((got["wait"], got["line"]), ("обычно до 9 минут", "Разбор такого рассказа обычно занимает до 9 минут."))
+        self.assertIn("не по силам", self.page.expect("а" * 20001, [])["line"])
+        own = {"models": {"judge": "a", "voice": "b"}, "params": {"n_runs_min": 2, "n_runs_max": 5}, "providers": {"slot1": {}},
+               "roles": {"judge": "slot1", "voice": "slot1"}}
+        self.assertEqual(timing.expect("а" * 90000, own), {"line": "", "wait": "", "key": "a | b | 2-5"})
+        past = [{"key": "a | b | 2-5", "sec": s} for s in (9999, 100, 100, 100, 100, 100)] + [{"key": "другие", "sec": 1}]
+        self.assertAlmostEqual(timing.seconds(100, own, past), 120)
+        self.assertEqual([timing.words(s) for s in (5, 60, 61, 1250)],
+                         ["до 1 минуты", "до 1 минуты", "до 2 минут", "до 21 минуты"])
 
     def test_open_file(self):
         def opened(data):

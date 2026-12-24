@@ -28,6 +28,10 @@ ui/session.json
 ui/session.tmp
 ui/chats/
 
+# Сколько шли прошлые разборы (D-250).
+ui/times.json
+ui/times.tmp
+
 # Python
 __pycache__/
 *.pyc

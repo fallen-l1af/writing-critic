@@ -36,7 +36,7 @@ import sheets as sheets_mod  # noqa: E402  (ui/sheets.py)
 import text_size  # noqa: E402  (ui/text_size.py)
 from bubble import Bubble  # noqa: E402  (ui/bubble.py)
 from past import PastChats  # noqa: E402  (ui/past.py)
-from critic import address, config, guide, persona, petnames, pipeline, provider, reader, session  # noqa: E402
+from critic import address, config, guide, persona, petnames, pipeline, provider, reader, session, timing  # noqa: E402
 from critic import motifs as motifs_mod  # noqa: E402
 from critic import knowledge  # noqa: E402
 from critic.config import MODELS, VOICE_FIRST  # noqa: E402
@@ -95,6 +95,7 @@ class TkAdapter:
 
 SESSION_FILE = os.path.join(HERE, "session.json")     # открытый чат
 CHATS_DIR = os.path.join(HERE, "chats")               # прошлые чаты (D-249)
+TIMES_FILE = os.path.join(HERE, "times.json")         # сколько шли прошлые разборы (D-250)
 IDLE_HOLD = 10000       # мс: сколько держим реакцию на ответ перед возвратом в idle
 POS_MIN, POS_MAX = 20, 80     # с: удержание положительной эмоции
 NP_MIN, NP_MAX = 2, 10        # с: удержание «рожицы»
@@ -105,6 +106,7 @@ NEGATIVES = ["скептична", "придирчива", "обижена", "з
 MISCHIEF_MAX = 1.0             # с: «озорство» — не дольше 1 секунды
 SEL_DARKEN = 0.8               # выделение: во сколько раз темнее фон сообщения
 FREE_DOC = "Как выбирали бесплатную модель"
+STORY_WORDS = 140              # слов в поле ввода: уже похоже на рассказ
 WHEEL = ("<MouseWheel>", "<Button-4>", "<Button-5>")   # колесо: Tk 9 и Tk 8.6 на Linux
 TYPING_MOODS = ["умилена", "внимательна", "скептична", "озорство"]  # разрешены при наборе текста
 TYPING_CALM = ["умилена", "внимательна"]        # «спокойные» при наборе
@@ -227,6 +229,9 @@ class App(tk.Tk):
         self.input = self._reg(tk.Text(inp, height=6, bg=PANEL, fg=WHITE, wrap="word",
                                        relief="flat", padx=8, pady=6), 12)
         self.input.pack(fill="x")
+        self._how_long = self._reg(tk.Label(inp, bg=CHAT, fg="#e8c27a", anchor="w", justify="left"), 10)
+        self._how_long.bind("<Configure>", lambda e: e.widget.config(wraplength=max(200, e.width - 4)))
+        self._how_job = None
         self._input_hint = self._reg(tk.Label(self.input, text=self._you(INPUT_HINT), bg=PANEL, fg=MUTED, justify="left",
                                               cursor="xterm"), 12)
         self._input_hint.bind("<Button-1>", lambda e: self.input.focus_set())
@@ -2651,16 +2656,39 @@ class App(tk.Tk):
         self._user(text)
         self._keep({"who": "user", "text": text})
         self._begin()
-        self._sys_loading("Разбираю рассказ")
+        cfg = self._review_cfg()
+        wait = timing.expect(text, cfg, self._times())
+        self._sys_loading("Разбираю рассказ" + (wait["wait"] and f", {wait['wait']}"))
+        ctx = {"cfg": cfg, "temperature": cfg["params"].get("temperature", 0.0),
+               "motifs": self._motifs, "key": wait["key"]}
+        self.bubble.start(text, cfg)
+        threading.Thread(target=self._worker_analysis, args=(text, ctx), daemon=True).start()
+
+    def _review_cfg(self):
         cfg = dict(self.cfg)
         cfg["models"] = dict(self.pc["models"])
         cfg["models"]["judge"] = self.m_judge.get()
         cfg["models"]["voice"] = self.m_voice.get()
         cfg["params"] = dict(self.pc["params"])
-        ctx = {"cfg": cfg, "temperature": cfg["params"].get("temperature", 0.0),
-               "motifs": self._motifs}
-        self.bubble.start(text, cfg)
-        threading.Thread(target=self._worker_analysis, args=(text, ctx), daemon=True).start()
+        return cfg
+
+    # --- сколько ждать разбор (D-250)
+    @staticmethod
+    def _times():
+        return session.load(TIMES_FILE).get("items") or []
+
+    def _took(self, key, sec):
+        session.save(TIMES_FILE, {"items": (self._times() + [{"key": key, "sec": round(sec)}])[-timing.KEEP:]})
+
+    def _show_how_long(self):
+        self._how_job = None
+        text = self.input.get("1.0", "end").strip()
+        line = timing.expect(text, self._review_cfg(), self._times())["line"] if len(text.split()) >= STORY_WORDS else ""
+        if line:
+            self._how_long.config(text=line)
+            self._how_long.pack(fill="x", pady=(0, 4), before=self.input)
+        else:
+            self._how_long.pack_forget()
 
     def _refresh_typing(self, _ev=None):
         """«Набор» = в поле есть НЕпробельный текст (одни пробелы/переводы строк не считаются)."""
@@ -2668,6 +2696,9 @@ class App(tk.Tk):
             nonempty = bool(self.input.get("1.0", "end").strip())
         except Exception:
             nonempty = False
+        if self._how_job:
+            self.after_cancel(self._how_job)
+        self._how_job = self.after(400, self._show_how_long)
         was = self._typing
         self._typing = nonempty
         # при начале набора — вернуться к мягкой эмоции, если сейчас «серьёзная»
@@ -2683,7 +2714,7 @@ class App(tk.Tk):
             words = len(self.input.get("1.0", "end").split())
         except Exception:
             return
-        if words >= 140:
+        if words >= STORY_WORDS:
             self._show_story_hint()
 
     def _show_story_hint(self):
@@ -2849,10 +2880,13 @@ class App(tk.Tk):
 
     def _worker_analysis(self, text, ctx):
         try:
+            start = time.monotonic()
             res = pipeline.review(text, cfg=ctx["cfg"],
                                   temperature=ctx["temperature"],
                                   motifs=ctx["motifs"],
                                   progress=self._watch())
+            if res["review"] != pipeline._fallback_review(res["script"]):
+                self._took(ctx["key"], time.monotonic() - start)
             self._post(self._done_analysis, res)
         except ProviderError as e:
             self._post(self._err, f"Ошибка провайдера: {e}")

@@ -12,8 +12,8 @@ import copy
 import hashlib
 import json
 
-from critic import (advisor, config, guide, knowledge, motifs, persona, petnames,
-                    pipeline, provider, reader, session, waiting)
+from critic import (advisor, config, guide, knowledge, motifs, persona, petnames, pipeline,
+                    provider, reader, session, timing, waiting)
 
 EMOTIONS = advisor.EMOTIONS
 
@@ -121,6 +121,10 @@ class Page:
             return {"text": reader.read(base64.b64decode(data))}
         except reader.ReadError as e:
             return {"error": str(e)}
+
+    def expect(self, text, past):
+        """Сколько ждать разбор этого текста (D-250); past — прошлые разборы посетителя, хранит страница."""
+        return timing.expect(text, self._cfg(), past)
 
     def about(self):
         """Что странице нужно знать при запуске."""
