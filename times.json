@@ -159,5 +159,15 @@
   "notes": [],
   "genre": 39,
   "judge": 274
+ },
+ {
+  "story": "ru-PD_wells-ostrov-epiornisa",
+  "chars": 28809,
+  "ok": false,
+  "error": "HTTP 429: {\"error\":{\"origin\":\"provider\",\"message\":\"The provider is rate-limiting requests for this model. All fallbacks were exhausted, retry shortly or add more providers/models to your routing polic",
+  "total": 339,
+  "notes": [],
+  "genre": 65,
+  "judge": 273
  }
 ]
