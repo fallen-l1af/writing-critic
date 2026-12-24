@@ -19,7 +19,7 @@
   </div>
   <div id="settings">
     <details id="chats"><summary></summary><div></div></details>
-    <button id="open-sheet" type="button">Лист персонажа</button>
+    <button id="open-sheet" type="button">Лица персонажа</button>
     <button id="open-persona" type="button">Персонаж: внешность и характер</button>
     <button id="open-user" type="button" data-you="Как к [тебе|вам] обращаться">Как к тебе обращаться</button>
     <button id="open-models" type="button">Модели и провайдеры</button>
@@ -98,13 +98,13 @@
     <h2 tabindex="-1" autofocus>Персонаж: внешность и характер</h2>
     <p class="note">Имя, роль, характер, тон, манера речи и темы шуток: по этому листу критик пишет отзыв и болтает. Правки
       сохраняются сами. Новые темы шуток начнутся в новом чате.</p>
-    <textarea rows="22" spellcheck="false" aria-label="Лист персонажа"></textarea>
+    <textarea rows="22" spellcheck="false" aria-label="Внешность и характер персонажа"></textarea>
     <footer><button class="main">Готово</button><button id="persona-reset" type="button">Вернуть исходного персонажа</button></footer>
   </form>
 </dialog>
 
 <dialog id="sheet">
-  <h2 tabindex="-1" autofocus>Лист персонажа</h2>
+  <h2 tabindex="-1" autofocus>Лица персонажа</h2>
   <p class="note">Все выражения лица критика на одной картинке. Верхний ряд — открытые глаза, нижний — закрытые, для моргания.</p>
   <div class="sheets"></div>
   <h3>Нарисовать свой</h3>
@@ -113,7 +113,7 @@
     <li data-you="[Вставь|Вставьте] по картинке в каждое пунктирное поле: видно будет только то, что внутри. Нижний ряд можно оставить пустым, тогда критик не моргает."></li>
     <li data-you="[Сохрани|Сохраните] картинку целиком, не обрезая, и [загрузи|загрузите] сюда."></li>
   </ol>
-  <p class="bar"><a id="get-template" class="button" download="шаблон листа персонажа.png">Скачать шаблон</a>
+  <p class="bar"><a id="get-template" class="button" download="шаблон лиц персонажа.png">Скачать шаблон</a>
     <button id="load-sheet" type="button">Загрузить свой лист</button>
     <input id="sheet-file" type="file" accept="image/png,image/jpeg,image/webp" hidden></p>
   <p class="note" data-you="Лист хранится только в этом браузере. Если новый персонаж выглядит иначе, [поправь|поправьте] и описание: «Персонаж: внешность и характер»."></p>

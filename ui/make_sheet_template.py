@@ -10,7 +10,7 @@
      открытые глаза, ряд 1 — моргание). Рамку/подписи не трогайте — это оформление.
   3. Сохраните PNG и положите в `ui/sheets/rendered/`; рядом положите копию
      `ui/sheets_template.txt` под именем `<имя_листа>.txt` (в файл листа = имя PNG).
-     Тогда лист появится в списке «Лист эмоций» под своим именем.
+     Тогда лист появится в списке «Лица персонажа» под своим именем.
 
 Запуск:  python ui/make_sheet_template.py
 Вывод:   ui/sheets_template.png (+ ui/sheets_template.txt)
@@ -29,7 +29,7 @@ from sheets import EMOTIONS  # noqa: E402
 
 def build(png_path, txt_path):
     img = L.new_image()
-    d = L.draw_chrome(img, "Шаблон листа персонажа: вставьте по картинке в каждое пунктирное поле, размер не меняйте")
+    d = L.draw_chrome(img, "Шаблон лиц персонажа: вставьте по картинке в каждое пунктирное поле, размер не меняйте")
     for row in range(L.ROWS):
         for col, emo in enumerate(EMOTIONS):
             fx0, fy0, fx1, fy1 = L.field_box(col, row)

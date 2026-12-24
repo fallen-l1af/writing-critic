@@ -579,7 +579,7 @@ class App(tk.Tk):
         self._save_sheet_pref(name)
         self._apply_face_metrics()      # пересобрать картинки лиц под новый лист
         self._draw_face()
-        self._sys(f"Лист эмоций: {name}")
+        self._sys(f"Лица персонажа: {name}")
 
     def _content_bbox(self, images, thresh=18, pad=3):
         """Общий прямоугольник «содержимого» лиц (по всем эмоциям) — чтобы обрезать пустые поля.
@@ -788,7 +788,7 @@ class App(tk.Tk):
                             relief="flat", padx=10, pady=4, anchor="w"),
                   10).pack(anchor="w", pady=(6, 0))
 
-        tk.Label(box, text="Лист эмоций", bg=PANEL, fg=WHITE,
+        tk.Label(box, text="Лица персонажа", bg=PANEL, fg=WHITE,
                  font=("Sans", 10, "bold")).pack(anchor="w", pady=(8, 0))
         self._sheet_var = tk.StringVar(value=self._sheet["name"])
         sheet_cb = ttk.Combobox(box, textvariable=self._sheet_var,
