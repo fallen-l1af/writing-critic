@@ -168,7 +168,7 @@ def provider_for(cfg, role="judge"):
     url, key = p.get("base_url"), load_key(cfg, p.get("key_name") or slot)
     if slot == FREE:
         if not key:
-            raise prov.ProviderError(f"Нужен бесплатный ключ {p['label']}: откройте настройки → "
+            raise prov.ProviderError(f"Нужен бесплатный ключ {p['label']}: [открой|откройте] настройки → "
                                      "«Модели и провайдеры» → «Провайдер 0».")
     return prov.make_provider(p.get("kind"), url, key,
                               timeout=max(prm.get("llm_timeout", 90), p.get("timeout", 0)),
@@ -180,7 +180,7 @@ DEFAULT_USER = {"name": "Даша", "gender": "f", "pet_names_on": True,
 
 
 def load_user(cfg):
-    """Обращение к автору: {name, gender (m|f|n), pet_names_on, pet_names, pet_names_for}.
+    """Обращение к автору: {name, gender (m|f|n), formal (на «вы»), pet_names_on, pet_names, pet_names_for}.
 
     Нет секции [user] → DEFAULT_USER; пустое имя в файле — осознанное «без имени».
     `pet_names_for` — имя, для которого составлен список (сменилось имя — нужен новый).
@@ -189,6 +189,7 @@ def load_user(cfg):
     pets = u.get("pet_names")
     return {"name": str(u.get("name", DEFAULT_USER["name"]) or "").strip(),
             "gender": str(u.get("gender", DEFAULT_USER["gender"]) or "").strip().lower(),
+            "formal": bool(u.get("formal", False)),
             "pet_names_on": bool(u.get("pet_names_on", True)),
             "pet_names": [str(x).strip() for x in pets if str(x).strip()]
                          if isinstance(pets, list) else [],
@@ -198,6 +199,8 @@ def load_user(cfg):
 def _toml(v):
     if isinstance(v, bool):
         return "true" if v else "false"
+    if isinstance(v, int):
+        return str(v)
     if isinstance(v, (list, tuple)):
         return "[" + ", ".join(_toml(x) for x in v) + "]"
     return f'"{_esc(v)}"'
@@ -224,16 +227,16 @@ def _set_in_section(txt, section, values):
 
 
 def save_user(cfg, name="", gender="", pet_names_on=None, pet_names=None,
-              pet_names_for=None, path=None):
+              pet_names_for=None, formal=None, path=None):
     """Записать [user] в user.toml (создать при отсутствии). Поля обращений со значением None не трогаем."""
     p = Path(path) if path else USER_FILE
     values = {"name": str(name or ""), "gender": str(gender or "")}
     for k, v in (("pet_names_on", pet_names_on), ("pet_names", pet_names),
-                 ("pet_names_for", pet_names_for)):
+                 ("pet_names_for", pet_names_for), ("formal", formal)):
         if v is not None:
             values[k] = v
     txt = p.read_text(encoding="utf-8") if p.exists() else \
-        "# Как критик обращается к автору (в .gitignore). Правка: «Как к вам обращаться».\n"
+        "# Как критик обращается к автору (в .gitignore). Правка: «Как к тебе обращаться».\n"
     p.write_text(_set_in_section(txt, "user", values),
                  encoding="utf-8")
     return p
@@ -246,7 +249,6 @@ def provider_conf(cfg):
         "base_url": p.get("base_url", ""),
         "models": cfg.get("models", {}),
         "params": cfg.get("params", {}),
-        "persona": cfg.get("persona", {}),
         "output": cfg.get("output", {}),
         "language": cfg.get("app", {}).get("language", "ru"),
     }
@@ -346,6 +348,15 @@ def save_providers(providers, roles, path=None):
         new = txt.rstrip("\n") + "\n\n" + block + "\n"
     p.write_text(new, encoding="utf-8")
     return p
+
+
+def save_runs(cfg, lo, hi, path=None):
+    """Запомнить, сколько прогонов судьи выбрано в окне (D-251)."""
+    p = Path(path) if path else ROOT / "config.toml"
+    p.write_text(_set_in_section(p.read_text(encoding="utf-8"), "params", {"n_runs_min": lo, "n_runs_max": hi}),
+                 encoding="utf-8")
+    cfg["params"].update(n_runs_min=lo, n_runs_max=hi)
+
 
 def save_models(cfg, judge=None, voice=None, path=None):
     """Записать id моделей ролей в [models] config.toml (аккуратным regex, без перезаписи)."""

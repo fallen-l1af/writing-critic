@@ -99,7 +99,7 @@ class PastChats(tk.Frame):
         for _, make, c in self._rows[self.top:self.top + ROWS]:
             make(self.list, c, fonts).pack(fill="x", pady=1)
         if not self._rows:
-            tk.Label(self.list, text="Здесь появятся ваши разборы и разговоры.", bg=self.bg, fg=self.muted, font=fonts[1],
+            tk.Label(self.list, text=self.app._you("Здесь появятся [твои|ваши] разборы и разговоры."), bg=self.bg, fg=self.muted, font=fonts[1],
                      justify="left", wraplength=max(140, self._width - 10)).pack(anchor="w")
         if len(self._rows) > ROWS:
             self.bar.pack(side="right", fill="y", before=self.list)

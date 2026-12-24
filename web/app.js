@@ -1,15 +1,18 @@
 // Страница: чат, лицо, облачко. Разбор и тексты промптов — в critic/ (через worker.js и bridge.py).
 
-import { $, button, el, trash } from "./dom.js?v=__VERSION__";
+import { $, address, button, el, trash, you } from "./dom.js?v=__VERSION__";
 import * as settings from "./settings.js?v=__VERSION__";
 import * as sheets from "./sheets.js?v=__VERSION__";
 import * as store from "./store.js?v=__VERSION__";
 
-const FACES = __FACES__;
+const FACES = __FACES__, NARROW = matchMedia("(max-width: 760px)");
 const POSITIVE = ["восторг", "умилена", "внимательна"], NEGATIVE = ["скептична", "придирчива", "обижена", "задумчива"];
 const STORY_WORDS = 140, FOLD_AT = 320, IDLE_HOLD = 10000;
-const GREETING = "Если написал что-то крутое, жми «Разобрать рассказ». Если хочешь просто поговорить или обсудить "
-  + "разобранное, не стесняйся — кнопка «Поболтать» для этого и создана.";
+const GREETING = " [написал|написала|получилось|вы написали] что-то крутое, [жми|жмите] «Разобрать рассказ». Если [хочешь|хотите] просто "
+  + "поговорить или обсудить разобранное, не [стесняйся|стесняйтесь] — кнопка «Поболтать» для этого и создана.";
+const TOUCH = matchMedia("(hover: none) and (pointer: coarse)").matches, MAC = /Mac/.test(navigator.platform);
+const HINT = "[Вставь|Вставьте] рассказ и [нажми|нажмите] «Разобрать рассказ» или [напиши|напишите] что угодно и [нажми|нажмите] «Поболтать»"
+  + (TOUCH ? "." : ` (${MAC ? "⌘" : "Ctrl"}+Enter).`);
 
 const chat = $("#chat"), text = $("#text"), guide = $("#guide"), bubble = $("#bubble"), tail = $("#tail");
 let about, busy = false, hinted = false;
@@ -94,7 +97,7 @@ async function drawPast() {
     const place = past.findIndex((c) => c.time < gone.time);
     rows.splice(place < 0 ? rows.length : place, 0, el("div", "past gone", "Чат удалён", button("Вернуть", undrop)));
   }
-  list.replaceChildren(...(rows.length ? rows : [el("p", "", "Здесь появятся ваши разборы и разговоры.")]));
+  list.replaceChildren(...(rows.length ? rows : [el("p", "", you("Здесь появятся [твои|ваши] разборы и разговоры."))]));
   list.scrollTop = at;
 }
 
@@ -133,7 +136,7 @@ async function openChat(id) {
   if (!next) return drawPast();
   if (kept.items.length || text.value.trim()) await store.putChat({ ...kept, draft: text.value });
   await turn(() => resume(next));
-  if ($("#settings").classList.contains("open")) $("#more").click();           // на телефоне меню закрывает чат
+  if (side.classList.contains("open")) slide(false);                           // на телефоне меню закрывает чат
 }
 
 // Чего не хватает, чтобы роли ответили; сообщение в чате живёт, пока это не исправят.
@@ -152,7 +155,7 @@ function add(node, toStart = false) {
   return node;
 }
 
-const sys = (...parts) => add(el("div", "msg sys", ...parts));
+const sys = (...parts) => add(el("div", "msg sys", ...parts.map((p) => (typeof p === "string" ? you(p) : p))));
 
 function user(s) {
   const box = el("div", "msg user"), body = el("span", "", s);
@@ -206,7 +209,9 @@ function loader(base) {
   box.setAttribute("aria-live", "off");
   const draw = () => {
     const s = Math.floor((Date.now() - from) / 1000);
+    const last = chat.scrollHeight - chat.scrollTop - chat.clientHeight < 40;
     box.textContent = `${base}${step && ` (${step})`}… ${s >= 60 ? `${Math.floor(s / 60)} мин ` : ""}${s % 60} с`;
+    if (last) chat.scrollTop = chat.scrollHeight;                    // строка выросла — не прятать её под поле ввода
   };
   const timer = setInterval(draw, 1000);
   draw();
@@ -219,17 +224,20 @@ const { faceUrl } = sheets;
 const rnd = (a, b) => a + Math.random() * (b - a);
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 
+// На узком экране лицо в меню, а меню закрыто: то же лицо — на кнопке «Меню».
+const look = (blink) => { for (const s of ["#face img", "#show-side img"]) $(s).src = faceUrl(mood, blink); };
+
 function face(m) {
   mood = m in FACES ? m : "внимательна";
-  $("#face img").src = faceUrl(mood);
+  look();
   $("#mood").textContent = mood;
 }
 
 function blink() {
   clearTimeout(blinkTimer);
   blinkTimer = setTimeout(() => {
-    $("#face img").src = faceUrl(mood, true);
-    blinkTimer = setTimeout(() => { $("#face img").src = faceUrl(mood); blink(); }, rnd(200, 400));
+    look(true);
+    blinkTimer = setTimeout(() => { look(); blink(); }, rnd(200, 400));
   }, busy ? rnd(5000, 8000) : rnd(10000, 15000));
 }
 
@@ -308,10 +316,10 @@ function cloudTick() {
 }
 
 function cloudDraw(alpha) {
-  const f = $("#face img").getBoundingClientRect(), side = innerWidth > 760;
+  const side = !NARROW.matches, f = $(side ? "#face img" : "#show-side img").getBoundingClientRect();
   const mouth = [f.left + f.width * 0.61, f.top + f.height * 0.72];        // уголок рта, как в ui/bubble.py
   bubble.style.left = side ? `${f.right + 34}px` : "12px";
-  bubble.style.top = side ? "64px" : `${f.bottom + 26}px`;
+  bubble.style.top = side ? "64px" : `${f.bottom + 22}px`;
   bubble.style.opacity = tail.style.opacity = alpha;
   const b = bubble.getBoundingClientRect();
   const y = Math.min(Math.max(mouth[1], b.top + 40), b.bottom - 40), x = Math.min(mouth[0] + 30, b.right - 60);
@@ -334,9 +342,9 @@ function begin(on) {
 // Отказ сервиса — по-человечески: failed = {text, url} последнего сорвавшегося запроса.
 function explain(failed) {
   const code = failed?.text.match(/^HTTP (\d+)/)?.[1], who = failed && settings.nameOf(failed.url);
-  return { 401: `${who} не принял ключ. Проверьте, целиком ли он скопирован.`,
+  return { 401: `${who} не принял ключ. [Проверь|Проверьте], целиком ли он скопирован.`,
     402: `На счёте «${who}» не хватает средств.`,
-    403: `${who} не принял ключ. Проверьте, целиком ли он скопирован и доступна ли по нему эта модель.` }[code];
+    403: `${who} не принял ключ. [Проверь|Проверьте], целиком ли он скопирован и доступна ли по нему эта модель.` }[code];
 }
 
 const TASKS = { review: { base: "Разбираю рассказ", show: showReview }, chat: { base: "Диалог", show: showChat } };
@@ -387,12 +395,11 @@ function take(empty, ...roles) {
 
 function analyze() {
   if (busy) return;
-  const s = take("Пустой текст — вставьте рассказ или откройте файл.", "judge", "voice");
+  const s = take("Пустой текст — [вставь|вставьте] рассказ или [открой|откройте] файл.", "judge", "voice");
   if (s) work("run", "review", { text: s });
 }
 
 function showReview(r) {
-  sys(r.meta);
   const blocks = [];
   for (const p of r.pieces) {
     if (p.start) blocks.push({ mood: p.mood, parts: [] });
@@ -401,7 +408,7 @@ function showReview(r) {
   critic(blocks, r.text);
   const runs = `прогонов судьи: ${r.vote.runs}${r.vote.maxed ? "  ⚠ достигнут максимум" : ""}`;
   chat.append(el("div", "msg sys", runs));
-  for (const item of [{ who: "sys", text: r.meta }, { who: "critic", blocks, text: r.text }, { who: "sys", text: runs }]) keep(item);
+  for (const item of [{ who: "critic", blocks, text: r.text }, { who: "sys", text: runs }]) keep(item);
   face(blocks[0].mood);
 }
 
@@ -416,7 +423,7 @@ function showChat(r) {
 $("#analyze").onclick = analyze;
 $("#send").onclick = () => {
   if (busy) return;
-  const s = take("Пустой текст — вставьте реплику или откройте файл.", "voice");
+  const s = take("Пустой текст — [вставь|вставьте] реплику или [открой|откройте] файл.", "voice");
   if (s) work("run", "chat", { text: s });
 };
 
@@ -425,6 +432,12 @@ function storyHint() {
   hinted = true;
   sys("Похоже на рассказ. Запустить разбор?", button("Разобрать", analyze));
 }
+text.dataset.youHint = HINT;
+text.onkeydown = (e) => {
+  if (e.key !== "Enter" || !(e.ctrlKey || e.metaKey) || e.isComposing) return;
+  e.preventDefault();
+  if (!$("#send").disabled) $("#send").click();
+};
 let typing;
 text.oninput = () => {
   if (text.value.split(/\s+/).length > STORY_WORDS) storyHint();
@@ -450,7 +463,11 @@ async function resume(old) {
   await ask("call", "setup", settings.wire());
   motifs((await ask("call", "restore", old.page)).motifs);
   kept = old;
-  for (const m of old.items) if (m.who === "user") user(m.text); else if (m.who === "critic") critic(m.blocks, m.text); else sys(m.text);
+  for (const m of old.items) {
+    if (m.who === "user") user(m.text);
+    else if (m.who === "critic") critic(m.blocks, m.text);
+    else if (!/^форма: .*POV: /.test(m.text)) sys(m.text);               // техническая строка в чатах до D-251
+  }
   text.value = old.draft || "";
   hinted = old.items.length > 0;
   const { job } = old, mood = old.items.findLast((m) => m.who === "critic")?.blocks[0].mood;
@@ -470,7 +487,7 @@ $("#new-chat").onclick = async () => {
   if (busy || moving) return;
   if (kept.items.length) await store.putChat({ ...kept, draft: "" }).catch(() => {});       // черновик переходит в новый чат
   await turn(fresh);
-  sys("Новый чат. Вставьте текст: «Поболтать» — поговорить, «Разобрать рассказ» — полный разбор.");
+  sys("Новый чат. [Вставь|Вставьте] текст: «Поболтать» — поговорить, «Разобрать рассказ» — полный разбор.");
 };
 
 $("#open-file").onclick = () => $("#file").click();
@@ -485,7 +502,7 @@ $("#file").onchange = async ({ target }) => {
     keep();
     note.textContent = `Загружен файл: ${file.name}`;
   } catch (e) {
-    note.textContent = `Не удалось прочитать файл: ${e.message}`;          // набранное в поле остаётся
+    note.textContent = you(`Не удалось прочитать файл: ${e.message}`);          // набранное в поле остаётся
   }
   target.value = "";
 };
@@ -507,22 +524,38 @@ function inline(s) {
         : p.length > 2 && p[0] === "`" ? el("code", "", p.slice(1, -1)) : p);
 }
 
-function renderGuide(md) {
+// Оглавление: разделы раскрываются, статья открывается по щелчку. n — который это заголовок в тексте.
+function contentsOf(list, heads) {
+  const go = ({ title, n }) => button(title, () => {
+    $(".hit", guide)?.classList.remove("hit");
+    heads[n].classList.add("hit");
+    heads[n].scrollIntoView({ block: "start" });
+  }, "ref");
+  return el("nav", "", el("h4", "", "Оглавление"), ...list.map((s) => (s.items.length
+    ? el("details", "", el("summary", "", s.title), go({ title: "Весь раздел", n: s.n }), ...s.items.map(go)) : el("p", "", go(s)))));
+}
+
+function renderGuide(md, contents) {
   const out = [];
-  for (const ln of md.split("\n").map((s) => s.trimEnd()).filter(Boolean)) {
+  for (const ln of md.split("\n").map((s) => s.trimEnd()).filter((s) => s && s !== "---")) {
     const h = ln.match(/^(#{1,6})\s+(.*)$/);
     out.push(h ? el(`h${Math.min(h[1].length, 3) + 2}`, "", ...inline(h[2]))
       : ln.startsWith("> ") ? el("blockquote", "", ...inline(ln.slice(2)))
         : el("p", "", ...inline(ln.replace(/^- /, "• "))));
   }
+  if (contents) {
+    const heads = out.filter((e) => /^H\d$/.test(e.tagName));
+    out.splice(out.indexOf(heads[1]), 0, contentsOf(contents, heads));
+  }
   $("article", guide).replaceChildren(...out);
 }
 
 // Методичка и рассказ о бесплатных моделях открываются в одном окне.
-function showDoc(title, md) {
+function showDoc(title, md, contents) {
+  $("#to-contents").hidden = !contents;
   if ($("h2", guide).textContent !== title) {
     $("h2", guide).textContent = title;
-    renderGuide(md);
+    renderGuide(md, contents);
     $("article", guide).scrollTop = 0;
   }
   guide.showModal();
@@ -530,7 +563,7 @@ function showDoc(title, md) {
 
 // Место в методичке по коду статьи или названию раздела: сначала среди заголовков (как в окне).
 function openGuide(name) {
-  showDoc("Методичка: как писать, чтобы работало", about.guide);
+  showDoc("Методичка: как писать, чтобы работало", about.guide, about.contents);
   $(".hit", guide)?.classList.remove("hit");
   if (!name) return;
   const find = [name, ...[24, 16, 10].filter((n) => name.length > n).map((n) => name.slice(0, n).trimEnd())]
@@ -552,13 +585,43 @@ $("#wide-guide").onclick = ({ currentTarget: b }) => {
   b.textContent = guide.classList.toggle("wide") ? "Сжать" : "На всю страницу";
   seen?.scrollIntoView({ block: "start" });
 };
+$("#to-contents").onclick = () => $("nav", guide).scrollIntoView({ block: "start" });
 $("#close-guide").onclick = () => guide.close();
+
+// ------------------------------------------------------------ узкий экран: лицо и настройки — меню, которое выезжает слева
+const side = $("#side");
+
+function slide(open) {
+  side.classList.toggle("open", open);
+  $("#show-side").setAttribute("aria-expanded", open);
+  fold();
+  if (!NARROW.matches) return;
+  $(open ? "#hide-side" : "#show-side").focus();
+}
+
+// Закрытое меню не должно ловить Tab, а под открытым — страница.
+function fold() {
+  const open = side.classList.contains("open");
+  side.inert = NARROW.matches && !open;
+  $("main").inert = NARROW.matches && open;
+}
+NARROW.onchange = fold;
+fold();
+$("#show-side").onclick = () => slide(true);
+$("#hide-side").onclick = $("#shade").onclick = () => slide(false);
+addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("dialog[open]") && side.classList.contains("open")) slide(false); });
 
 // ------------------------------------------------------------ запуск
 face(mood);
 idle();
 blink();
-sys(GREETING);
+const greeting = sys();
+function greet() {
+  const who = settings.who();
+  address(who);
+  greeting.textContent = (who.name ? `${who.name}, если` : "Если") + you(GREETING);
+}
+greet();
 const loading = sys("Поли просыпается…");
 loading.ariaLive = "off";                      // иначе программа чтения с экрана произносит каждое число
 
@@ -566,6 +629,7 @@ try {
   about = await ask("call", "about");
   settings.start(about, { ask, sys, changed() {
     if ($(".no-key", chat)) lacking("judge", "voice");
+    greet();
     $("#where").textContent = `Рассказ уходит только сюда: ${settings.places()}.`;
     $("#free-limit").hidden = !settings.isFree();
   } });
@@ -576,11 +640,11 @@ try {
   if (old?.page) await resume(old);
   else text.value ||= old?.draft || "";
   ready = true;
-  if (kept.items.length) sys("Это ваш прошлый чат. Начать заново — «Новый чат».");
+  if (kept.items.length) sys("Это [твой|ваш] прошлый чат. Начать заново — «Новый чат».");
   keep();
   drawPast();
   $("#analyze").disabled = $("#send").disabled = $("#new-chat").disabled = false;
   lacking("judge", "voice");
 } catch (e) {
-  loading.textContent = `Не удалось запустить критика: ${e.message}. Обновите страницу или откройте её в свежей версии браузера.`;
+  loading.textContent = you(`Не удалось запустить критика: ${e.message}. [Обнови|Обновите] страницу или [открой|откройте] её в свежей версии браузера.`);
 }

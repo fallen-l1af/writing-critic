@@ -137,12 +137,17 @@ class Page:
                 "runs": [cfg["params"]["n_runs_min"], cfg["params"]["n_runs_max"]],
                 "authors": [{"name": a["name"], "folder": a["folder"], "on": a["folder"] in pref}
                             for a in knowledge.load_literature()["authors"] if "/pd/" in a.get("folder", "")],
-                "persona": self.persona, "motifs": self.motifs, "guide": advisor.GUIDE.read_text(encoding="utf-8"),
+                "persona": self.persona, "motifs": self.motifs, **self._guide(),
                 "bubble": {k.lower(): getattr(waiting, k)
                            for k in ("FIRST", "EVERY", "FADE_FROM", "LIFE", "LEAD")}}
 
+    @staticmethod
+    def _guide():
+        md = advisor.GUIDE.read_text(encoding="utf-8")
+        return {"guide": md, "contents": guide.contents(md)}
+
     def setup(self, **mine):
-        """Настройки страницы: {name, gender, pets, persona, providers, roles, runs, authors};
+        """Настройки страницы: {name, gender, formal, pets, persona, providers, roles, runs, authors};
         хранит их только браузер. pets — ласковые обращения через запятую; persona — свой лист или null.
 
         providers: {слот: {on, label, kind, base_url, key}}, roles: {роль: {slot, model}}."""
@@ -159,7 +164,7 @@ class Page:
         посреди разбора сменила бы запросы судьи, и повтор спросил бы (и оплатил) их заново."""
         m, cfg = self.mine, config.load_config()
         pets = petnames.parse_list(m.get("pets"))
-        cfg["user"] = {"name": m.get("name", ""), "gender": m.get("gender") or "n",
+        cfg["user"] = {"name": m.get("name", ""), "gender": m.get("gender") or "n", "formal": bool(m.get("formal")),
                        "pet_names_on": bool(pets), "pet_names": pets}
         self._dress()
         if m.get("authors") is not None:
@@ -203,7 +208,7 @@ class Page:
         def run(job):
             ok, why = provider.check(provider.make_provider(kind, url, key), model)
             if any("нет связи" in a.get("error", "") for a in job.got.values()):
-                why = "нет связи: проверьте адрес; бывает, что сервис не пускает запросы из браузера"
+                why = "нет связи: [проверь|проверьте] адрес; бывает, что сервис не пускает запросы из браузера"
             return {"ok": ok, "why": why}
         return self._start(run)
 
@@ -225,10 +230,10 @@ class Page:
 
             res = pipeline.review(text, cfg=job.cfg, motifs=mot, progress=progress,
                                   temperature=job.cfg["params"].get("temperature", 0.0))
-            meta = session.meta_line(res)
+            meta = session.meta_line(res)              # только для диалога: в чате её нет (D-251)
             self.brief = session.brief(res, meta)
             self._say("Разбор рассказа: " + meta)
-            return {"meta": meta, "text": res["review"].strip(), "vote": res["vote"],
+            return {"text": res["review"].strip(), "vote": res["vote"],
                     "pieces": [{"mood": m, "start": st, "parts": _parts(s, links + guide.refs(s))}
                                for m, s, st, links in session.pieces(res["review"])],
                     "partial": res["review"] == pipeline._fallback_review(res["script"]),

@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "ui"))
 
-from critic import analyzer, forms, lang, normalize, reader  # noqa: E402
+from critic import address, analyzer, config, forms, guide, lang, normalize, persona, reader  # noqa: E402
 from critic.knowledge import load_concepts  # noqa: E402
 from critic.selector import select  # noqa: E402
 from critic import session  # noqa: E402
@@ -235,6 +235,42 @@ class TestReader(unittest.TestCase):
     def test_page_offers_the_same_formats(self):
         html = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
         self.assertIn(f'accept="{",".join(reader.EXT)},text/plain"', html)
+
+
+class TestInterface(unittest.TestCase):
+    """Подсказки, тон, прогоны и оглавление (D-251)."""
+
+    def test_address(self):
+        t = "[Вставь|Вставьте] [рассказал|рассказала|рассказано|рассказали] [восторг] [С1]"
+        for user, want in (({"gender": "m"}, "Вставь рассказал"), ({"gender": "f"}, "Вставь рассказала"),
+                           ({"gender": "n"}, "Вставь рассказано"), ({"gender": "f", "formal": True}, "Вставьте рассказали")):
+            self.assertEqual(address.you(t, user), want + " [восторг] [С1]")
+        self.assertTrue(address.greeting({"name": "Оля", "gender": "f"}).startswith("Оля, если написала"))
+        self.assertTrue(address.greeting({"gender": "n"}).startswith("Если получилось"))
+
+    def test_tone_lives_in_persona(self):
+        self.assertEqual(persona.tone("## Тон\n- энтузиазм: 0,5\n- язвительность: 7\n\n## Дальше\n- обидчивость: 1"),
+                         {"enthusiasm": 0.5, "offense": 0.10, "sass": 1.0})
+        self.assertNotIn("## Тон", persona.load_text(100000))
+        self.assertIn("## Образы для шуток", persona.load_text(100000))
+
+    def test_runs_are_remembered(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "config.toml"
+            p.write_text("[params]\nn_runs_min = 2  # начало\nn_runs_max = 5\n\n[models]\njudge = \"x\"\n", encoding="utf-8")
+            config.save_runs({"params": {}}, 3, 4, path=p)
+            self.assertEqual(p.read_text(encoding="utf-8"),
+                             "[params]\nn_runs_min = 3  # начало\nn_runs_max = 4\n\n[models]\njudge = \"x\"\n")
+
+    def test_guide_contents(self):
+        md = (ROOT / "docs" / "WRITING_GUIDE.md").read_text(encoding="utf-8")
+        toc = guide.contents(md)
+        heads = [ln for ln in md.split("\n") if ln.startswith("#")]
+        self.assertEqual([s["title"] for s in toc], [h[3:].strip() for h in heads if h.startswith("## ")])
+        for s in toc:
+            for i in s["items"]:
+                self.assertIn(i["title"].split()[0], heads[i["n"]].replace("*", ""))
+                self.assertNotRegex(i["title"], r"\[[A-Z]{3}-\d")
 
 
 if __name__ == "__main__":

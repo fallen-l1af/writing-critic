@@ -250,7 +250,7 @@ class OpenAIProvider:
             raise ProviderError("Не задан base_url в config.toml")
         if not api_key:
             raise ProviderError(
-                "Нет API-ключа. Заполните ./secrets.toml "
+                "Нет API-ключа. [Заполни|Заполните] ./secrets.toml "
                 "(или env WC_SECRETS / REQUESTY_API_KEY).")
         self.url = base_url.rstrip("/") + "/chat/completions"
         self.key = api_key
@@ -284,7 +284,7 @@ class OpenAIProvider:
             raise ProviderError(f"Неожиданный ответ: {str(data)[:300]}")
         if not (txt or "").strip():             # думающая модель истратила весь лимит, не начав ответ
             why = " (не хватило длины ответа)" if choice.get("finish_reason") == "length" else ""
-            raise EmptyAnswer(f"Модель {model} вернула пустой ответ{why}. Попробуйте ещё раз или выберите другую.")
+            raise EmptyAnswer(f"Модель {model} вернула пустой ответ{why}. [Попробуй|Попробуйте] ещё раз или [выбери|выберите] другую.")
         return txt
 
 
@@ -298,7 +298,7 @@ class AnthropicProvider:
             raise ProviderError("Не задан base_url в config.toml")
         if not api_key:
             raise ProviderError(
-                "Нет API-ключа Claude. Заполните ./secrets.toml (секция [keys]).")
+                "Нет API-ключа Claude. [Заполни|Заполните] ./secrets.toml (секция [keys]).")
         self.url = base_url.rstrip("/") + "/messages"
         self.key = api_key
         self.timeout = max(10, int(timeout))
@@ -328,10 +328,10 @@ class AnthropicProvider:
         except Exception:
             raise ProviderError(f"Неожиданный ответ: {str(data)[:300]}")
         if stop == "refusal":
-            raise ProviderError(f"Модель {model} отказалась отвечать на этот текст. Попробуйте другую модель.")
+            raise ProviderError(f"Модель {model} отказалась отвечать на этот текст. [Попробуй|Попробуйте] другую модель.")
         if not txt.strip():
             why = " (не хватило длины ответа)" if stop == "max_tokens" else ""
-            raise EmptyAnswer(f"Модель {model} вернула пустой ответ{why}. Попробуйте ещё раз или выберите другую.")
+            raise EmptyAnswer(f"Модель {model} вернула пустой ответ{why}. [Попробуй|Попробуйте] ещё раз или [выбери|выберите] другую.")
         return txt
 
 
@@ -369,4 +369,4 @@ def check(client, model, timeout=CHECK_TIMEOUT):
                 break
     if code in _REFUSED:
         return False, _REFUSED[code]
-    return None, f"ошибка {code}, попробуйте позже" if code else "нет ответа, попробуйте позже"
+    return None, f"ошибка {code}, [попробуй|попробуйте] позже" if code else "нет ответа, [попробуй|попробуйте] позже"

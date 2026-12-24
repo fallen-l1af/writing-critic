@@ -14,7 +14,7 @@ from xml.etree import ElementTree
 
 EXT = (".txt", ".md", ".docx", ".doc", ".odt", ".rtf", ".fb2")
 XML_MAX = 50_000_000         # больше (и после распаковки) — не рассказ
-SAVE_AS = "откройте его в редакторе и сохраните как .docx или .txt"
+SAVE_AS = "[открой|откройте] его в редакторе и [сохрани|сохраните] как .docx или .txt"
 
 
 class ReadError(ValueError):
@@ -46,7 +46,7 @@ def _reader(data):
     if head.startswith(b"{\\rtf"):
         return _rtf
     if head.startswith(b"%PDF"):
-        raise ReadError("PDF не поддерживается; скопируйте текст и вставьте его в поле")
+        raise ReadError("PDF не поддерживается; [скопируй|скопируйте] текст и [вставь|вставьте] его в поле")
     if b"<FictionBook" in head:
         return _fb2
     if b"<office:document" in head:

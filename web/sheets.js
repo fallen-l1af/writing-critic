@@ -1,7 +1,7 @@
 // Лист персонажа (D-248): одна картинка со всеми выражениями лица, раскладка — как у ui/sheets_template.png.
 // Верхний ряд — открытые глаза, нижний — закрытые, для моргания. Свои листы хранит только этот браузер (store.js).
 
-import { $, button, el, trash } from "./dom.js?v=__VERSION__";
+import { $, button, el, trash, you } from "./dom.js?v=__VERSION__";
 import * as store from "./store.js?v=__VERSION__";
 
 const FACES = __FACES__, SHEET = __SHEET__;           // SHEET: {size: [ширина, высота], fields: {эмоция: [поле, поле моргания]}}
@@ -15,7 +15,7 @@ export const faceUrl = (mood, blink) => {
   return mine ? mine[m][+!!blink] : `faces/${FACES[m]}${blink ? "b" : ""}.svg?v=__VERSION__`;
 };
 
-const say = (...parts) => $(".say", dialog).replaceChildren(...parts);
+const say = (...parts) => $(".say", dialog).replaceChildren(...parts.map((p) => (typeof p === "string" ? you(p) : p)));
 
 // ------------------------------------------------------------ разрезать лист на лица
 function piece(img, [x, y, w, h], outW = w, outH = h) {
@@ -44,14 +44,14 @@ function isEmpty(img, sample, field) {
 async function cut(blob) {
   const img = await picture(blob), [w, h] = SHEET.size;
   if (img.width < w / 4 || Math.abs(img.height * w / img.width / h - 1) > 0.01)
-    throw new Error(`размер картинки ${img.width} × ${img.height}, а у шаблона ${w} × ${h}. Сохраните лист целиком, не обрезая`);
+    throw new Error(`размер картинки ${img.width} × ${img.height}, а у шаблона ${w} × ${h}. [Сохрани|Сохраните] лист целиком, не обрезая`);
   const sample = await picture(await (await fetch(TEMPLATE)).blob()), drawn = {}, blank = [];
   for (const [mood, fields] of Object.entries(SHEET.fields)) {
     drawn[mood] = fields.map((f) => !isEmpty(img, sample, f));
     if (!drawn[mood][0]) blank.push(mood);
   }
   const spare = drawn[USUAL][0] ? USUAL : Object.keys(drawn).find((m) => drawn[m][0]);
-  if (!spare) throw new Error("на листе нет ни одного лица: вставьте картинки в верхний ряд полей");
+  if (!spare) throw new Error("на листе нет ни одного лица: [вставь|вставьте] картинки в верхний ряд полей");
   const faces = {};
   for (const mood in SHEET.fields) {
     const from = drawn[mood][0] ? mood : spare;
@@ -122,7 +122,7 @@ $("#sheet-file").onchange = async ({ target }) => {
     wear(faces);
     host.save(sheet.id);
     draw();
-    say(["Лист загружен, лицо уже новое.", note, kept ? "" : "Браузер не дал его сохранить: после закрытия страницы загрузите снова."].filter(Boolean).join(" "));
+    say(["Лист загружен, лицо уже новое.", note, kept ? "" : "Браузер не дал его сохранить: после закрытия страницы [загрузи|загрузите] снова."].filter(Boolean).join(" "));
   } catch (e) {
     say(`Не получилось: ${e.message}.`);
   }

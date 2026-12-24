@@ -4,6 +4,7 @@
 import re
 
 from . import chunks as chunks_mod
+from . import persona
 from . import quotes as quotes_mod
 from pathlib import Path
 
@@ -46,6 +47,7 @@ def _persona(limit=1800, user=None):
             continue
         if not t:
             continue
+        t = persona_mod.without_tone(t)
         cut = t.find("## Образы")
         if cut > 0:
             t = t[:cut].rstrip()
@@ -289,15 +291,13 @@ def _missing_note(nums, marks):
             "([С…]) или ФОРМЕ ПОХВАЛЫ ([У…]); остальное сохрани, метки тоже")
 
 
-def compose(provider, model, script, tone=None, soft_target=(10, 30), temperature=0.7,
+def compose(provider, model, script, soft_target=(10, 30), temperature=0.7,
             guide="", motifs=None, timeout=None, params=None, chunks=None, concept_names=None,
             intents=None, user=None, advice=None, story=""):
-    tone = tone or {}
     p = params or {}
     chunks = chunks if chunks is not None else chunks_mod.build(script)
     tgt = chunks_mod.total_budget(chunks) or tuple(soft_target)     # длина — из кусков (D-198)
-    t = (f"тон: энтузиазм={tone.get('enthusiasm', 0.6)}, "
-         f"обидчивость={tone.get('offense', 0.5)}, язвительность={tone.get('sass', 0.5)}; "
+    t = (f"{persona.tone_line()}; "
          f"мягкая цель длины: {tgt[0]}-{tgt[1]} предложений (из числа тем; не жёстко).")
     max_minor = int(p.get("script_max_minor", 2) or 2)
     body = chunks_mod.brief(script, chunks, concept_names=concept_names,
