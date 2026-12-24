@@ -39,7 +39,7 @@
 ## Карта кода
 - `critic/`: `config`, `lang`, `normalize`, `knowledge`, `analyzer`, `forms`, `selector`, `structures`, `provider`,
   `judge`, `consensus`, `verdict`, `voice`, `advisor`, `genre`, `pipeline`, `motifs`, `chunks`,
-  `persona`, `petnames`, `quotes`, `waiting`, `guide`, `session`, `cli`, `__main__`.
+  `persona`, `petnames`, `quotes`, `waiting`, `guide`, `session`, `reader`, `cli`, `__main__`.
 - `ui/`: `app.py` (окно tkinter), `face.py`/`face2.py` (лица), `sheets*.py` + `sheets/`, `bubble.py` (облачко ожидания), `backdrop.py` (чат под облачком), `text_size.py` (размеры текста между запусками, D-219), `session.json` (чат между запусками, вне git, D-230), `make_stickers.py`.
 - `web/`: страница для браузера (D-225): `app.js`, `settings.js` (D-228), `dom.js`, `worker.js`, `bridge.py`, `build.py`; выкладывает `.github/workflows/pages.yml`.
 - `concepts/`: `concepts.txt` (≈173), `labels.txt` (оси/каркасы/жанры, меню ярлыков), `rubric.txt`
@@ -90,6 +90,8 @@ per-genre критерии — **D-192**; куски/полный бриф/бю�
 - Улику судьи сверяет с рассказом **код** (`judge.quote_in_text`; описку модели исправляет `judge.real_quote`, D-240): ярлык с выдуманной
   цитатой или без обязательной отбрасывается **до голосования** и уверенность не поднимает (D-210). Исключение — значения
   `absence` («этого в рассказе нет»): без цитаты остаются с низкой уверенностью (D-213).
+- Файлы с рассказом читает `critic/reader.py` (D-245), только стандартной библиотекой: он работает и в браузере. Новый формат —
+  в `reader.EXT` и в `accept` на странице (сверяет тест); абзацы отдавать через пустую строку.
 - Банк цитат у облачка ожидания и отзыва общий, повторы между ними разрешены (D-243). Выбор цитат отзыва не должен
   зависеть от того, что успело показаться в облачке (I1): ни «уже звучала — возьмём другую», ни наоборот.
 - Виджеты Tk не просвечивают: облачко поверх чата само смешивает себя с его содержимым, которое

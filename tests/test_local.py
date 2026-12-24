@@ -1,11 +1,13 @@
 # -*- coding: utf-8 -*-
 """Тесты локального контура (без LLM). Запуск: python -m unittest discover -s tests"""
 
+import io
 import os
 import subprocess
 import sys
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 from unittest import mock
 
@@ -13,7 +15,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "ui"))
 
-from critic import analyzer, forms, lang, normalize  # noqa: E402
+from critic import analyzer, forms, lang, normalize, reader  # noqa: E402
 from critic.knowledge import load_concepts  # noqa: E402
 from critic.selector import select  # noqa: E402
 from critic import session  # noqa: E402
@@ -147,6 +149,79 @@ class TestLinter(unittest.TestCase):
         r = subprocess.run([sys.executable, str(ROOT / "tools" / "lint_concepts.py")],
                            capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+
+class TestReader(unittest.TestCase):
+    """Файлы текстовых редакторов (D-245)."""
+
+    W = 'xmlns:w="w" xmlns:mc="mc"'
+
+    @staticmethod
+    def zipped(**files):
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as z:
+            for name, xml in files.items():
+                z.writestr(name.replace("__", "/") + ".xml", xml)
+        return buf.getvalue()
+
+    def docx(self, body, **parts):
+        return self.zipped(word__document=f"<w:document {self.W}><w:body>{body}</w:body></w:document>",
+                           **{f"word__{k}": f"<w:{k} {self.W}>{v}</w:{k}>" for k, v in parts.items()})
+
+    def test_plain_encodings(self):
+        text = "Ёж ушёл — «домой»."
+        for enc in ("utf-8", "utf-8-sig", "utf-16", "cp1251"):
+            self.assertEqual(reader.read(text.encode(enc)), text)
+
+    def test_docx(self):
+        def p(text, props="", tag="t"):
+            return f"<w:p><w:pPr>{props}</w:pPr><w:r><w:{tag}>{text}</w:{tag}></w:r></w:p>"
+        body = (p("Да", '<w:pStyle w:val="D"/>') + p("Нет", '<w:numPr><w:ilvl w:val="0"/><w:numId w:val="7"/></w:numPr>')
+                + "<w:p><w:r><w:t>раз</w:t><w:br/><w:t>два</w:t><w:instrText>PAGE</w:instrText></w:r>"
+                "<w:del><w:r><w:delText>удалено</w:delText></w:r></w:del></w:p>"
+                "<w:p><mc:AlternateContent><mc:Choice>" + p("рамка") + "</mc:Choice><mc:Fallback>" + p("рамка")
+                + "</mc:Fallback></mc:AlternateContent></w:p>")
+        num = ('<w:abstractNum w:abstractNumId="5"><w:lvl w:ilvl="0"><w:lvlText w:val="-"/></w:lvl></w:abstractNum>'
+               '<w:num w:numId="7"><w:abstractNumId w:val="5"/></w:num>')
+        style = '<w:style w:styleId="D"><w:pPr><w:numPr><w:numId w:val="7"/></w:numPr></w:pPr></w:style>'
+        self.assertEqual(reader.read(self.docx(body, numbering=num, styles=style)),
+                         "— Да\n\n— Нет\n\nраз\nдва\n\nрамка")
+
+    def test_odt(self):
+        ns = 'xmlns:o="o" xmlns:t="t"'
+        body = ('<t:list t:style-name="L"><t:list-item><t:p>Кто там?</t:p></t:list-item></t:list>'
+                '<t:p>Раз<t:note><t:p>сноска</t:p></t:note><t:line-break/>два<t:s t:c="2"/>три</t:p>')
+        xml = (f'<o:document {ns}><t:list-style t:name="L"><t:level t:bullet-char="–"/></t:list-style>'
+               f"<o:body><o:text>{body}</o:text></o:body></o:document>")
+        self.assertEqual(reader.read(self.zipped(content=xml, **{"META-INF__manifest": "<m/>"})),
+                         "— Кто там?\n\nРаз\nдва  три")
+
+    def test_rtf(self):
+        cyr = "".join(f"\\'{b:02x}" for b in "Привет".encode("cp1251"))
+        rtf = ("{\\rtf1\\ansi\\ansicpg1252\\deff0{\\fonttbl{\\f0\\fcharset204 Times;}}{\\*\\generator X;}"
+               "{\\listtext –\\tab}" + cyr + "\\emdash \\u1070?!{\\footnote no}\\par\r\nend\\}\\line x}")
+        self.assertEqual(reader.read(rtf.encode("cp1252")), "— Привет—Ю!\n\nend}\nx")
+
+    def test_fb2(self):
+        xml = ('<?xml version="1.0" encoding="windows-1251"?><FictionBook><description><p>о книге</p></description>'
+               '<body><title><p>Глава</p></title><p>Снег<a type="note">1</a> <emphasis>шёл</emphasis>.</p>'
+               '<poem><stanza><v>раз</v><v>два</v></stanza></poem></body><body name="notes"><p>сноска</p></body></FictionBook>')
+        self.assertEqual(reader.read(xml.encode("cp1251")), "Глава\n\nСнег шёл.\n\nраз\nдва")
+
+    def test_old_doc(self):
+        got = reader.read((ROOT / "tests" / "word97.doc").read_bytes())
+        self.assertEqual(got, "Глава «Ёж»\n\nПервый абзац со ссылкой.\n\nСтрока раз\nстрока два — тире…")
+
+    def test_bad_files_explain_themselves(self):
+        for data, why in ((b"", "нет текста"), (b"PK\x03\x04junk", "повреждён"), (b"%PDF-1.7", "PDF"),
+                          (b"\xd0\xcf\x11\xe0" + b"a" * 600, "повреждён"), (b"\0\1\2", "не текстовый"),
+                          (b"<!DOCTYPE html><p>", "веб-страница"), (self.zipped(other="<x/>"), "не поддерживается")):
+            with self.assertRaisesRegex(reader.ReadError, why):
+                reader.read(data)
+
+    def test_page_offers_the_same_formats(self):
+        html = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+        self.assertIn(f'accept="{",".join(reader.EXT)},text/plain"', html)
 
 
 if __name__ == "__main__":

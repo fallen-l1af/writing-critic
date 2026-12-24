@@ -36,7 +36,7 @@ import face  # noqa: E402  (ui/face.py)
 import sheets as sheets_mod  # noqa: E402  (ui/sheets.py)
 import text_size  # noqa: E402  (ui/text_size.py)
 from bubble import Bubble  # noqa: E402  (ui/bubble.py)
-from critic import config, guide, persona, petnames, pipeline, provider, session  # noqa: E402
+from critic import config, guide, persona, petnames, pipeline, provider, reader, session  # noqa: E402
 from critic import motifs as motifs_mod  # noqa: E402
 from critic import knowledge  # noqa: E402
 from critic.config import MODELS, VOICE_FIRST  # noqa: E402
@@ -52,6 +52,7 @@ SYS = "#2a2114"
 WHITE = "#eef2f8"
 MUTED = "#9fb0c8"
 ACCENT = "#3a7b8f"
+STORY = "#3a3050"           # кнопки рассказа: открыть файл и разобрать (D-245)
 LINK = "#7fcfe3"            # ссылка на методичку: светлее ACCENT, чтобы читалась на фоне сообщения
 
 GUTTER_W = 156          # ширина поля картинок (стартовое значение; дальше — по размеру шрифта)
@@ -226,7 +227,7 @@ class App(tk.Tk):
         bar = tk.Frame(inp, bg=CHAT)
         bar.pack(fill="x", pady=(6, 0))
         self._caption = tk.Label(bar, bg=CHAT, fg=ACCENT, justify="right")
-        self._reg(tk.Button(bar, text="Выгрузить рассказ из файла", command=self.open_file, bg="#2a2f40",
+        self._reg(tk.Button(bar, text="Выгрузить рассказ из файла", command=self.open_file, bg=STORY,
                   fg=WHITE, relief="flat", padx=10, pady=4), 10).pack(side="left")
         self._reg(tk.Button(bar, text="Методичка", command=self.open_guide, bg="#2a2f40",
                   fg=WHITE, relief="flat", padx=10, pady=4), 10).pack(side="left")
@@ -238,7 +239,7 @@ class App(tk.Tk):
         col = tk.Frame(act, bg=CHAT)                     # колонка «Разобрать рассказ» + приписка
         col.pack(side="right", padx=(0, 6))
         self.analyze_btn = self._reg(tk.Button(col, text="Разобрать рассказ", command=self.on_analyze,
-                                               bg="#3a3050", fg=WHITE, relief="flat", padx=14, pady=4), 10)
+                                               bg=STORY, fg=WHITE, relief="flat", padx=14, pady=4), 10)
         self.analyze_btn.pack(side="top", anchor="center")
         self._note = tk.Label(col, bg=CHAT)              # «(жрёт много токенов)» прямо под кнопкой
         self._note.pack(side="top", anchor="center", pady=(1, 0))
@@ -1318,16 +1319,20 @@ class App(tk.Tk):
 
     # -------------------------------------------------------------- действия
     def open_file(self):
-        p = filedialog.askopenfilename(filetypes=[("Текст", "*.txt"), ("Все файлы", "*.*")])
+        kinds = [f"*{e}" for e in reader.EXT] + [f"*{e.upper()}" for e in reader.EXT]
+        p = filedialog.askopenfilename(filetypes=[("Рассказы", kinds), ("Все файлы", "*")])
         if not p:
             return
         try:
-            self.input.delete("1.0", "end")
-            self.input.insert("1.0", open(p, encoding="utf-8").read())
-            self._refresh_typing()
-            self._sys(f"Загружен файл: {os.path.basename(p)}")
-        except Exception as e:
-            self._sys(f"Не удалось прочитать файл: {e}")
+            with open(p, "rb") as f:
+                text = reader.read(f.read())
+        except (OSError, reader.ReadError) as e:           # набранное в поле остаётся
+            self._sys(f"Не удалось прочитать файл: {getattr(e, 'strerror', None) or e}")
+            return
+        self.input.delete("1.0", "end")
+        self.input.insert("1.0", text)
+        self._refresh_typing()
+        self._sys(f"Загружен файл: {os.path.basename(p)}")
 
     # --- чат между запусками (D-230)
     def _keep(self, *items):

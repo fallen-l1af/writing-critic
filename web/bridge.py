@@ -7,12 +7,13 @@ Python в браузере не умеет ни ждать ответа из с�
 запросами детерминировано (I1), так что повтор проходит тот же путь, а код разбора — общий с окном.
 """
 
+import base64
 import copy
 import hashlib
 import json
 
 from critic import (advisor, config, guide, knowledge, motifs, persona, petnames,
-                    pipeline, provider, session, waiting)
+                    pipeline, provider, reader, session, waiting)
 
 EMOTIONS = advisor.EMOTIONS
 
@@ -113,6 +114,13 @@ class Page:
         self._dress()
         self.log, self.brief, self.motifs = log, brief, motifs
         return self.state()
+
+    def open(self, data):
+        """Текст из файла посетителя (D-245); файл страница передаёт в base64."""
+        try:
+            return {"text": reader.read(base64.b64decode(data))}
+        except reader.ReadError as e:
+            return {"error": str(e)}
 
     def about(self):
         """Что странице нужно знать при запуске."""

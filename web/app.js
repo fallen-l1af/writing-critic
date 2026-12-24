@@ -407,16 +407,25 @@ $("#open-file").onclick = () => $("#file").click();
 $("#file").onchange = async ({ target }) => {
   const file = target.files[0];
   if (!file) return;
-  const data = await file.arrayBuffer(), head = new Uint8Array(data, 0, Math.min(2, data.byteLength));
-  const wide = { "255,254": "utf-16le", "254,255": "utf-16be" }[head.join()];
+  const note = sys(`Открываю файл: ${file.name}`);
   try {
-    text.value = new TextDecoder(wide || "utf-8", { fatal: true }).decode(data);
-  } catch {
-    text.value = new TextDecoder("windows-1251").decode(data);       // старые файлы «Блокнота»
+    const got = await ask("call", "open", { data: await base64(file) });
+    if (got.error) throw new Error(got.error);
+    text.value = got.text;
+    keep();
+    note.textContent = `Загружен файл: ${file.name}`;
+  } catch (e) {
+    note.textContent = `Не удалось прочитать файл: ${e.message}`;          // набранное в поле остаётся
   }
   target.value = "";
-  sys(`Загружен файл: ${file.name}`);
 };
+
+const base64 = (file) => new Promise((ok, fail) => {
+  const r = new FileReader();
+  r.onload = () => ok(r.result.slice(r.result.indexOf(",") + 1));
+  r.onerror = () => fail(new Error("браузер не смог его открыть"));
+  r.readAsDataURL(file);
+});
 
 addEventListener("beforeunload", (e) => { if (busy) e.preventDefault(); });
 

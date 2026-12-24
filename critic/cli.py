@@ -11,7 +11,7 @@ import json
 import sys
 from pathlib import Path
 
-from . import analyzer, config, forms, lang as langmod, normalize
+from . import analyzer, config, forms, lang as langmod, normalize, reader
 from .knowledge import load_concepts
 from .selector import select
 
@@ -47,7 +47,11 @@ def main(argv=None):
 
     cfg = config.load_config()
     code = args.lang or config.provider_conf(cfg)["language"]
-    text = Path(args.path).read_text(encoding="utf-8")
+    try:
+        text = reader.read(Path(args.path).read_bytes())
+    except (OSError, reader.ReadError) as e:
+        print(f"Не удалось прочитать файл: {e}", file=sys.stderr)
+        return 2
 
     if args.llm:
         from . import pipeline

@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """Тесты веб-версии (D-225): повтор задач в web/bridge.py и состав публикуемых файлов. Без сети и браузера."""
 
+import base64
 import copy
 import json
 import subprocess
@@ -236,6 +237,12 @@ class TestBridge(unittest.TestCase):
         self.assertTrue(about["models"]["openai"] and about["models"]["anthropic"] and about["free"]["models"])
         self.assertTrue(any(a["on"] for a in about["authors"]))
         self.assertTrue(all("/pd/" in a["folder"] for a in about["authors"]))
+
+    def test_open_file(self):
+        def opened(data):
+            return self.page.open(base64.b64encode(data).decode())
+        self.assertEqual(opened(STORY.encode("cp1251")), {"text": STORY.strip()})
+        self.assertIn("PDF", opened(b"%PDF-1.7")["error"])
 
     def test_parts_keep_text(self):
         s = "🎉 Смотри §STR-001: тут пирамида Фрейтага."

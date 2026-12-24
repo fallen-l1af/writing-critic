@@ -79,6 +79,7 @@ textarea { resize: vertical; max-height: 45dvh; display: block; }
 .chalk { display: flex; align-items: center; gap: 8px; font: 1.25rem/1.15 Neucha, cursive; letter-spacing: .04em; }
 .chalk svg { flex: none; fill: none; stroke: var(--white); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .chalk i { font-style: normal; }
+.gap { flex: 1; }
 .copy-hint { margin-left: 6px; }
 .copy-hint svg { width: 1.6em; stroke-width: 6; }
 .story-hint { text-align: right; }
@@ -91,8 +92,7 @@ textarea { resize: vertical; max-height: 45dvh; display: block; }
   .story-hint svg { width: 1.6em; transform: rotate(50deg); align-self: center; }
   #analyze { margin-left: auto; }
 }
-.gap { flex: 1; }
-#analyze { background: #3a3050; }
+#open-file, #analyze { background: #3a3050; }
 #send { background: #2f4a3a; }
 
 #bubble {
