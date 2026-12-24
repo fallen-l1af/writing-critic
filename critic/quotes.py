@@ -7,7 +7,6 @@
 
 import hashlib
 import re
-from collections import Counter
 
 from .knowledge import (author_folder, load_examples, load_examples_local, load_labels,
                         load_literature, load_manifest, load_quotes, preferred_folders)
@@ -15,7 +14,6 @@ from .knowledge import (author_folder, load_examples, load_examples_local, load_
 QUOTE_EVERY = 18         # одна цитата примерно на столько предложений отзыва (D-216)
 QUOTE_BONUS = 2          # предложений теме сверх бюджета: подводка + связь с рассказом
 LEN_MIN, LEN_MAX = 20, 220
-RESERVE_MAX = 8          # цитат, отложенных для облачка ожидания (D-212)
 
 _MARK = re.compile(r"[«„“\"]?\[\s*Ц\s*(\d+)\s*\][»“”\"]?", re.I)
 
@@ -70,23 +68,11 @@ def pool(labels=None):
     return out
 
 
-def reserve(quotes, seed="", preferred=None, limit=RESERVE_MAX):
-    """Цитаты для облачка ожидания (D-212): отзыв их не берёт, поэтому повторов не бывает.
-
-    Пока идёт разбор, цитаты отзыва ещё неизвестны, а менять их из-за показанного облачка нельзя
-    (I1). Поэтому запас зависит только от текста (`seed`) и банка. Берём лишь те, без которых у
-    каждой оси остаётся другая цитата приоритетного автора; примеры судьи (обрывки) не берём.
-    """
+def for_bubble(quotes, preferred=None):
+    """Цитаты для облачка ожидания, лучшие первыми (D-243): приоритетные авторы, за ними остальные.
+    Примеры судьи (обрывки) не берём. От облачка отзыв не зависит, и цитаты у них общие."""
     preferred = set(preferred if preferred is not None else preferred_folders())
-    bank = [q for q in quotes if q["folder"] in preferred] or list(quotes)
-    left = Counter(a for q in bank for a in q["axes"])
-    out = []
-    for q in sorted((q for q in bank if q["rank"] == 0),
-                    key=lambda q: hashlib.md5((seed + q["text"]).encode("utf-8")).hexdigest()):
-        if len(out) < limit and all(left[a] > 1 for a in q["axes"]):
-            left.subtract(q["axes"])
-            out.append(q)
-    return out
+    return sorted((q for q in quotes if q["rank"] == 0), key=lambda q: q["folder"] not in preferred)
 
 
 def attach(chunks, quotes, preferred=None, story="", seed=""):

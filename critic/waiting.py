@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Облачко ожидания (D-212): что Поли говорит, пока идёт разбор, и когда.
 
-Цитату выбирает код из банка (`quotes.reserve`), модель голоса пишет к ней короткую реплику.
+Цитату выбирает код из банка (`quotes.for_bubble`), модель голоса пишет к ней короткую реплику.
 Судья не участвует. Рисует облачко `ui/bubble.py`.
 """
 
@@ -118,13 +118,11 @@ class Talk:
                  rng=None):
         self.provider, self.model, self.user = provider, model, user
         rng = rng or random.Random()
-        norm = normalize.normalize(story)
-        own = re.sub(r"\s+", " ", norm)
-        bank = quotes.pool() if bank is None else bank
-        self.quotes = [q for q in quotes.reserve(bank, normalize.content_hash(norm), preferred)
-                       if q["text"] not in own]
+        own = re.sub(r"\s+", " ", normalize.normalize(story))
+        bank = [q for q in (quotes.pool() if bank is None else bank) if q["text"] not in own]
+        rng.shuffle(bank)
+        self.quotes = quotes.for_bubble(bank, preferred)
         self.lines = work_lines()
-        rng.shuffle(self.quotes)
         rng.shuffle(self.lines)
         self.said, self.n = [], 0
 
@@ -149,7 +147,7 @@ class Talk:
         """{"quote": цитата|None, "remark": реплика}; None — сказать больше нечего."""
         self.n += 1
         if self.quotes and self.n % WORK_EACH:
-            q = self.quotes.pop()
+            q = self.quotes.pop(0)
             why = f"\nЧто в ней хорошо: {q['why']}" if q.get("why") else ""
             return {"quote": q, "remark": self._remark(
                 f"В облачке уже стоит цитата: {quotes.quoted(q)} — {quotes.source(q)}.{why}\n"

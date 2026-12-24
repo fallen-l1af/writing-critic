@@ -135,10 +135,8 @@ def review(text, cfg=None, use_llm=True, temperature=0.0, judge_fn=None, tone=No
     out["chunk_brief"] = chunks.brief(script, cchunks, concept_names=cnames, intents=ints)
     # цитаты — после chunk_brief: в диалог метки [Ц1] не нужны (D-208)
     try:
-        bank = quotes.pool(ctx["labels"])
-        spare = {q["text"] for q in quotes.reserve(bank, ctx["hash"], pref)}   # облачко (D-212)
-        out["quotes"] = quotes.attach(cchunks, [q for q in bank if q["text"] not in spare],
-                                      preferred=pref, story=ctx["norm"], seed=ctx["hash"])
+        out["quotes"] = quotes.attach(cchunks, quotes.pool(ctx["labels"]), preferred=pref,
+                                      story=ctx["norm"], seed=ctx["hash"])
     except Exception as e:                       # битый файл цитат не должен ронять отзыв
         out["quotes"] = []
         if progress:

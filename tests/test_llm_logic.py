@@ -826,21 +826,21 @@ class TestWaitingBubble(unittest.TestCase):
                 raise s
             return s
 
-    def test_reserve_is_stable_and_leaves_every_axis(self):
-        from critic import quotes
-        from critic.knowledge import preferred_folders
-        pool, pref = quotes.pool(), preferred_folders()
-        a = quotes.reserve(pool, "seed", pref)
-        self.assertEqual(a, quotes.reserve(pool, "seed", pref))
-        self.assertNotEqual(a, quotes.reserve(pool, "другой", pref))
-        self.assertGreaterEqual(len(a), 5)
-        self.assertTrue(all(q["folder"] in pref for q in a))
-        axes = lambda qs: {x for q in qs if q["folder"] in pref for x in q["axes"]}  # noqa: E731
-        self.assertEqual(axes(pool), axes([q for q in pool if q not in a]))
+    def test_bubble_takes_whole_bank_preferred_first(self):
+        from critic import quotes, waiting
+        pool = quotes.pool()
+        whole = {q["text"] for q in pool if q["rank"] == 0}
+        verne = "sources/pd/verne"
+        got = waiting.Talk("Рассказ.", preferred={verne}).quotes
+        self.assertEqual({q["text"] for q in got}, whole)
+        n = sum(q["folder"] == verne for q in got)
+        self.assertTrue(n and all(q["folder"] == verne for q in got[:n]))
+        own = waiting.Talk("Рассказ. " + got[0]["text"]).quotes
+        self.assertNotIn(got[0]["text"], {q["text"] for q in own})     # цитата из самого рассказа
 
-    def test_review_never_repeats_bubble_quotes(self):
+    def test_review_chooses_from_whole_bank(self):
         from unittest import mock
-        from critic import normalize, pipeline, quotes, voice
+        from critic import pipeline, quotes, voice
         story = "Старик вышел к морю. Море молчало, и он молчал. Потом он ушёл домой."
         seen = {}
 
@@ -853,9 +853,7 @@ class TestWaitingBubble(unittest.TestCase):
                 mock.patch.object(quotes, "attach", side_effect=attach), \
                 mock.patch.object(voice, "compose", return_value="ок"):
             pipeline.review(story, judge_fn=lambda: [])
-        spare = {q["text"] for q in quotes.reserve(quotes.pool(), normalize.content_hash(story))}
-        self.assertTrue(spare and seen["bank"])
-        self.assertFalse(spare & seen["bank"])
+        self.assertEqual(seen["bank"], {q["text"] for q in quotes.pool()})
 
     def test_talk_real_quotes_no_repeats_and_work_lines(self):
         from critic import quotes, waiting
@@ -871,7 +869,8 @@ class TestWaitingBubble(unittest.TestCase):
 
     def test_talk_without_voice(self):
         from critic import waiting
-        t = waiting.Talk("Рассказ.", self.P(*[RuntimeError("429")] * 60), "m")
+        t = waiting.Talk("Рассказ.", self.P(*[RuntimeError("429")] * 200), "m")
+        t.quotes = t.quotes[:12]
         got = [t.next() for _ in range(3)]
         self.assertTrue(got[0]["quote"] and got[0]["remark"] == "")
         self.assertIn(got[2]["remark"], waiting.work_lines())

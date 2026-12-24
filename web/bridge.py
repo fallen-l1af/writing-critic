@@ -10,9 +10,8 @@ Python в браузере не умеет ни ждать ответа из с�
 import copy
 import hashlib
 import json
-import random
 
-from critic import (advisor, config, guide, knowledge, motifs, normalize, persona, petnames,
+from critic import (advisor, config, guide, knowledge, motifs, persona, petnames,
                     pipeline, provider, session, waiting)
 
 EMOTIONS = advisor.EMOTIONS
@@ -245,7 +244,7 @@ class Page:
     def _talk(self, text, cfg):
         try:
             return waiting.Talk(text, config.provider_for(cfg, "voice"), cfg["models"]["voice"],
-                                config.load_user(cfg), rng=random.Random(normalize.content_hash(text)))
+                                config.load_user(cfg))
         except Exception:                        # облачко — украшение
             return None
 
