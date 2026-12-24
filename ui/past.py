@@ -8,6 +8,7 @@ import tkinter.font as tkfont
 ROWS = 5                 # строк видно сразу, дальше — прокрутка
 UNDO_MS = 15000          # мс: сколько можно вернуть удалённый чат
 BUTTON, RED = "#2a2f40", "#7a2f35"
+EDGE = "#d9d9d9"         # рамка — как у соседних кнопок
 MONTHS = "янв. фев. мар. апр. мая июн. июл. авг. сен. окт. ноя. дек.".split()
 
 
@@ -33,13 +34,13 @@ class PastChats(tk.Frame):
     Нарисованы только видимые строки: чатов может быть сколько угодно, а высота виджета в X11 ограничена."""
 
     def __init__(self, parent, app, bg, fg, muted):
-        super().__init__(parent, bg=bg)
+        super().__init__(parent, bg=bg, highlightthickness=0, highlightbackground=EDGE)
         self.app, self.bg, self.fg, self.muted = app, bg, fg, muted
         self.gone = None
         self.opened = False
         self.top, self._rows, self._width = 0, [], 0
         self.head = app._reg(tk.Button(self, command=self.toggle, bg=BUTTON, fg=fg, relief="flat",
-                                       padx=10, pady=4, anchor="w"), 10)
+                                       padx=10, pady=4, anchor="w", highlightthickness=1, highlightbackground=EDGE), 10)
         self.head.pack(anchor="w")
         self.box = tk.Frame(self, bg=bg)
         self.bar = tk.Scrollbar(self.box, command=self._scroll)
@@ -48,10 +49,15 @@ class PastChats(tk.Frame):
         self.list.bind("<Configure>", self._resized)
 
     def toggle(self):
+        """Раскрытый список и его кнопка — в одной рамке (D-258); закрытый — обычная кнопка."""
         self.opened = not self.opened
+        self.config(highlightthickness=int(self.opened))
+        self.head.config(highlightthickness=int(not self.opened))
         if self.opened:
-            self.box.pack(fill="x", pady=(4, 0))
+            self.head.pack(fill="x")
+            self.box.pack(fill="x", padx=4, pady=4)
         else:
+            self.head.pack(fill="none")
             self.box.pack_forget()
         self.draw()
 
