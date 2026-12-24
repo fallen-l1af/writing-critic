@@ -53,5 +53,16 @@
   "genre": 21,
   "judge": 185,
   "voice": 274
+ },
+ {
+  "story": "ru-PD_bierce-strazh-mertvetsa",
+  "chars": 21993,
+  "ok": true,
+  "error": "",
+  "total": 409,
+  "notes": [],
+  "genre": 21,
+  "judge": 197,
+  "voice": 190
  }
 ]
