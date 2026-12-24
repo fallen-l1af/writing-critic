@@ -20,5 +20,16 @@
   "genre": 24,
   "judge": 246,
   "voice": 438
+ },
+ {
+  "story": "ru-PD_chekhov-starost",
+  "chars": 8998,
+  "ok": true,
+  "error": "",
+  "total": 627,
+  "notes": [],
+  "genre": 21,
+  "judge": 180,
+  "voice": 426
  }
 ]
