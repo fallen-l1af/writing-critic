@@ -1,6 +1,7 @@
 | рассказ | знаков | всего, с | жанр | судья | голос | заметки |
 |---|---|---|---|---|---|---|
 | ru-PD_chekhov-tolsty-i-tonkiy | 3474 | 492 | 14 | 144 | 334 |  |
+| ru-PD_chekhov-smert-chinovnika | 4546 | 617 | 12 | 153 | 451 |  |
 | ru-PD_chekhov-zhivaya-hronologiya | 4775 | 708 | 24 | 246 | 438 |  |
 | ru-PD_chekhov-starost | 8998 | 627 | 21 | 180 | 426 |  |
 | ru-PD_chekhov-dorogie-uroki | 12421 | 472 | 18 | 180 | 274 | нет отзыва |
@@ -10,8 +11,8 @@
 | ru-PD_london-syn-solntsa | 36115 | 548 | 274 | 274 |  | HTTP 429: {"error":{"origin":"provider","message":"The provider is rate-limiting requests for this model. All fallbacks were exhausted, retry shortly or add more providers/models to your routing polic |
 | ru-PD_doyle-v-pustom-dome | 44083 | 548 | 274 | 274 |  | HTTP 429: {"error":{"origin":"provider","message":"The provider is rate-limiting requests for this model. All fallbacks were exhausted, retry shortly or add more providers/models to your routing polic |
 
-всего: 660 с + -10.3 с на 1000 знаков
+всего: 661 с + -10.4 с на 1000 знаков
 
-судья: 187 с + 0.5 с на 1000 знаков
+судья: 174 с + 1.1 с на 1000 знаков
 
-голос: 455 с + -11.0 с на 1000 знаков
+голос: 471 с + -11.8 с на 1000 знаков

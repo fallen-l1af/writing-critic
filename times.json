@@ -94,5 +94,16 @@
   "notes": [],
   "genre": 274,
   "judge": 274
+ },
+ {
+  "story": "ru-PD_chekhov-smert-chinovnika",
+  "chars": 4546,
+  "ok": true,
+  "error": "",
+  "total": 617,
+  "notes": [],
+  "genre": 12,
+  "judge": 153,
+  "voice": 451
  }
 ]
