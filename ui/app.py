@@ -2495,11 +2495,12 @@ class App(tk.Tk):
         t.tag_configure("toc", spacing1=3, spacing3=3)
         t.tag_configure("tocitem", foreground=LINK, lmargin1=36, lmargin2=36, spacing1=3, spacing3=3)
         t.insert("end", "Оглавление\n", ("h2",))
-        for s in contents:
-            n = s["n"]
-            t.insert("end", f"{'▸' if s['items'] else '  '} {s['title']}\n", ("toc", f"sec{n}"))
+        for s in contents[-1:] + contents[:-1]:            # «Что болит» — первым и раскрытым, чтобы его заметили (D-256)
+            n, pains = s["n"], s is contents[-1]
+            title = s["title"].partition(". ")[2] if pains else s["title"]
+            t.insert("end", f"{('▾' if pains else '▸') if s['items'] else '  '} {title}\n", ("toc", f"sec{n}"))
             link(f"sec{n}", lambda n=n, fn=fold if s["items"] else go: fn(n))
-            t.tag_configure(f"items{n}", elide=True)
+            t.tag_configure(f"items{n}", elide=not pains)
             for i in [{"title": "Весь раздел", "n": n}] + s["items"] if s["items"] else []:
                 t.insert("end", i["title"] + "\n", ("tocitem", f"items{n}", f"go{n}.{i['n']}"))
                 link(f"go{n}.{i['n']}", lambda n=i["n"]: go(n))

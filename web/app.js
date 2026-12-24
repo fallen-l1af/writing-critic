@@ -535,8 +535,11 @@ function goTo(e) {
 // Оглавление: разделы раскрываются, статья открывается по щелчку. n — который это заголовок в тексте.
 function contentsOf(list, heads) {
   const go = ({ title, n }) => button(title, () => goTo(heads[n]), "ref");
-  return el("nav", "", el("h4", "", "Оглавление"), ...list.map((s) => (s.items.length
-    ? el("details", "", el("summary", "", s.title), go({ title: "Весь раздел", n: s.n }), ...s.items.map(go)) : el("p", "", go(s)))));
+  const part = (s) => (s.items.length
+    ? el("details", "", el("summary", "", s.title), go({ title: "Весь раздел", n: s.n }), ...s.items.map(go)) : el("p", "", go(s)));
+  const last = list.at(-1), pains = part({ ...last, title: last.title.replace(/^\d+\. /, "") });
+  pains.open = true;                                    // «Что болит» — первым и раскрытым, чтобы его заметили (D-256)
+  return el("nav", "", el("h4", "", "Оглавление"), pains, ...list.slice(0, -1).map(part));
 }
 
 function renderGuide(md, contents) {
