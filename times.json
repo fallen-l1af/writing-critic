@@ -149,5 +149,15 @@
   "genre": 25,
   "judge": 251,
   "voice": 274
+ },
+ {
+  "story": "ru-PD_wells-babochka",
+  "chars": 22908,
+  "ok": false,
+  "error": "HTTP 429: {\"error\":{\"origin\":\"provider\",\"message\":\"The provider is rate-limiting requests for this model. All fallbacks were exhausted, retry shortly or add more providers/models to your routing polic",
+  "total": 312,
+  "notes": [],
+  "genre": 39,
+  "judge": 274
  }
 ]
