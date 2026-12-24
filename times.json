@@ -4,190 +4,47 @@
   "chars": 3474,
   "ok": true,
   "error": "",
-  "total": 492,
+  "total": 465,
   "notes": [],
+  "asks": [
+   [
+    4087,
+    14,
+    "ок"
+   ],
+   [
+    17909,
+    140,
+    "ок"
+   ],
+   [
+    30117,
+    0,
+    "429"
+   ],
+   [
+    30117,
+    167,
+    "ок"
+   ],
+   [
+    32737,
+    1,
+    "429"
+   ],
+   [
+    32737,
+    1,
+    "429"
+   ],
+   [
+    32737,
+    102,
+    "ок"
+   ]
+  ],
   "genre": 14,
-  "judge": 144,
-  "voice": 334
- },
- {
-  "story": "ru-PD_chekhov-zhivaya-hronologiya",
-  "chars": 4775,
-  "ok": true,
-  "error": "",
-  "total": 708,
-  "notes": [],
-  "genre": 24,
-  "judge": 246,
-  "voice": 438
- },
- {
-  "story": "ru-PD_chekhov-starost",
-  "chars": 8998,
-  "ok": true,
-  "error": "",
-  "total": 627,
-  "notes": [],
-  "genre": 21,
-  "judge": 180,
-  "voice": 426
- },
- {
-  "story": "ru-PD_chekhov-dorogie-uroki",
-  "chars": 12421,
-  "ok": false,
-  "error": "нет отзыва",
-  "total": 472,
-  "notes": [],
-  "genre": 18,
-  "judge": 180,
-  "voice": 274
- },
- {
-  "story": "ru-PD_verne-v-2889-godu",
-  "chars": 17305,
-  "ok": false,
-  "error": "нет отзыва",
-  "total": 481,
-  "notes": [],
-  "genre": 21,
-  "judge": 185,
-  "voice": 274
- },
- {
-  "story": "ru-PD_bierce-strazh-mertvetsa",
-  "chars": 21993,
-  "ok": true,
-  "error": "",
-  "total": 409,
-  "notes": [],
-  "genre": 21,
-  "judge": 197,
-  "voice": 190
- },
- {
-  "story": "ru-PD_wells-neopytnoe-prividenie",
-  "chars": 28282,
-  "ok": false,
-  "error": "HTTP 429: {\"error\":{\"origin\":\"provider\",\"message\":\"The provider is rate-limiting requests for this model. All fallbacks were exhausted, retry shortly or add more providers/models to your routing polic",
-  "total": 321,
-  "notes": [],
-  "genre": 47,
-  "judge": 274
- },
- {
-  "story": "ru-PD_london-syn-solntsa",
-  "chars": 36115,
-  "ok": false,
-  "error": "HTTP 429: {\"error\":{\"origin\":\"provider\",\"message\":\"The provider is rate-limiting requests for this model. All fallbacks were exhausted, retry shortly or add more providers/models to your routing polic",
-  "total": 548,
-  "notes": [],
-  "genre": 274,
-  "judge": 274
- },
- {
-  "story": "ru-PD_doyle-v-pustom-dome",
-  "chars": 44083,
-  "ok": false,
-  "error": "HTTP 429: {\"error\":{\"origin\":\"provider\",\"message\":\"The provider is rate-limiting requests for this model. All fallbacks were exhausted, retry shortly or add more providers/models to your routing polic",
-  "total": 548,
-  "notes": [],
-  "genre": 274,
-  "judge": 274
- },
- {
-  "story": "ru-PD_chekhov-smert-chinovnika",
-  "chars": 4546,
-  "ok": true,
-  "error": "",
-  "total": 617,
-  "notes": [],
-  "genre": 12,
-  "judge": 153,
-  "voice": 451
- },
- {
-  "story": "ru-PD_chekhov-posle-teatra",
-  "chars": 5587,
-  "ok": true,
-  "error": "",
-  "total": 674,
-  "notes": [],
-  "genre": 18,
-  "judge": 176,
-  "voice": 480
- },
- {
-  "story": "ru-PD_pushkin-mocart-i-salieri",
-  "chars": 9299,
-  "ok": true,
-  "error": "",
-  "total": 611,
-  "notes": [],
-  "genre": 28,
-  "judge": 162,
-  "voice": 420
- },
- {
-  "story": "ru-PD_bunin-legkoe-dyhanie",
-  "chars": 10754,
-  "ok": false,
-  "error": "нет отзыва",
-  "total": 462,
-  "notes": [],
-  "genre": 31,
-  "judge": 157,
-  "voice": 274
- },
- {
-  "story": "ru-PD_twain-lyudoedy-v-poezde",
-  "chars": 16040,
-  "ok": false,
-  "error": "нет отзыва",
-  "total": 549,
-  "notes": [],
-  "genre": 25,
-  "judge": 251,
-  "voice": 274
- },
- {
-  "story": "ru-PD_wells-babochka",
-  "chars": 22908,
-  "ok": false,
-  "error": "HTTP 429: {\"error\":{\"origin\":\"provider\",\"message\":\"The provider is rate-limiting requests for this model. All fallbacks were exhausted, retry shortly or add more providers/models to your routing polic",
-  "total": 312,
-  "notes": [],
-  "genre": 39,
-  "judge": 274
- },
- {
-  "story": "ru-PD_wells-ostrov-epiornisa",
-  "chars": 28809,
-  "ok": false,
-  "error": "HTTP 429: {\"error\":{\"origin\":\"provider\",\"message\":\"The provider is rate-limiting requests for this model. All fallbacks were exhausted, retry shortly or add more providers/models to your routing polic",
-  "total": 339,
-  "notes": [],
-  "genre": 65,
-  "judge": 273
- },
- {
-  "story": "ru-PD_chekhov-shvedskaya-spichka",
-  "chars": 34595,
-  "ok": false,
-  "error": "HTTP 429: {\"error\":{\"origin\":\"provider\",\"message\":\"The provider is rate-limiting requests for this model. All fallbacks were exhausted, retry shortly or add more providers/models to your routing polic",
-  "total": 327,
-  "notes": [],
-  "genre": 53,
-  "judge": 274
- },
- {
-  "story": "ru-PD_london-yaichnaya-afera",
-  "chars": 42643,
-  "ok": false,
-  "error": "HTTP 429: {\"error\":{\"origin\":\"provider\",\"message\":\"The provider is rate-limiting requests for this model. All fallbacks were exhausted, retry shortly or add more providers/models to your routing polic",
-  "total": 548,
-  "notes": [],
-  "genre": 274,
-  "judge": 274
+  "judge": 140,
+  "voice": 310
  }
 ]
