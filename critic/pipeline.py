@@ -93,7 +93,7 @@ def review(text, cfg=None, use_llm=True, temperature=0.0, judge_fn=None, tone=No
     gg_pre = structures.active_genres(ctx["labels"], genres)
     hint = (f"РАСПОЗНАННЫЕ ЖАНРЫ (genre.detect): {', '.join(genres)}. "
             "Ось genre — мультизначная: перечисли все подходящие жанры.") if genres else ""
-    nr_min = max(1, int(params.get("n_runs_min", 2) or 2))
+    nr_min = 1 if config.free_judge(cfg) else max(1, int(params.get("n_runs_min", 2) or 2))
     items, meta = consensus.run_adaptive(
         p_judge, jm, ctx["labels"], ctx["facets"], ctx["norm"],
         min_runs=nr_min, max_runs=params.get("n_runs_max", 3),

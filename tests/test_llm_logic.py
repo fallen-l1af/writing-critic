@@ -157,6 +157,21 @@ class TestProviders(unittest.TestCase):
         self.assertEqual((pv["slot0"]["models"], pv["slot1"]["models"]), (["a/one", "b/two"], ["pay/j"]))
         self.assertNotIn("models", config.providers(self._saved(self.PAID, self.BOTH, slot1="k")[0])["slot1"])
 
+    def test_free_judge_is_known_on_any_slot(self):
+        from critic import config
+        free = config.free_services()["requesty"]
+        cfg = self._saved(None, None)[0]
+        self.assertTrue(config.free_judge(cfg))
+        cfg["models"]["judge"] = "other/paid"
+        self.assertFalse(config.free_judge(cfg))
+        own = {"slot1": {"label": "r", "kind": "openai", "base_url": free["base_url"] + "/"}}
+        cfg = self._saved(own, self.BOTH, slot1="k")[0]
+        self.assertFalse(config.free_judge(cfg))
+        cfg["models"]["judge"] = free["judge"][0]
+        self.assertTrue(config.free_judge(cfg))
+        cfg["providers"]["slot1"]["base_url"] = "https://other.test/v1"       # та же модель, но сервис другой
+        self.assertFalse(config.free_judge(cfg))
+
     @staticmethod
     def _answer(data, kind="text/event-stream"):
         import io

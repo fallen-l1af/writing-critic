@@ -122,7 +122,7 @@ class Page:
         own = config.providers(cfg).get("slot1") or {}
         pref = knowledge.preferred_folders()
         return {"free": {"service": name, "models": list(dict.fromkeys(svc["judge"] + svc["voice"])),
-                         **{f: svc[f] for f in ("label", "base_url", "key_url", "about", "steps", "privacy")}},
+                         **{f: svc[f] for f in ("judge", "label", "base_url", "key_url", "about", "steps", "privacy")}},
                 "own": {"label": own.get("label", ""), "url": own.get("base_url", "")},
                 "models": {"openai": config.MODELS, "anthropic": config.CLAUDE_MODELS,
                            "voice_first": config.VOICE_FIRST},

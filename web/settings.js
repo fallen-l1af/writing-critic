@@ -15,6 +15,7 @@ function read() {
 
 function save() {
   try { localStorage.setItem("writing-critic", JSON.stringify(mine)); } catch { /* хранилище закрыто: помним до перезагрузки */ }
+  if (about) $("#runs").hidden = freeJudge();
   host?.changed();
 }
 
@@ -46,6 +47,10 @@ const url = (slot) => (slot === FREE ? about.free.base_url : mine.providers[slot
 const label = (slot) => (slot === FREE ? about.free.label : mine.providers[slot].label.trim() || `провайдер ${slot.at(-1)}`);
 const caption = (slot) => `${slot.at(-1)} · ${label(slot)}${slot === FREE ? " (бесплатно)" : ""}`;
 const used = () => [...new Set(Object.values(mine.roles).map((r) => r.slot))];
+
+// Как config.free_judge: прогоны бесплатной модели совпадают, выбирать их число незачем (D-242).
+const freeJudge = () => about.free.judge.includes(mine.roles.judge.model)
+  && url(mine.roles.judge.slot).replace(/\/+$/, "") === about.free.base_url;
 
 export const places = () => [...new Set(used().map(label))].join(" и ");
 export const isFree = () => used().includes(FREE);

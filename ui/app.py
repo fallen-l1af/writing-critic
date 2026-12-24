@@ -761,7 +761,7 @@ class App(tk.Tk):
         self.thr = self._slider(box, "Порог значимости", 0.5)
         self.temperature = self._slider(box, "Температура", 0.0)
 
-        rr = tk.Frame(box, bg=PANEL); rr.pack(anchor="w", pady=4)
+        self._runs_row = rr = tk.Frame(box, bg=PANEL)     # видна, пока судья платный (D-242)
         tk.Label(rr, text="Прогонов судьи:", bg=PANEL, fg=WHITE).pack(side="left")
         self.rmin = tk.IntVar(value=self.pc["params"].get("n_runs_min", 2))
         self.rmax = tk.IntVar(value=self.pc["params"].get("n_runs_max", 5))
@@ -769,8 +769,8 @@ class App(tk.Tk):
         tk.Label(rr, text="…", bg=PANEL, fg=WHITE).pack(side="left")
         tk.Spinbox(rr, from_=1, to=8, width=3, textvariable=self.rmax).pack(side="left", padx=4)
 
-        tk.Label(box, text="Модели и провайдеры", bg=PANEL, fg=WHITE,
-                 font=("Sans", 10, "bold")).pack(anchor="w", pady=(8, 0))
+        self._models_head = tk.Label(box, text="Модели и провайдеры", bg=PANEL, fg=WHITE, font=("Sans", 10, "bold"))
+        self._models_head.pack(anchor="w", pady=(8, 0))
         self.m_judge = tk.StringVar(value=self.pc["models"].get("judge") or MODELS[0])
         # одна модель и для голоса (отзыв), и для диалога («Поболтать») — D-186
         self.m_voice = tk.StringVar(value=self.pc["models"].get("voice")
@@ -1698,7 +1698,12 @@ class App(tk.Tk):
                   relief="flat", padx=10, pady=4).pack(side="right")
 
     def _update_models_label(self):
-        """Короткая сводка «Судья/Голос — провайдер, тип» под кнопкой «Модели и провайдеры»."""
+        """Короткая сводка «Судья/Голос — провайдер, тип» под кнопкой «Модели и провайдеры»; там же — нужен ли
+        выбор прогонов судьи."""
+        if config.free_judge(self.cfg):
+            self._runs_row.pack_forget()
+        else:
+            self._runs_row.pack(anchor="w", pady=4, before=self._models_head)
         try:
             pv = config.providers(self.cfg)
             rl = config.roles(self.cfg)

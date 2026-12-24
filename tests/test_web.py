@@ -73,7 +73,8 @@ class TestBridge(unittest.TestCase):
     def test_review_is_replayed_to_the_end(self):
         res, rounds = self.play(self.page.review(STORY)["job"])
         self.assertIn("done", res, res)
-        self.assertEqual(rounds[:2], [1, 2])               # жанр, затем два прогона судьи сразу
+        self.assertEqual(rounds[:2], [1, 1])               # жанр, затем единственный прогон бесплатного судьи
+        self.assertEqual(res["done"]["vote"], {"runs": 1, "maxed": False})
         self.assertIn("Иван почти ничего не решает", res["done"]["text"])
         self.assertFalse(res["done"]["partial"])
         self.assertTrue(res["done"]["pieces"][0]["start"])
@@ -90,6 +91,7 @@ class TestBridge(unittest.TestCase):
         self.assertEqual(web["done"]["text"], res["review"])
         self.assertEqual(self.page.brief, session.brief(res, session.meta_line(res)))
 
+    @mock.patch.object(config, "free_judge", lambda _cfg: False)      # два прогона — у платных моделей
     def test_retry_asks_only_what_failed(self):
         job = self.page.review(STORY)["job"]
         seen = []
@@ -202,6 +204,7 @@ class TestBridge(unittest.TestCase):
         job = self.page.petnames("openai", "https://a.test/v1", "k", "m", "Аня", "f")["job"]
         self.assertEqual(self.play(job, lambda call: reply)[0]["done"], {"pets": "Ань, Анечка"})
 
+    @mock.patch.object(config, "free_judge", lambda _cfg: False)      # два прогона — у платных моделей
     def test_reopened_page_pays_only_for_the_rest(self):
         seen, got = [], {}
 

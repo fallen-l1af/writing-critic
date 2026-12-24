@@ -150,6 +150,13 @@ def roles(cfg):
     return out
 
 
+def free_judge(cfg):
+    """Судит ли бесплатная модель «Провайдера 0», на любом слоте: её прогоны совпадают дословно, хватает одного (D-242)."""
+    p = providers(cfg).get(roles(cfg)["judge"]) or {}
+    model, url = (cfg.get("models") or {}).get("judge"), (p.get("base_url") or "").rstrip("/")
+    return any(model in s["judge"] and url == s["base_url"].rstrip("/") for s in free_services().values())
+
+
 def provider_for(cfg, role="judge"):
     """Готовый клиент LLM для роли: слот роли → адаптер по kind."""
     pv = providers(cfg)
