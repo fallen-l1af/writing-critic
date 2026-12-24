@@ -74,5 +74,15 @@
   "notes": [],
   "genre": 47,
   "judge": 274
+ },
+ {
+  "story": "ru-PD_london-syn-solntsa",
+  "chars": 36115,
+  "ok": false,
+  "error": "HTTP 429: {\"error\":{\"origin\":\"provider\",\"message\":\"The provider is rate-limiting requests for this model. All fallbacks were exhausted, retry shortly or add more providers/models to your routing polic",
+  "total": 548,
+  "notes": [],
+  "genre": 274,
+  "judge": 274
  }
 ]
