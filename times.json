@@ -64,5 +64,15 @@
   "genre": 21,
   "judge": 197,
   "voice": 190
+ },
+ {
+  "story": "ru-PD_wells-neopytnoe-prividenie",
+  "chars": 28282,
+  "ok": false,
+  "error": "HTTP 429: {\"error\":{\"origin\":\"provider\",\"message\":\"The provider is rate-limiting requests for this model. All fallbacks were exhausted, retry shortly or add more providers/models to your routing polic",
+  "total": 321,
+  "notes": [],
+  "genre": 47,
+  "judge": 274
  }
 ]

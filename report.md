@@ -6,6 +6,7 @@
 | ru-PD_chekhov-dorogie-uroki | 12421 | 472 | 18 | 180 | 274 | нет отзыва |
 | ru-PD_verne-v-2889-godu | 17305 | 481 | 21 | 185 | 274 | нет отзыва |
 | ru-PD_bierce-strazh-mertvetsa | 21993 | 409 | 21 | 197 | 190 |  |
+| ru-PD_wells-neopytnoe-prividenie | 28282 | 321 | 47 | 274 |  | HTTP 429: {"error":{"origin":"provider","message":"The provider is rate-limiting requests for this model. All fallbacks were exhausted, retry shortly or add more providers/models to your routing polic |
 
 всего: 660 с + -10.3 с на 1000 знаков
 
