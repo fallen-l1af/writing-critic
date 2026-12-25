@@ -64,6 +64,12 @@ def load_intent(path=None):
         return _strify(yaml.safe_load(f))
 
 
+def load_voice(path=None):
+    """Как находки раскладываются по абзацам отзыва и какими словами их называть (critic/focus.py)."""
+    with open(path or C / "voice.txt", encoding="utf-8") as f:
+        return _strify(yaml.safe_load(f))
+
+
 def load_guide_terms(path=None):
     """{код статьи методички: [термины]} — слова, по которым отзыв на неё ссылается (D-214)."""
     with open(path or C / "guide_terms.txt", encoding="utf-8") as f:

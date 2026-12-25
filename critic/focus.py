@@ -1,0 +1,189 @@
+# -*- coding: utf-8 -*-
+"""О чём Поли скажет в отзыве: находки критика → 5–7 абзацев (docs/VOICE_PLAN.md).
+
+Место — одна тема или одна цитата, сколько бы находок её ни касалось. Места, их порядок, задание и совет выбирает код, поэтому они одинаковы
+для одного разбора (I1); голос только рассказывает. Таблицы — concepts/voice.txt."""
+
+import re
+
+HARM = 1.5                                # во столько раз важнее то, что касается задуманного
+WIN = {"big": 1.0, "mid": 0.7}            # мелкая удача — просто нет ошибки, о ней не говорим
+USUAL = 0.6                               # удача, которую критик видит почти у всех
+MANY = {"repeats": 5, "crutch": 4}        # реже — и упоминать не стоит: одно «просто» есть у каждого
+WINS, WEAK, EDITS, TOPICS = 2, 2, 3, 2    # удач в абзаце, абзацев о слабом, мест для правки, тем для разговора
+COUNTED = ("repeats", "crutch", "cliche", "filters", "adverbs", "nominals")      # считает код: цитаты у них нет
+TINY = "micro-fiction"
+SAY = ("support", "hero", "feeling")      # какие части замысла назвать вслух
+SPARE = ("idea", "ending", "world")       # и чем заменить те, что критик не понял
+
+
+def _themes(table):
+    return {ax: (name, t["level"]) for name, t in table["themes"].items() for ax in t["axes"]}
+
+
+def _matches(value, allowed):
+    return allowed == "any" or str(value) in allowed
+
+
+def _norm(s):
+    return re.sub(r"\W+", " ", str(s or "").lower().replace("ё", "е")).strip()
+
+
+def words(e, table):
+    """Находка словами: удача или слабое место."""
+    w = table["words"].get(e["axis"]) or {}
+    text = w.get("good" if "win" in e else "bad") or ""
+    return text.get(str(e["value"]), "") if isinstance(text, dict) else text
+
+
+def split_disputes(praise, guess, table):
+    """Похвала без той, что спорит с угаданным замыслом → (остаётся, спорная с другой догадкой `instead`)."""
+    said = {g["axis"]: g["value"] for g in guess}
+    keep, moot = [], []
+    for e in praise:
+        hit = next((d for d in table["disputes"] for part, vs in d["guess"].items()
+                    if said.get(part) in vs and str(e["value"]) in (d["praise"].get(e["axis"]) or [])), None)
+        if hit:
+            moot.append({**e, "part": next(iter(hit["guess"])), "instead": hit["instead"]})
+        else:
+            keep.append(e)
+    return keep, moot
+
+
+def _places(entries, serve, themes, table):
+    """Находки → места: первая находка главная, остальные того же места при ней. Важные раньше."""
+    def force(e):
+        size = WIN.get(e.get("win"), 0) * (USUAL if e["axis"] in table["usual"] else 1) if "win" in e else 1.0
+        theme, _ = themes.get(e["axis"], ("", 3))
+        return size * float(e["severity"]) * (HARM if theme in serve else 1.0)
+
+    out = []
+    for e in sorted(entries, key=lambda e: (e["axis"] not in table["urgent"], -force(e), themes.get(e["axis"], ("", 3))[1], e["axis"])):
+        theme, level = themes.get(e["axis"], ("", 3))
+        quote = _norm(e.get("evidence"))
+        home = next((p for p in out if theme and p["theme"] == theme or quote and quote == _norm(p["found"][0].get("evidence"))), None)
+        if home:
+            home["found"].append(e)
+        else:
+            out.append({"theme": theme, "level": level, "serves": theme in serve, "found": [e]})
+    return out
+
+
+def _main(place):
+    return place["found"][0]
+
+
+def _counted(critique, story):
+    """Подсчёты кода без имён: «конь×8» остаётся, «даниэль×8» нет. Имя посреди фразы пишется с большой буквы."""
+    names = {w.lower() for w in re.findall(r"(?<=[а-яёa-z,] )[А-ЯЁA-Z][а-яёa-z]+", story or "")}
+    out = []
+    for e in critique:
+        if e["axis"] in COUNTED:
+            left = [x for x in str(e["value"]).split(", ") if x.split("×")[0] not in names]
+            counts = [int(x.split("×")[1]) for x in left]
+            if left and (max(counts) if e["axis"] == "repeats" else sum(counts)) >= MANY.get(e["axis"], 1):
+                out.append({**e, "value": ", ".join(left)})
+    return out
+
+
+def _other_guess(guess, moot, script, table):
+    """Одна другая догадка о замысле: от которой больше зависит. Нет ни одной — самая шаткая из главных, без другого ответа."""
+    order = table["doubt"]
+    rank = lambda part: order.index(part) if part in order else len(order)      # noqa: E731
+    found = []
+    for g in guess:
+        for o in g.get("others") or []:
+            hangs = sum(float(e["severity"]) for e in script.get("otherwise") or [] if f"{g['axis']}={g['value']}" in e["excuse"])
+            hangs += sum(float(e["severity"]) for e in moot if (e["part"], e["instead"]) == (g["axis"], o["value"]))
+            found.append((-hangs, rank(g["axis"]), {"part": g["axis"], "value": o["value"], "evidence": o["evidence"]}))
+    for e in moot:
+        weight = sum(float(x["severity"]) for x in moot if (x["part"], x["instead"]) == (e["part"], e["instead"]))
+        found.append((-weight, rank(e["part"]), {"part": e["part"], "value": e["instead"], "evidence": e["evidence"]}))
+    if found:
+        return min(found, key=lambda x: x[:2])[2]
+    said = {g["axis"]: g for g in guess}
+    g = next((said[p] for p in table["shaky"] if p in said), None)
+    return g and {"part": g["axis"], "value": None, "evidence": g.get("evidence", "")}
+
+
+def _advice(places, table, calm, tiny):
+    """Один совет из шести (D-263) и место, у которого он уместен. Задание — первое в списке мест."""
+    for a in table["advice"]:
+        if a.get("calm") and (not calm or tiny):
+            continue
+        for p in places:
+            if any(e["axis"] in a["when"] and _matches(e["value"], a["when"][e["axis"]]) for e in p["found"]):
+                return {"id": a["id"], "words": a["words"], "place": p}
+    return None
+
+
+def _order(strong, weak, trouble):
+    """Сильное и слабое по порядку: беда с самим рассказом (`trouble`) — сначала она; слабых мест два — вперемежку; иначе сильное, потом слабое."""
+    if trouble or len(weak) > 1:
+        first, second = (weak, strong) if trouble or not strong else (strong, weak)
+        out = []
+        for i in range(max(len(first), len(second))):
+            out += first[i:i + 1] + second[i:i + 1]
+        return out
+    return strong + weak
+
+
+def plan(script, guess, form, table, story=""):
+    """Разбор → {paragraphs, task, advice, other, topics, left, moot}.
+
+    paragraphs: [{kind, places}] — intent, strong, weak, edits, other; left — места, о которых Поли промолчала: их обсуждают в разговоре."""
+    themes, tiny = _themes(table), (form or {}).get("scale") == TINY
+    bad_parts = set(table["urgent"])
+    guess = [g for g in guess if g["axis"] not in bad_parts and g["value"] != "unclear"]
+    said = {g["axis"]: g for g in guess}
+    serve = {t for part in ("feeling", "support") if part in said for t in table["serve"].get(f"{part}={said[part]['value']}") or []}
+
+    critique = script["critique_significant"] + script["critique_minor"]
+    praise, moot = split_disputes([e for e in script["praise_significant"] + script["praise_minor"] if e.get("win") in WIN], guess, table)
+    praise = [e for e in praise if words(e, table) and (e.get("evidence") or "").strip()]
+    weak = _places([e for e in critique if e["axis"] not in COUNTED and words(e, table)], serve, themes, table)
+    heavy = [p for p in weak if any(e["level"] == "significant" and e["axis"] not in table["careful"] for e in p["found"])]
+    careful = [p for p in weak if p not in heavy and _main(p)["axis"] in table["careful"]]
+    light = [p for p in weak if p not in heavy and p not in careful]
+    counted = _places(_counted(critique, story), serve, themes, table)
+
+    n_weak = min(WEAK, len(heavy)) if not tiny else int(len(heavy) == 1)       # у крошечного несколько бед — сразу в абзац правок
+    main, rest = heavy[:n_weak], heavy[n_weak:]
+    # удача на той же теме, что и главное слабое место, путает: «держит в напряжении» и рядом «не страшно»
+    mute = {p["theme"] for p in heavy} | {t for p in heavy for t in table["cancels"].get(_main(p)["axis"]) or []}
+    wins = _places([e for e in praise if themes.get(e["axis"], ("",))[0] not in mute], serve, themes, table)
+    n_strong = 1 if tiny else 3 - bool(main)
+    serving, others = [p for p in wins if p["serves"]], [p for p in wins if not p["serves"]]
+    chosen = (serving + others)[:WINS]
+    strong = [{"kind": "strong", "places": chosen}] if chosen else []
+    pool = [p for p in others + serving if p not in chosen]
+    while pool and len(strong) < n_strong:
+        near = {p["level"] for s in strong[1:] for p in s["places"]}               # третий абзац — о другом: история, сцена, язык
+        pool.sort(key=lambda p: p["level"] in near)
+        strong.append({"kind": "strong", "places": pool[:WINS]})
+        pool = pool[WINS:]
+
+    praised = {p["theme"] for b in strong for p in b["places"]}
+    fixes = (rest + light + [p for p in careful if p["theme"] not in praised])[:0 if tiny and main else EDITS]
+    trouble = bool(main) and (_main(main[0])["axis"] in table["urgent"] or len(heavy) >= len(wins))
+    body = _order(strong, [{"kind": "weak", "places": [p]} for p in main], trouble)
+    first = main if main and _main(main[0])["axis"] in table["urgent"] else []      # недописанное сначала дописать
+    task = next(iter(first + [p for p in fixes if p in rest] + main + [p for p in fixes if p not in careful]), None)
+    keep = None if task else next(iter(chosen), None)                              # править нечего: задание — беречь лучшее
+    fixes = fixes or ([] if tiny and main else counted[:1])
+    if fixes or not (tiny and main):
+        body.append({"kind": "edits", "places": fixes, "keep": keep})
+    used = {id(p) for b in body for p in b["places"]}
+    left = [p for p in heavy + light + careful + counted + serving + others if id(p) not in used]
+    spoken = {p["theme"] for b in body for p in b["places"]}
+    unsaid = [p for p in left if p in rest]
+    fresh = [p for p in left if p not in unsaid and p["theme"] not in spoken]
+    joys = [p for p in fresh if "win" in _main(p)]
+    dull = [p for p in fresh if p in counted]                                      # о повторах слов болтать скучнее всего
+    lacks = [p for p in fresh if p not in joys and p not in dull]
+    topics = (unsaid + lacks[:1] + joys + lacks[1:] + dull)[:max(TOPICS, len(unsaid))]
+    return {"paragraphs": [{"kind": "intent", "guess": ([said[p] for p in SAY if p in said] + [said[p] for p in SPARE if p in said])[:3],
+                            "places": []}, *body, {"kind": "other", "places": []}],
+            "task": task, "advice": _advice([task] * bool(task) + [p for p in fixes + main if p is not task], table, not heavy, tiny),
+            "other": _other_guess(guess, moot, script, table), "topics": [table["themes"][p["theme"]]["topic"] for p in topics if p["theme"]],
+            "left": left, "moot": moot}

@@ -16,6 +16,7 @@ lint_concepts.py — линтер базы знаний (concepts.txt, labels.tx
     - praise.big/small ⊂ polarity.ok и не пересекаются (D-217);
     - у каждого значения polarity.bad есть чем пояснить совет: почему важно и что сделать (D-215);
     - каждую концепцию кто-то проверяет: labels, checks, код или голос; excuses ссылаются на настоящие оси (D-264);
+    - у каждого слабого места критика есть тема и слова для отзыва (voice.txt);
     - цитаты голоса (quotes.txt) — дословные, с осями из labels.txt;
     - термины guide_terms.txt ведут на существующие статьи методички, без повторов;
     - facet_families в rubric: ключи ∈ facet'ам словаря, семейства ∈ family.
@@ -188,6 +189,46 @@ def main():
         for ax, vs in table.items():
             for v in flat(vs) - flat((axes.get(ax) or {}).get("values") or []):
                 errors.append(f"intent: excuses.{key}: у оси «{ax}» нет значения «{v}»")
+
+    # --- voice.txt: у каждой находки критика есть тема и слова (critic/focus.py)
+    voice = load("voice.txt")
+    menu = {name: (flat(ax.get("polarity", {}).get("bad") or []), flat(ax.get("polarity", {}).get("ok") or [])) for name, ax in axes.items()}
+    menu.update({name: (flat(s.get("bad") or []), flat(s.get("ok") or [])) for name, s in scales.items()})
+    menu.update({cid: ({"weak"}, {"good"}) for cid in checks["checks"]})
+    menu.update({name: ({"*"}, set()) for name in ("repeats", "crutch", "cliche", "filters", "adverbs", "nominals")})
+    homes = [ax for t in voice["themes"].values() for ax in t["axes"]]
+    for ax in sorted({a for a in homes if homes.count(a) > 1}):
+        errors.append(f"voice: ось «{ax}» в двух темах")
+    for ax in sorted(set(homes) ^ set(voice["words"])):
+        errors.append(f"voice: у «{ax}» есть только тема или только слова")
+    for ax, (bad, _ok) in menu.items():
+        w = voice["words"].get(ax) or {}
+        said = w.get("bad")
+        lost = bad - set(flat(said)) if isinstance(said, dict) else bad if not said else set()
+        if lost:
+            errors.append(f"voice: {ax} — замечание нечем назвать: {', '.join(sorted(lost))}")
+        if bad and not w.get("ask"):
+            errors.append(f"voice: {ax} — нет ask")
+    for ax in sorted(set(homes) - set(menu)):
+        errors.append(f"voice: нет оси «{ax}»")
+    named = {"careful": voice["careful"], "usual": voice["usual"], "urgent": voice["urgent"], "cancels": voice["cancels"],
+             "advice": [ax for a in voice["advice"] for ax in a["when"]], "disputes": [ax for d in voice["disputes"] for ax in d["praise"]]}
+    for where_, names in named.items():
+        for ax in sorted(set(names) - set(homes)):
+            errors.append(f"voice: {where_} — нет оси «{ax}»")
+    for t in sorted({t for ts in [*voice["serve"].values(), *voice["cancels"].values()] for t in ts} - set(voice["themes"])):
+        errors.append(f"voice: нет темы «{t}»")
+    answers = [tuple(k.split("=")) for k in voice["serve"]] + [(p, v) for d in voice["disputes"] for p, vs in d["guess"].items()
+                                                              for v in [*vs, d["instead"]]]
+    for part, value in answers:
+        if value not in parts.get(part, ()):
+            errors.append(f"voice: у замысла нет ответа {part}={value}")
+    for d in voice["disputes"] + voice["advice"]:
+        for ax, vs in (d.get("praise") or d.get("when")).items():
+            for v in (flat(vs) if vs != "any" else set()) - set().union(*menu.get(ax, ())):
+                errors.append(f"voice: у оси «{ax}» нет значения «{v}»")
+    for cid in sorted({a["id"] for a in voice["advice"]} - set(checks["voice"])):
+        errors.append(f"voice: совет {cid} не отдан голосу в checks.txt")
 
     # --- rubric facet_families
     rubric = load("rubric.txt")
