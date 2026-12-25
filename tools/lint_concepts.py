@@ -211,7 +211,7 @@ def main():
             errors.append(f"voice: {ax} — нет ask")
     for ax in sorted(set(homes) - set(menu)):
         errors.append(f"voice: нет оси «{ax}»")
-    named = {"careful": voice["careful"], "usual": voice["usual"], "urgent": voice["urgent"], "cancels": voice["cancels"],
+    named = {"careful": voice["careful"], "usual": voice["usual"], "defend": voice["defend"], "urgent": voice["urgent"], "cancels": voice["cancels"],
              "advice": [ax for a in voice["advice"] for ax in a["when"]], "disputes": [ax for d in voice["disputes"] for ax in d["praise"]]}
     for where_, names in named.items():
         for ax in sorted(set(names) - set(homes)):
@@ -227,6 +227,9 @@ def main():
         for ax, vs in (d.get("praise") or d.get("when")).items():
             for v in (flat(vs) if vs != "any" else set()) - set().union(*menu.get(ax, ())):
                 errors.append(f"voice: у оси «{ax}» нет значения «{v}»")
+    answers = {why for why, table in intent["excuses"].items() if set(table) & set(voice["defend"]) and why.split("=")[0] != "finished"}
+    for why in sorted(answers ^ set(voice["because"])):
+        errors.append(f"voice: because и excuses расходятся: {why}")
     for cid in sorted({a["id"] for a in voice["advice"]} - set(checks["voice"])):
         errors.append(f"voice: совет {cid} не отдан голосу в checks.txt")
 

@@ -44,10 +44,11 @@ def split_disputes(praise, guess, table):
         hit = next((d for d in table["disputes"] for part, vs in d["guess"].items()
                     if said.get(part) in vs and str(e["value"]) in (d["praise"].get(e["axis"]) or [])), None)
         if hit:
-            moot.append({**e, "part": next(iter(hit["guess"])), "instead": hit["instead"]})
+            moot.append({**e, "part": next(iter(hit["guess"])), "instead": hit["instead"], "vague": bool(hit.get("vague"))})
         else:
             keep.append(e)
-    return keep, moot
+    clear = {e["part"]: e["instead"] for e in moot if not e["vague"]}
+    return keep, [{**e, "instead": clear.get(e["part"], e["instead"])} if e["vague"] else e for e in moot]
 
 
 def _places(entries, serve, themes, table):
@@ -87,7 +88,7 @@ def _counted(critique, story):
 
 
 def _other_guess(guess, moot, script, table):
-    """Одна другая догадка о замысле: от которой больше зависит. Нет ни одной — самая шаткая из главных, без другого ответа."""
+    """Одна другая догадка о замысле: критика, от которой больше зависит; нет — из спорной похвалы; нет и её — самая шаткая часть без ответа."""
     order = table["doubt"]
     rank = lambda part: order.index(part) if part in order else len(order)      # noqa: E731
     found = []
@@ -96,7 +97,7 @@ def _other_guess(guess, moot, script, table):
             hangs = sum(float(e["severity"]) for e in script.get("otherwise") or [] if f"{g['axis']}={g['value']}" in e["excuse"])
             hangs += sum(float(e["severity"]) for e in moot if (e["part"], e["instead"]) == (g["axis"], o["value"]))
             found.append((-hangs, rank(g["axis"]), {"part": g["axis"], "value": o["value"], "evidence": o["evidence"]}))
-    for e in moot:
+    for e in moot if not found else []:
         weight = sum(float(x["severity"]) for x in moot if (x["part"], x["instead"]) == (e["part"], e["instead"]))
         found.append((-weight, rank(e["part"]), {"part": e["part"], "value": e["instead"], "evidence": e["evidence"]}))
     if found:
@@ -104,6 +105,17 @@ def _other_guess(guess, moot, script, table):
     said = {g["axis"]: g for g in guess}
     g = next((said[p] for p in table["shaky"] if p in said), None)
     return g and {"part": g["axis"], "value": None, "evidence": g.get("evidence", "")}
+
+
+def _defend(script, other, table):
+    """Замечание, которое снял замысел: (находка, почему это на месте). Спорное с другой догадкой не защищаем."""
+    order = table["defend"]
+    for entries in (script.get("hidden") or [], script.get("otherwise") or []):
+        fit = [(e, why) for e in entries if e["axis"] in order and words(e, table) for why in e["excuse"]
+               if why in table["because"] and why.split("=")[0] != (other or {}).get("part")]
+        if fit:
+            return min(fit, key=lambda x: order.index(x[0]["axis"]))
+    return None
 
 
 def _advice(places, table, calm, tiny):
@@ -131,7 +143,7 @@ def _order(strong, weak, trouble):
 def plan(script, guess, form, table, story=""):
     """Разбор → {paragraphs, task, advice, other, topics, left, moot}.
 
-    paragraphs: [{kind, places}] — intent, strong, weak, edits, other; left — места, о которых Поли промолчала: их обсуждают в разговоре."""
+    paragraphs: [{kind, places}] — intent, strong, weak, edits (или keep, когда править почти нечего), other; left — места, о которых Поли промолчала: их обсуждают в разговоре."""
     themes, tiny = _themes(table), (form or {}).get("scale") == TINY
     bad_parts = set(table["urgent"])
     guess = [g for g in guess if g["axis"] not in bad_parts and g["value"] != "unclear"]
@@ -169,10 +181,11 @@ def plan(script, guess, form, table, story=""):
     body = _order(strong, [{"kind": "weak", "places": [p]} for p in main], trouble)
     first = main if main and _main(main[0])["axis"] in table["urgent"] else []      # недописанное сначала дописать
     task = next(iter(first + [p for p in fixes if p in rest] + main + [p for p in fixes if p not in careful]), None)
-    keep = None if task else next(iter(chosen), None)                              # править нечего: задание — беречь лучшее
-    fixes = fixes or ([] if tiny and main else counted[:1])
-    if fixes or not (tiny and main):
-        body.append({"kind": "edits", "places": fixes, "keep": keep})
+    other = _other_guess(guess, moot, script, table)
+    if any(p not in careful for p in fixes):
+        body.append({"kind": "edits", "places": fixes})
+    elif not (tiny and main):                                                      # править почти нечего: беречь лучшее
+        body.append({"kind": "keep", "places": (fixes + counted)[:1], "keep": next(iter(chosen), None), "defend": _defend(script, other, table)})
     used = {id(p) for b in body for p in b["places"]}
     left = [p for p in heavy + light + careful + counted + serving + others if id(p) not in used]
     spoken = {p["theme"] for b in body for p in b["places"]}
@@ -184,6 +197,6 @@ def plan(script, guess, form, table, story=""):
     topics = (unsaid + lacks[:1] + joys + lacks[1:] + dull)[:max(TOPICS, len(unsaid))]
     return {"paragraphs": [{"kind": "intent", "guess": ([said[p] for p in SAY if p in said] + [said[p] for p in SPARE if p in said])[:3],
                             "places": []}, *body, {"kind": "other", "places": []}],
-            "task": task, "advice": _advice([task] * bool(task) + [p for p in fixes + main if p is not task], table, not heavy, tiny),
-            "other": _other_guess(guess, moot, script, table), "topics": [table["themes"][p["theme"]]["topic"] for p in topics if p["theme"]],
+            "task": task, "advice": _advice([task] * bool(task) + [p for b in body[::-1] if b["kind"] != "strong" for p in b["places"] if p is not task], table, not heavy, tiny),
+            "other": other, "topics": [table["themes"][p["theme"]]["topic"] for p in topics if p["theme"]],
             "left": left, "moot": moot}

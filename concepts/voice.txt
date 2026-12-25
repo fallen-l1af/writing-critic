@@ -60,9 +60,11 @@ usual: [theme_delivery, genre_promise, inciting_incident, promise_payoff, setup_
 # Главное слабое место → темы, которые тогда не хвалим: у оборванного рассказа не бывает удачной развязки.
 cancels: {finished: [ending, payoff, climax, shape]}
 
-# Похвала, которая спорит с угаданным замыслом: верим замыслу, а похвала подсказывает другую догадку (instead).
+# Похвала, которая спорит с угаданным замыслом: верим замыслу, а похвала подсказывает другую догадку (instead), если своей у критика нет.
+# vague: видно, что герой стал другим, но не видно, лучше ему или хуже; если это сказала другая похвала, берём её догадку.
 disputes:
-  - {guess: {hero: [fixed, eyes]}, praise: {arc_type: [positive], change_evidence: [shown], turn_reframe: ["yes"]}, instead: changes}
+  - {guess: {hero: [fixed, eyes]}, praise: {arc_type: [positive]}, instead: changes}
+  - {guess: {hero: [fixed, eyes]}, praise: {change_evidence: [shown], turn_reframe: ["yes"]}, instead: changes, vague: true}
   - {guess: {hero: [fixed, eyes]}, praise: {arc_type: [negative, disillusionment]}, instead: breaks}
   - {guess: {hero: [changes, breaks]}, praise: {arc_type: [flat]}, instead: fixed}
   - {guess: {support: [event]}, praise: {agency: [high]}, instead: hero}
@@ -74,6 +76,33 @@ disputes:
 # В каких частях замысла другая догадка важнее; если её нет, Поли называет самую шаткую из shaky.
 doubt: [hero, feeling, support, idea, ending, attitude, world]
 shaky: [feeling, ending]
+
+# Править почти нечего: Поли говорит, что беречь, и защищает то, что покажется ошибкой, хотя задумка это объясняет. Порядок — что полезнее знать;
+# чего здесь нет, о том молчим (в грустном рассказе нет шуток — и так ясно). because — почему это на месте.
+defend: [roundness, stakes, act_stakes, want_need_gap, lie_believed, flaw, competence, agency, gmc, event_density, causal_chain, specificity, world_specificity,
+         sensory_channels, theme_delivery, controlling_idea, ending_type, turn_reframe, likeability_hook, crisis_choice, final_image]
+because:
+  hero=fixed: "герой и должен остаться прежним, в этом вся соль"
+  hero=eyes: "герой здесь только смотрит, важно то, что он видит"
+  hero=breaks: "героя ломают, и справиться он не может"
+  attitude=mockery: "над героем смеются, и хорошим ему быть незачем"
+  attitude=judgement: "героя осуждают, и нравиться он не должен"
+  attitude=neutral: "героя показывают и не судят"
+  support=mood: "рассказ держится на настроении, а не на событиях"
+  support=joke: "рассказ растёт из нелепости, ей этого не нужно"
+  support=idea: "люди и события здесь пример к мысли, как в притче"
+  support=world: "здесь разглядывают мир, а не героя"
+  feeling=laughter: "рассказ смешной, и пугать читателя ему незачем"
+  world=background: "место здесь просто фон"
+  world=fable: "место условное, как в сказке"
+  world=pressure: "место сильнее героя"
+  idea=stated: "мысль нарочно сказана вслух"
+  idea=open-question: "вопрос нарочно оставлен читателю"
+  idea=pleasure: "рассказ ради удовольствия, вывода и не нужно"
+  ending=closed: "финал ставит точку, возвращаться к началу ему незачем"
+  ending=turn: "финал всё переворачивает, этого достаточно"
+  ending=open: "главное нарочно не решено"
+  ending=cut: "рассказ нарочно обрывается на пике"
 
 # Советы, которых критик не проверяет (D-263): не больше одного на отзыв, у места, где он уместен. calm: только если важных слабых мест в истории нет.
 advice:

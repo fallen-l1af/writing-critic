@@ -55,13 +55,14 @@ class TestParagraphs(unittest.TestCase):
         self.assertEqual((axes(one, "strong", "weak", "edits"), one["topics"]), (axes(turned, "strong", "weak", "edits"), turned["topics"]))
 
     def test_number_and_order(self):
-        self.assertEqual(kinds(plan()), ["intent", "strong", "strong", "strong", "edits", "other"])
-        self.assertEqual(kinds(plan([bad("stakes", "flat")])), ["intent", "strong", "strong", "weak", "edits", "other"])
+        self.assertEqual(kinds(plan()), ["intent", "strong", "strong", "strong", "keep", "other"])
+        self.assertEqual(kinds(plan([bad("stakes", "flat")])), ["intent", "strong", "strong", "weak", "keep", "other"])
         self.assertEqual(kinds(plan([bad("stakes", "flat"), bad("exposition_load", "heavy")])),
-                         ["intent", "strong", "weak", "strong", "weak", "edits", "other"])
+                         ["intent", "strong", "weak", "strong", "weak", "keep", "other"])
+        self.assertEqual(kinds(plan([bad("show_tell", "tell-led", level="minor")]))[-2], "edits")
 
     def test_tiny_story_gets_a_short_review(self):
-        self.assertEqual(kinds(plan(scale="micro-fiction")), ["intent", "strong", "edits", "other"])
+        self.assertEqual(kinds(plan(scale="micro-fiction")), ["intent", "strong", "keep", "other"])
         self.assertEqual(kinds(plan([bad("stakes", "flat")], scale="micro-fiction")), ["intent", "strong", "weak", "other"])
         many = plan([bad("stakes", "flat"), bad("exposition_load", "heavy"), bad("agency", "low")], scale="micro-fiction")
         self.assertEqual(kinds(many), ["intent", "strong", "edits", "other"])
@@ -112,10 +113,20 @@ class TestPlaces(unittest.TestCase):
         self.assertIsNone(p["task"])
         self.assertEqual(p["paragraphs"][-2]["keep"], p["paragraphs"][1]["places"][0])
 
+    def test_what_the_intent_explains_is_defended(self):
+        off = [{**bad("crisis_choice", "none"), "excuse": ["hero=fixed"]}, {**bad("roundness", "flat"), "excuse": ["hero=fixed"]},
+               {**bad("joke_density", "none"), "excuse": ["feeling=warmth"]}]
+        script = {"praise_significant": PRAISE, "praise_minor": [], "critique_significant": [], "critique_minor": [], "hidden": off}
+        found, why = focus.plan(script, GUESS, {}, TABLE)["paragraphs"][-2]["defend"]
+        self.assertEqual((found["axis"], why), ("roundness", "hero=fixed"))
+        doubt = [GUESS[0], GUESS[1], {**GUESS[2], "others": [{"value": "changes", "evidence": "вдруг"}]}]      # сами сомневаемся — не защищаем
+        self.assertIsNone(focus.plan(script, doubt, {}, TABLE)["paragraphs"][-2]["defend"])
+        self.assertIsNone(focus.plan({**script, "hidden": off[2:]}, GUESS, {}, TABLE)["paragraphs"][-2]["defend"])
+
     def test_counted_words(self):
         story = "Потом Даниэль сел. А рядом Даниэль лёг, и конь стоял."
         rare = plan([bad("repeats", "конь×3", level="minor"), bad("crutch", "просто×1", level="minor")], story=story)
-        self.assertEqual(axes(rare, "edits"), [])
+        self.assertEqual(axes(rare, "edits", "keep"), [])
         names = plan([bad("repeats", "даниэль×8, конь×6", level="minor")], story=story)
         self.assertEqual([e["value"] for b in names["paragraphs"] for x in b["places"] for e in x["found"] if e["axis"] == "repeats"], ["конь×6"])
 
@@ -125,6 +136,15 @@ class TestGuess(unittest.TestCase):
         p = plan(praise=[*PRAISE, good("change_evidence", "shown")])
         self.assertNotIn("change_evidence", axes(p, "strong"))
         self.assertEqual((p["other"]["part"], p["other"]["value"]), ("hero", "changes"))
+
+    def test_the_critic_knows_better_than_the_code(self):
+        guess = [{**GUESS[0], "others": [{"value": "sadness", "evidence": "ушёл"}]}, *GUESS[1:]]
+        other = plan(praise=[*PRAISE, good("change_evidence", "shown")], guess=guess)["other"]
+        self.assertEqual((other["part"], other["value"]), ("feeling", "sadness"))
+
+    def test_change_for_the_worse_is_not_called_a_change(self):
+        other = plan(praise=[*PRAISE, good("change_evidence", "shown"), good("turn_reframe", "yes"), good("arc_type", "negative")])["other"]
+        self.assertEqual((other["part"], other["value"]), ("hero", "breaks"))
 
     def test_without_another_guess_the_shaky_part_is_named(self):
         other = plan()["other"]
