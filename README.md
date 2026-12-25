@@ -96,6 +96,7 @@ python web/build.py && python -m http.server -d web/dist
 - [docs/GUIDE_VISION.md](docs/GUIDE_VISION.md) — замысел методички и требования к статьям и цитатам (D-247).
 - [docs/INTENT.md](docs/INTENT.md) — замысел рассказа: из каких частей критик его угадывает и почему (D-261).
 - [docs/CRITIC_TUNING.md](docs/CRITIC_TUNING.md) — как править критика и проверять правки: приёмы и уроки проб.
+- [docs/VOICE_PLAN.md](docs/VOICE_PLAN.md), [docs/VOICE_TUNING.md](docs/VOICE_TUNING.md) — план голоса (в работе) и уроки его проб.
 - [docs/FREE_MODELS.md](docs/FREE_MODELS.md) — как выбирали бесплатную модель (открывается из «Моделей и провайдеров», D-246).
 - [docs/EMOTIONS.md](docs/EMOTIONS.md), [docs/PERSONA.md](docs/PERSONA.md) — эмоции и персонаж.
 - [docs/STICKERS.md](docs/STICKERS.md) — стикерпак для Telegram.
