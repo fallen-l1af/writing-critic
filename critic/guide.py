@@ -126,6 +126,12 @@ def titles():
     return {c: re.sub(r"[«»…]", "", a["title"]) for a in articles(md) for c in a["codes"]}
 
 
+def sections():
+    """Названия разделов методички без номеров, длинные раньше."""
+    md = (ROOT / "docs" / "WRITING_GUIDE.md").read_text(encoding="utf-8")
+    return sorted((re.sub(r"^\d+\.\s*", "", t.strip()) for t in re.findall(r"^## (.+)$", md, re.M)), key=len, reverse=True)
+
+
 def named(codes, gap="\n\n"):
     """Строка под абзацем или ответом: статьи методички названиями; по ним ссылки найдёт `refs`."""
     names = list(dict.fromkeys(titles()[c] for c in codes if c in titles()))
@@ -142,6 +148,8 @@ def uncoded(text):
             text = re.sub(any_code, f"(в методичке: «{name}»)", text)
     for name in sorted(set(names.values()), key=len, reverse=True) if "§" in text else ():
         text = re.sub(rf"§\s*«?{re.escape(name)}»?", f"«{name}»", text)
+    for name in sections() if "§" in text else ():                       # «В §Тема говорится» → «В разделе «Тема» говорится»
+        text = re.sub(rf"(\b[Вв]\s+)?§\s*«?{re.escape(name)}\b»?", lambda m: (m.group(1) or "") + ("разделе " if m.group(1) else "") + f"«{name}»", text)
     return text
 
 

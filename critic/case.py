@@ -159,16 +159,18 @@ def brief(case):
     if start:
         out.append("С ЧЕГО НАЧАТЬ ПРАВКУ (если спросят, что главное или что исправить первым): " + start)
     places = unsaid(case)
-    kind = lambda e: "good" if "win" in e else "dull" if e["axis"] in focus.COUNTED else "bad"      # noqa: E731
-    rows = {"bad": [], "good": [], "dull": []}
+    kind = lambda e: "good" if "win" in e else "dull" if e["axis"] in focus.COUNTED else "maybe" if e["axis"] in table["careful"] and e["value"] == "none" else "bad"      # noqa: E731
+    rows = {"bad": [], "good": [], "maybe": [], "dull": []}
     for i, p in enumerate(places, 1):
         first, *more = _row(p, case, table)
         rows[kind(p["found"][0])].append("\n".join([f"{i}. {first}", *more]))
-    bad, good, dull = ("\n".join(rows[k]) for k in ("bad", "good", "dull"))
+    bad, good, maybe, dull = ("\n".join(rows[k]) for k in rows)
     if places:                                      # одним списком модель путала: ругала удачу и «чинила» её
         out.append("ЕЩЁ НЕ СКАЗАНО, ЧТО МЕШАЕТ, важное сверху:\n" + (bad or "ничего: всё, что мешало, уже в отзыве"))
     if good:
         out.append("ЕЩЁ НЕ СКАЗАНО, ЧТО УДАЛОСЬ (за это только хвалят, исправлять тут нечего):\n" + good)
+    if maybe:                                       # «ни одна вещь не значит больше себя» — в шутке это не беда
+        out.append("МОЖНО ПОПРОБОВАТЬ, но рассказ хорош и без этого (это не недостаток; говори, только если просят идей):\n" + maybe)
     if dull:
         out.append("МЕЛОЧЬ, напоследок, когда больше рассказать нечего (имя или главное слово рассказа повторять можно, его не меняй):\n" + dull)
     fine = [f"- {focus.words(e, table)}{_quote(e, case['story'])}: {_reason(e, table)}" for e in script["hidden"] + script["otherwise"]

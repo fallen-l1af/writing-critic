@@ -86,6 +86,16 @@ class TestCase(unittest.TestCase):
         self.assertEqual(len(after["said"]), 1)
         self.assertEqual([p["theme"] for p in case.unsaid(after)], [p["theme"] for p in places[1:]])
 
+    def test_optional_is_not_a_flaw(self):
+        text = case.brief(make([*ITEMS, item("symbolism", "none", "")], review=""))
+        bad = focus.words({"axis": "symbolism", "value": "none"}, TABLE)
+        self.assertTrue(bad)
+        flaws, rest = text.split("ЧТО УДАЛОСЬ")
+        self.assertNotIn(bad, flaws)
+        self.assertIn(bad, rest.split("МОЖНО ПОПРОБОВАТЬ")[1])
+        blunt = case.brief(make([*ITEMS, item("symbolism", "on-the-nose", "Дед махнул рукой")], review=""))
+        self.assertNotIn("МОЖНО ПОПРОБОВАТЬ", blunt)                 # «слишком прямо» — настоящий недостаток
+
     def test_failed_review_leaves_everything_unsaid(self):
         self.assertEqual(make(review="")["said"], [])
         self.assertNotIn("ТВОЙ ОТЗЫВ", case.brief(make(review="")))
@@ -200,6 +210,7 @@ class TestTalk(unittest.TestCase):
         reply = talk(m, "?", make())["reply"]
         self.assertEqual(reply, "Есть «У каждого своя речь», и ещё (в методичке: «Мелодрама»). Или «Подтекст». Круто, что уточнил(а)! Ты прав(а), решай сам(а).")
         self.assertEqual([c for _, _, c in advisor.guide.refs(reply)], ["DIA-005", "MEL-001", "DIA-001"])
+        self.assertEqual(advisor.guide.uncoded("В §Тема говорится"), "В разделе «Тема» говорится")
 
     def test_old_chat_and_no_story(self):
         m = Model({"reply": "Привет!"}, {"reply": "Помню."})
