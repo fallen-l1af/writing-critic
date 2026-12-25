@@ -1,9 +1,10 @@
 # -*- coding: utf-8 -*-
 """Голос персонажа: рассказывает план отзыва, который составил critic/focus.py (VISION I4, docs/PERSONA.md, docs/VOICE_PLAN.md)."""
 
+import hashlib
 import re
 
-from . import focus, judge
+from . import focus, guide, judge
 from . import motifs as motifs_mod
 from . import persona
 from . import quotes as quotes_mod
@@ -33,7 +34,7 @@ RULES = (
     "{lit}"
     "• В кавычки бери только слова рассказа, буква в букву, и лишь те, что ложатся в твою фразу. Пересказ и свои примеры — без кавычек. Слов из учебника не "
     "нужно: говори так, чтобы понял тот, кто его не открывал.\n"
-    "• Начинай абзацы по-разному. Живых реакций одна-две на абзац. Звёздочек и других значков не ставь. Шуток на весь отзыв две-три, они вырастают из того, что происходит в рассказе. {img}\n"
+    "• Начинай абзац так, как сказано в плане, своими словами. Не начинай со «Слушай», «Ой», «Зато», «Мне кажется» и «Но есть один момент». Живых реакций одна-две на абзац. Звёздочек и других значков не ставь. Шуток на весь отзыв две-три, они вырастают из того, что происходит в рассказе. {img}\n"
     "Только текст отзыва.")
 RULE_LIT = ("• Метка классика стоит внутри абзаца, в той же строке. На её месте появится целая фраза с подписью, поэтому перед меткой заканчивай подводку "
             "двоеточием, а после неё начинай новое предложение: что тут можно подсмотреть. Не пиши «в [Ц1]» и «как [Ц1]», автора и название не называй.\n")
@@ -176,6 +177,20 @@ def _task(plan, table):
     return out + ([f"  К месту упомяни совет: {adv['words']}."] if adv else [])
 
 
+def _opener(table, kind, k, story):
+    """С чего начать k-й абзац этого вида: разным рассказам разное, одному — всегда одно (I1)."""
+    ways = table["openers"][kind]
+    return ways[(int(hashlib.md5((kind + story).encode("utf-8")).hexdigest(), 16) + k) % len(ways)]
+
+
+def _articles(plan, text):
+    """Статьи методички о местах из абзаца правок; те, на которые отзыв уже ссылается по термину, не повторяем."""
+    have = {c for _, _, c in guide.links(text)}
+    found = [p["found"][0] for b in plan["paragraphs"] if b["kind"] == "edits" for p in b["places"]]
+    codes = [next(iter(e.get("concepts") or []), "") for e in found]
+    return [c for c in dict.fromkeys(codes) if c in guide.titles() and c not in have]
+
+
 def brief(plan, table, story="", otherwise=()):
     """План отзыва для голоса: что сказать в каждом абзаце."""
     tiny, seen, out = plan.get("tiny"), {}, []
@@ -192,7 +207,7 @@ def brief(plan, table, story="", otherwise=()):
                 lines.append("Одной живой фразой намекни, о чём пойдёт речь дальше, но цитат не повторяй: " + " и ".join(ahead) + ".")
             lines.append("Одной короткой фразой добавь: если промахнулась, пусть автор скажет, и ты пересмотришь разбор.")
         elif kind == "strong":
-            lines.append("Что удалось лучше всего. Начни сразу с того, что происходит в рассказе:" if not seen.get(kind) else "Что ещё удалось, и как одно держит другое:")
+            lines.append("Что удалось лучше всего:" if not seen.get(kind) else "Что ещё удалось, и как одно держит другое:")
             lines += sum((_good(p, table, story) for p in b["places"]), [])
         elif kind == "weak":
             lines += sum((_bad(p, table, story) for p in b["places"]), [])
@@ -228,6 +243,7 @@ def brief(plan, table, story="", otherwise=()):
         if b.get("quote"):
             lines.append(f"  литературный пример{' к совету' if kind != 'strong' else ''}: [Ц{b['quote']['n']}]")
         size = TINY_LONG if tiny else LONG[kind]
+        lines.insert(0, f"Начни {_opener(table, kind, seen.get(kind, 0), story)}.")
         out.append(f"АБЗАЦ {n}. {TITLES[kind]}. Эмоция [{mood(b, seen)}]. До {size} слов.\n" + "\n".join(lines))
     if plan.get("needed") and any(b["kind"] in ("weak", "edits") for b in body):
         out.append("РЕШАЮЩИЕ СЦЕНЫ. Ни один твой пример не должен им мешать и отнимать у героя то, что ему тут понадобится:\n"
@@ -338,4 +354,9 @@ def compose(provider, model, plan, story="", table=None, otherwise=(), motifs=No
         moods = [moods[min(i, n - 2)] if i < len(blocks) - 1 else moods[-1] for i in range(len(blocks))]
     if (user or {}).get("gender") not in ("m", "f"):       # просьбу «без указания рода» модель нарушает в каждом втором отзыве
         blocks = [_PAST.sub(r"\1\2(а)", b) for b in blocks]
-    return quotes_mod.render("\n\n".join(f"[{m}] " + _CODE.sub("", _own_words(b, story)).replace("*", "") for m, b in zip(moods, blocks)), quotes)
+    blocks = [_CODE.sub("", _own_words(b, story)).replace("*", "") for b in blocks]
+    codes = _articles(plan, "\n\n".join(blocks))
+    if codes and len(blocks) == n:
+        at = next(i for i, b in enumerate(plan["paragraphs"]) if b["kind"] == "edits")
+        blocks[at] += " Подробнее у меня в методичке: " + ", ".join(f"«{t}»" for t in dict.fromkeys(guide.titles()[c] for c in codes)) + "."
+    return quotes_mod.render("\n\n".join(f"[{m}] {b}" for m, b in zip(moods, blocks)), quotes)

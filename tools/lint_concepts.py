@@ -212,6 +212,9 @@ def main():
     for part, vs in parts.items():
         if part != "finished" and set(vs) != set(voice["guess"].get(part) or {}):
             errors.append(f"voice: guess.{part} — не все ответы замысла названы словами Поли")
+    for kind in ("intent", "strong", "weak", "edits", "keep", "other"):
+        if len(set(voice["openers"].get(kind) or [])) < 3:
+            errors.append(f"voice: openers.{kind} — нужно хотя бы три разных начала")
     for ax in sorted(set(homes) - set(menu)):
         errors.append(f"voice: нет оси «{ax}»")
     named = {"careful": voice["careful"], "usual": voice["usual"], "defend": voice["defend"], "needed": voice["needed"], "urgent": voice["urgent"], "cancels": voice["cancels"],

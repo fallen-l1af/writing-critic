@@ -4,7 +4,7 @@
 import re
 from functools import lru_cache
 
-from .knowledge import load_guide_terms
+from .knowledge import ROOT, load_guide_terms
 
 _WORD = r"[а-яёa-z]*"
 _DASH = r"\s*[-–—‑→]\s*"
@@ -135,9 +135,19 @@ def contents(md):
     return out
 
 
+@lru_cache(maxsize=1)
+def titles():
+    """{код: название статьи}. Без кавычек и многоточий: название само стоит в кавычках, а по «…» отзыв делится на предложения."""
+    md = (ROOT / "docs" / "WRITING_GUIDE.md").read_text(encoding="utf-8")
+    return {c: re.sub(r"[«»…]", "", a["title"]) for a in articles(md) for c in a["codes"]}
+
+
 def refs(text):
-    """[(начало, конец, статья)] для явных ссылок: «§STR-001», «§Раздел» и голых кодов."""
+    """[(начало, конец, статья)] для явных ссылок: «§STR-001», «§Раздел», голых кодов и названий статей после слова «методичка»."""
     out, taken = [], []
+    if "методичк" in (text or "").lower():
+        named = {t: c for c, t in reversed(titles().items())}
+        out = [(m.start(1), m.end(1), named[m.group(1)]) for m in re.finditer(r"«([^«»]+)»", text) if m.group(1) in named]
     for m in _REF.finditer(text or ""):
         cid = m.group(1).rstrip(".,;:—- ")
         if cid.strip():

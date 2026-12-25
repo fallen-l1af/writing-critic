@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / "tests")]
 
 import critic.provider as prov  # noqa: E402
-from critic import focus, quotes, voice  # noqa: E402
+from critic import focus, guide, quotes, session, voice  # noqa: E402
 from critic.knowledge import load_voice  # noqa: E402
 from test_focus import GUESS, PRAISE, bad  # noqa: E402
 
@@ -114,6 +114,30 @@ class TestAnswer(unittest.TestCase):
         text = answer(pl, body="Ты так круто показал финал, а он сказал своё. Ты рисуешь финал. ")
         self.assertIn("Ты так круто показал(а) финал, а он сказал своё. Ты рисуешь финал.", compose(P(text), pl, user={"gender": "n"}))
         self.assertIn("Ты так круто показал финал", compose(P(text), pl, user={"gender": "m"}))
+
+    def test_articles_for_the_places_to_fix(self):
+        pl = plan([{**bad(a, v), "concepts": [c]} for a, v, c in (("agency", "low", "CHR-009"), ("stakes", "flat", "TEN-001"), ("show_tell", "tell-led", "PRS-001"))])
+        fixes = next(i for i, b in enumerate(pl["paragraphs"]) if b["kind"] == "edits")
+        code = pl["paragraphs"][fixes]["places"][0]["found"][0]["concepts"][0]
+        out = compose(P(answer(pl)), pl).split("\n\n")
+        self.assertTrue(out[fixes].endswith(f"Подробнее у меня в методичке: «{guide.titles()[code]}»."), out[fixes])
+        last = session.pieces("\n\n".join(out[:fixes + 1]))[-1][1]
+        self.assertEqual([c for _, _, c in guide.refs(last)], [code])
+        self.assertNotIn("в методичке", compose(P(answer(plan())), plan()))
+
+    def test_every_article_opens_by_its_title(self):
+        for code, title in guide.titles().items():
+            text = f"Подробнее у меня в методичке: «{title}»."
+            (a, b, c), = guide.refs(text)
+            self.assertEqual((text[a:b], guide.titles()[c]), (title, title))
+            self.assertEqual(len(session.pieces("[внимательна] " + text)), 1, title)
+        self.assertEqual(guide.refs("В рассказе есть «Мелодрама»."), [])
+
+    def test_paragraphs_open_differently(self):
+        ways = [voice._opener(TABLE, "strong", k, STORY) for k in range(3)]
+        self.assertEqual(len(set(ways)), 3)
+        self.assertEqual(ways, [voice._opener(TABLE, "strong", k, STORY) for k in range(3)])
+        self.assertGreater(len({voice._opener(TABLE, "weak", 0, f"рассказ {i}") for i in range(20)}), 2)
 
     def test_asks_again_once_and_keeps_the_better(self):
         pl = plan()
