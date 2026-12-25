@@ -44,24 +44,28 @@ parts:
     values: {closed: "ставят точку: всё решилось", turn: "переворачивают то, что мы думали", open: "оставляют главное нерешённым", circle: "возвращают место, слова или положение из начала", cut: "нарочно обрывают на пике"}
   - id: finished
     name: закончен ли рассказ
-    question: "Чего читатель ждёт к концу рассказа? Дождался ли он этого или хотя бы понял, что ответа нарочно не будет? Приведи последнюю фразу."
-    values: {complete: "закончена", unfinished: "не закончена: остановилась посреди дела, и обещанное не показано"}
-    single: true
-    bad: [unfinished]          # это не выбор автора, а промах: замечание «рассказ оборван» вместо жалоб на кульминацию и концовку
+    first: true                # спрашивает первый короткий запрос (critic/genre.py): там критик сначала ищет, чем кончилось дело, потом решает код
+    question: "Чем кончилось дело, начатое в рассказе?"
+    values: {complete: "закончен", unfinished: "обрывается посреди дела или разговора", forgotten: "начатое дело забыто: чем оно кончилось, не сказано"}
+    bad: [unfinished, forgotten]          # это не выбор автора, а промах: замечание «рассказ оборван» вместо жалоб на кульминацию и концовку
     facet: ending
     concepts: [STR-011]
     advice:
-      why: "читателю обещали развязку, а рассказ остановился на полпути: непонятно, чем всё кончилось и зачем было начинать."
-      fix: "дописать то, чего читатель ждёт: чем кончилось дело, начатое в рассказе, и что изменилось для героя."
+      why:
+        unfinished: "читателю обещали развязку, а рассказ остановился на полпути: непонятно, чем всё кончилось и зачем было начинать."
+        forgotten: "читатель ждал ответа на вопрос из начала, а рассказ ушёл в другую сторону и о нём забыл."
+      fix:
+        unfinished: "дописать то, чего читатель ждёт: чем кончилось дело, начатое в рассказе, и что изменилось для героя."
+        forgotten: "вернуться к делу, с которого всё началось, и показать, чем оно кончилось; или начать рассказ с того, о чём он на самом деле."
 
 # ---------------------------------------------------------------------
 # ЧТО С ЧЕМ СПОРИТ (docs/CRITIC_PLAN.md): при таком замысле эти ярлыки шкал не ошибка, а вопрос автору.
 # Слева — часть и ответ, справа — ось из labels.txt и её значения. Сверяет код.
 # ---------------------------------------------------------------------
 excuses:
-  hero=fixed: {arc_type: [flat, none], want_need_gap: [none], lie_believed: [none], change_evidence: [no-change], turn_reframe: [no], roundness: [flat], competence: [no], flaw: [none], likeability_hook: [none], gmc: [partial, missing]}
+  hero=fixed: {crisis_choice: [none], arc_type: [flat, none], want_need_gap: [none], lie_believed: [none], change_evidence: [no-change], turn_reframe: [no], roundness: [flat], competence: [no], flaw: [none], likeability_hook: [none], gmc: [partial, missing]}
   hero=eyes: {crisis_choice: [easy, none], arc_type: [flat, none], change_evidence: [no-change], turn_reframe: [no], agency: [low], gmc: [partial, missing]}
-  hero=breaks: {competence: [no], agency: [low]}
+  hero=breaks: {crisis_choice: [none], competence: [no], agency: [low]}
   attitude=mockery: {likeability_hook: [none], competence: [no], roundness: [flat]}
   attitude=judgement: {likeability_hook: [none], competence: [no]}
   attitude=neutral: {likeability_hook: [none]}
@@ -70,6 +74,14 @@ excuses:
   support=idea: {stakes: [flat], act_stakes: [flat], world_specificity: [thin, generic], specificity: [thin, generic]}
   support=world: {crisis_choice: [easy, none], want_need_gap: [none], event_density: [sparse]}
   feeling=laughter: {crisis_choice: [easy, none], stakes: [flat], act_stakes: [flat]}
+  feeling=fear: {joke_density: [none]}
+  feeling=anxiety: {joke_density: [none]}
+  feeling=sadness: {joke_density: [none]}
+  feeling=warmth: {joke_density: [none]}
+  feeling=delight: {joke_density: [none]}
+  feeling=wonder: {joke_density: [none]}
+  feeling=anger: {joke_density: [none]}
+  feeling=reflection: {joke_density: [none]}
   world=background: {world_specificity: [thin, generic], specificity: [thin, generic], sensory_channels: [visual-only]}
   world=fable: {world_specificity: [thin, generic], specificity: [thin, generic], sensory_channels: [visual-only]}
   world=pressure: {agency: [low]}

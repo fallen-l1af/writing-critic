@@ -865,7 +865,7 @@ class TestWaitingBubble(unittest.TestCase):
             return []
 
         with mock.patch.object(pipeline.config, "provider_for", return_value=None), \
-                mock.patch.object(pipeline.genre, "detect", return_value=[]), \
+                mock.patch.object(pipeline.genre, "read", return_value=([], None)), \
                 mock.patch.object(quotes, "attach", side_effect=attach), \
                 mock.patch.object(voice, "compose", return_value="ок"):
             pipeline.review(story, judge_fn=lambda: [])

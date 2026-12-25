@@ -77,7 +77,7 @@ def judged(cfg, story, genres, post):
             raise provider.ProviderError("отзыв здесь не нужен")
         return post(url, body)
     provider._post = send
-    genre.detect = lambda *_a, **_k: [g for g in genres if g in genre.GENRES][:3]
+    genre.read = lambda *_a, **_k: ([g for g in genres if g in genre.GENRES][:3], None)
     return pipeline.review(story, cfg=cfg, temperature=0.0)
 
 

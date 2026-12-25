@@ -101,14 +101,28 @@ class TestAnswer(unittest.TestCase):
         rows = [{"part": "feeling", "value": "fear", "evidence": "только скрипнула дверь",
                  "others": [{"value": "fear", "evidence": "Стояло утро"}, {"value": "warmth", "evidence": "нет такого"},
                             {"value": "wonder", "evidence": "Стояло утро"}, {"value": "sadness", "evidence": "Стояло утро"}]},
-                {"part": "hero", "value": "fixed", "evidence": "нет такого места"},
-                {"part": "finished", "value": "unfinished", "evidence": "Анна передумала уезжать"}]
+                {"part": "hero", "value": "fixed", "evidence": "нет такого места"}]
         items = checks.parse({"intent": rows}, plan(), FULL, STORY)
         guess = {i["axis"]: i for i in checks.split(items)[1]}
         self.assertEqual([o["value"] for o in guess["feeling"]["others"]], ["wonder"])
         self.assertNotIn("hero", guess)
-        found = [i for i in checks.split(items)[0] if i["axis"] == "finished"]
-        self.assertEqual((found[0]["facet"], found[0]["value"]), ("ending", "unfinished"))
+
+    def test_story_without_an_end_is_seen_by_the_first_request(self):
+        from critic import genre
+
+        def told(**answer):
+            model = mock.Mock(chat=lambda *_a, **_k: json.dumps({"question": "Уедет ли Анна?", "genre": ["drama", "нет такого"], **answer}))
+            return genre.read(model, "m", STORY)
+        genres, cut = told(answer="", stops="middle")
+        self.assertEqual((genres, cut["value"], cut["asked"]), (["drama"], "unfinished", "Уедет ли Анна?"))
+        self.assertEqual(cut["evidence"], "Потом приходил сосед, они поговорили, и Анна передумала уезжать.")
+        self.assertEqual(told(answer="", stops="end")[1]["value"], "forgotten")
+        self.assertEqual(told(answer="Анна передумала уезжать", stops="end")[1]["value"], "complete")
+        self.assertIsNone(told(stops="end")[1])                                  # не ответила — не обвиняем
+        found = checks.unfinished(cut, load_intent())
+        self.assertEqual((found[0]["facet"], found[0]["axis"]), ("ending", "finished"))
+        self.assertEqual(checks.unfinished({**cut, "value": "complete"}, load_intent()), [])
+        self.assertIn("читатель ждал ответа: Уедет ли Анна?", chunks._line("-", {**found[0], "concepts": []}))
 
     def test_unreadable_answer_is_asked_again(self):
         heats = []

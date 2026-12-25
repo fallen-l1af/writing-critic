@@ -22,8 +22,8 @@ SYSTEM = (
     "пиши. Рассказ может быть без единого слабого места, а может быть с несколькими: не ищи weak для счёта и не прощай его из уважения к автору.\n"
     "ШКАЛЫ. Каждой — одно значение; не определить — unclear.\n"
     "ЗАМЫСЕЛ. Не хорошо ли вышло, а чего автор хотел. value — самый вероятный ответ; не понять — unclear. others: как ещё мог бы понять "
-    "это внимательный читатель? Приведи место, которое его к этому подтолкнёт, не то же, что у главного ответа. Не больше одного на часть, "
-    "у finished не бывает. Нет такого места — пустой список."
+    "это внимательный читатель? Приведи место, которое его к этому подтолкнёт, не то же, что у главного ответа. Не больше одного на часть. "
+    "Нет такого места — пустой список."
 )
 FINISH = (
     "КАК РАБОТАТЬ: сначала проверки подряд, потом шкалы, потом части замысла. По каждому пункту выпиши найденное место, скажи, что из "
@@ -47,7 +47,7 @@ def plan(labels, concepts, form, data=None, intent=None):
     names = {c["id"]: c.get("name", "") for c in concepts["concepts"]}
     return {"checks": {i: (names[i], q) for i, q in data["checks"].items() if i in fit and i not in asked},
             "scales": {k: s for k, s in data["scales"].items() if set(s["concepts"]) & fit},
-            "parts": intent["parts"]}
+            "parts": [p for p in intent["parts"] if not p.get("first")]}
 
 
 def extend(labels, concepts, data=None, intent=None):
@@ -154,8 +154,6 @@ def parse(data, todo, labels, text):
         if not p or value not in p["values"]:
             continue
         ev = quote(it.get("evidence"))
-        if p.get("bad"):
-            put(p["id"], value if value in p["bad"] else "n/a", it.get("evidence"))
         if not ev:                             # догадка без места в тексте ничего не оправдывает
             continue
         others = [{"value": o["value"], "evidence": quote(o.get("evidence"))} for o in _rows(it.get("others"))
@@ -163,6 +161,12 @@ def parse(data, todo, labels, text):
         out.append({"facet": INTENT, "axis": p["id"], "value": value, "evidence": ev, "confidence": "high",
                     "others": [o for o in others if o["evidence"]][:1]})
     return out
+
+
+def unfinished(ended, intent):
+    """Оборванный рассказ или забытое дело — замечание, а не выбор автора."""
+    part = next(p for p in intent["parts"] if p["id"] == "finished")
+    return [{"facet": part["facet"], "axis": part["id"], **ended, "confidence": "high"}] if ended["value"] in part["bad"] else []
 
 
 def _rows(v):

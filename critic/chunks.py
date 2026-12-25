@@ -49,8 +49,7 @@ AXIS_ORDER = {
     "arc": ["want_need_gap", "lie_believed", "arc_type", "change_evidence", "agency"],
     "architecture": ["inciting_incident", "causal_chain", "climax", "promise_payoff", "turn_reframe",
                      "midpoint_turn", "act_stakes", "kisho_parts", "ten_change", "circle_beats",
-                     "journey_stages", "mice_quota", "spine_line", "freytag_pyramid", "act_five", "crisis_choice", "unity", "plot",
-                     "plot_promise"],
+                     "journey_stages", "mice_quota", "spine_line", "freytag_pyramid", "act_five", "crisis_choice", "unity"],
     "form": ["scale"],
     "genre-contract": ["genre", "crime_conventions", "fairplay", "horror_conventions", "dread_vs_shock",
                        "spec_conventions", "world_rules", "romance_conventions", "comedy_conventions",
@@ -370,7 +369,8 @@ def _line(sign, e, concept_names=None):
     tags = ("  (" + ", ".join(
         f"§{i}" + (f" {concept_names.get(i, '')}" if (concept_names or {}).get(i) else "")
         for i in ids[:2]) + ")") if ids else ""
-    return f"  {sign} {e['facet']}.{e['axis']} = {e['value']}{conf}{tags}{ev}"
+    asked = f" (читатель ждал ответа: {e['asked']})" if e.get("asked") else ""
+    return f"  {sign} {e['facet']}.{e['axis']} = {e['value']}{conf}{tags}{ev}{asked}"
 
 
 def _note_line(it):

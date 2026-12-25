@@ -77,11 +77,12 @@ def review(text, cfg=None, use_llm=True, temperature=0.0, judge_fn=None,
     p_voice = config.provider_for(cfg, "voice")
     jm = pc["models"].get("judge") or pc["models"].get("voice")
     # автоопределение жанра (лёгкой моделью) → включаем фильтр по жанру (D-54)
+    ended = None
     if params.get("genre_autodetect", True):
         try:
             if progress:
                 progress("определяю жанр")
-            g = genre.detect(p_voice, pc["models"].get("chat") or jm, ctx["norm"])
+            g, ended = genre.read(p_voice, pc["models"].get("chat") or jm, ctx["norm"])
             if g:
                 ctx["form"]["genre"] = g
                 ctx["selected"] = select(ctx["concepts"], ctx["form"])
@@ -117,6 +118,8 @@ def review(text, cfg=None, use_llm=True, temperature=0.0, judge_fn=None,
         parallel_first=nr_min,               # старт — сразу минимум прогонов, параллельно (D-196)
         similarity=params.get("vote_similarity", 0.9), progress=progress)
     items, guess = checks.split(items)
+    if ended:                                    # закончен ли рассказ, сказал первый короткий запрос
+        items, guess = items + checks.unfinished(ended, theory), guess + [{"facet": checks.INTENT, "axis": "finished", **ended}]
     sig = {(i["facet"], i["axis"]): i["value"] for i in items}
     fit = structures.fit_map(ctx["labels"], sig)
     active = structures.active(fit, margin=int(params.get("structure_margin", 1) or 1),
