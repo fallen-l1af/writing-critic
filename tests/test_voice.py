@@ -11,12 +11,11 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / "tests")]
 
 import critic.provider as prov  # noqa: E402
-from critic import chunks, checks, focus, quotes, voice  # noqa: E402
-from critic.knowledge import load_concepts, load_intent, load_labels, load_voice  # noqa: E402
+from critic import focus, quotes, voice  # noqa: E402
+from critic.knowledge import load_voice  # noqa: E402
 from test_focus import GUESS, PRAISE, bad  # noqa: E402
 
-TABLE, PARTS = load_voice(), load_intent()["parts"]
-ADVICE = chunks.advice_map(checks.extend(load_labels(), load_concepts()), load_concepts())
+TABLE = load_voice()
 STORY = "Старик сидел на причале.\n\nОн обняла бы весь мир, да дед ворчал как всегда. «Ну и пусть», — сказал он.\n\nЛодка ушла без него."
 
 
@@ -43,7 +42,7 @@ class P:
 
 
 def compose(p, pl, **kw):
-    kw = {"story": STORY, "table": TABLE, "parts": PARTS, "advice": ADVICE, **kw}
+    kw = {"story": STORY, "table": TABLE, **kw}
     return voice.compose(p, "m", pl, **kw)
 
 
@@ -58,6 +57,13 @@ class TestBrief(unittest.TestCase):
                      "если промахнулась", "Не цитируй писателей по памяти"):
             self.assertIn(part, ask)
         self.assertNotRegex(re.sub("«[^»]*»", "", ask.split("ПЛАН ОТЗЫВА")[1]), r"[a-z]+_[a-z]+|\b[A-Z]{3}-\d")           # коды голос повторил бы в отзыве
+
+    def test_advice_knows_what_the_hero_needs_later(self):
+        pl = plan([bad("agency", "low")])
+        self.assertEqual(pl["needed"], ["цитата climax", "цитата ending_type"])
+        p = P(answer(pl))
+        compose(p, pl)
+        self.assertRegex(p.seen[0][1]["content"], r"(?s)не должен им мешать.*цитата climax")
 
     def test_neighbours_have_different_moods(self):
         for critique in ([], [bad("agency", "low")], [bad("agency", "low"), bad("exposition_load", "heavy")]):
@@ -103,6 +109,12 @@ class TestAnswer(unittest.TestCase):
         self.assertIn("«Поболтать»", out)
         self.assertNotRegex(out, r"[A-Za-z§]")
 
+    def test_author_of_unknown_gender(self):
+        pl = plan()
+        text = answer(pl, body="Ты так круто показал финал, а он сказал своё. Ты рисуешь финал. ")
+        self.assertIn("Ты так круто показал(а) финал, а он сказал своё. Ты рисуешь финал.", compose(P(text), pl, user={"gender": "n"}))
+        self.assertIn("Ты так круто показал финал", compose(P(text), pl, user={"gender": "m"}))
+
     def test_asks_again_once_and_keeps_the_better(self):
         pl = plan()
         fine, short = answer(pl), "[восторг] Один абзац."
@@ -145,12 +157,12 @@ class TestQuotes(unittest.TestCase):
     BANK = [lit(f"цитата {a} про {x}", a, a, f"arc.{x}") for a in ("Поляков", "Чехов") for x in ("agency", "exposition_load", "stakes", "show_tell")] + \
            [lit(f"цитата {a} про {x}", a, a, f"f.{x}") for a in ("Поляков", "Чехов") for x in ("gmc", "subtext", "climax", "opening_line", "specificity")]
 
-    def test_up_to_three_weak_first_and_stable(self):
+    def test_weak_first_and_stable(self):
         weak = [bad(a, v) for a, v in (("agency", "low"), ("exposition_load", "heavy"), ("stakes", "flat"), ("show_tell", "tell-led"))]
         pl = plan(weak)
         got = quotes.attach(pl, self.BANK, preferred={"Чехов"}, seed="h")
-        self.assertEqual([q["n"] for q in got], [1, 2, 3])
-        self.assertEqual([b["kind"] for b in pl["paragraphs"] if b.get("quote")], ["weak", "weak", "edits"])
+        self.assertEqual([q["n"] for q in got], [1, 2])
+        self.assertEqual([b["kind"] for b in pl["paragraphs"] if b.get("quote")], ["weak", "weak"])      # в правках уже есть совет
         self.assertEqual({q["author"] for q in got}, {"Чехов"})
         self.assertEqual(got, quotes.attach(plan(weak), self.BANK, preferred={"Чехов"}, seed="h"))
 
@@ -158,7 +170,7 @@ class TestQuotes(unittest.TestCase):
         pl = plan()
         got = quotes.attach(pl, self.BANK, preferred=set())
         self.assertEqual({b["kind"] for b in pl["paragraphs"] if b.get("quote")}, {"strong"})
-        self.assertEqual((len(got), len({q["author"] for q in got})), (2, 2))
+        self.assertEqual(len(got), 1)
         self.assertFalse(any(q["critique"] for q in got))
         self.assertEqual(len(quotes.attach(plan(scale="micro-fiction"), self.BANK, preferred=set())), 1)
 

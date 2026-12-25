@@ -209,9 +209,12 @@ def main():
             errors.append(f"voice: {ax} — замечание нечем назвать: {', '.join(sorted(lost))}")
         if bad and not w.get("ask"):
             errors.append(f"voice: {ax} — нет ask")
+    for part, vs in parts.items():
+        if part != "finished" and set(vs) != set(voice["guess"].get(part) or {}):
+            errors.append(f"voice: guess.{part} — не все ответы замысла названы словами Поли")
     for ax in sorted(set(homes) - set(menu)):
         errors.append(f"voice: нет оси «{ax}»")
-    named = {"careful": voice["careful"], "usual": voice["usual"], "defend": voice["defend"], "urgent": voice["urgent"], "cancels": voice["cancels"],
+    named = {"careful": voice["careful"], "usual": voice["usual"], "defend": voice["defend"], "needed": voice["needed"], "urgent": voice["urgent"], "cancels": voice["cancels"],
              "advice": [ax for a in voice["advice"] for ax in a["when"]], "disputes": [ax for d in voice["disputes"] for ax in d["praise"]]}
     for where_, names in named.items():
         for ax in sorted(set(names) - set(homes)):

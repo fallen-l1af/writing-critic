@@ -80,7 +80,7 @@ def for_bubble(quotes, preferred=None, rng=None):
 
 
 def attach(plan, quotes, preferred=None, story="", seed=""):
-    """Прикрепить цитаты к абзацам плана (critic/focus.py): слабые места, потом правки, осталось место — сильные стороны.
+    """Прикрепить цитаты к абзацам плана (critic/focus.py): слабые места, потом правки (если там нет совета), и к похвале, если цитат меньше двух.
 
     Не больше QUOTES_MAX на отзыв (автор, 2026-12-25), одной на абзац и одной на крошечный рассказ. Подходящей по оси нет — цитат меньше.
     Порядок: приоритетные авторы → не звучавший автор → сила находки → quotes.txt раньше примеров; равные разводит хеш текста (I1)."""
@@ -88,7 +88,9 @@ def attach(plan, quotes, preferred=None, story="", seed=""):
     story, body = _norm(story), plan["paragraphs"]
     of = lambda kind: [b for b in body if b["kind"] == kind]      # noqa: E731
     picked, most = [], 1 if plan.get("tiny") else QUOTES_MAX
-    for b in of("weak") + of("edits") + of("strong")[:most - 1 or 1]:
+    for b in of("weak") + (of("edits") if not plan.get("advice") else []) + of("strong")[:1]:      # к похвале цитата ложится хуже всего
+        if b["kind"] == "strong" and len(picked) > 1:
+            break
         used = {q["author"] for _, _, q in picked}
         fit = [(i, e, q) for i, e in enumerate(e for p in b["places"] for e in p["found"]) for q in quotes
                if (e["facet"], e["axis"]) in q["axes"] and q["text"] not in story and all(q is not p[2] for p in picked)]

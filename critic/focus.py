@@ -104,7 +104,13 @@ def _other_guess(guess, moot, script, table):
         return min(found, key=lambda x: x[:2])[2]
     said = {g["axis"]: g for g in guess}
     g = next((said[p] for p in table["shaky"] if p in said), None)
-    return g and {"part": g["axis"], "value": None, "evidence": g.get("evidence", "")}
+    return g and {"part": g["axis"], "value": None, "main": g["value"], "evidence": g.get("evidence", "")}
+
+
+def _needed(script, table):
+    """Цитаты решающих сцен: примеры к советам не должны с ними спорить."""
+    found = {e["axis"]: e["evidence"] for e in script["praise_minor"] + script["praise_significant"] if (e.get("evidence") or "").strip()}
+    return list(dict.fromkeys(found[ax] for ax in table["needed"] if ax in found))[:3]
 
 
 def _defend(script, other, table):
@@ -141,7 +147,7 @@ def _order(strong, weak, trouble):
 
 
 def plan(script, guess, form, table, story=""):
-    """Разбор → {paragraphs, task, advice, other, topics, left, moot, tiny}.
+    """Разбор → {paragraphs, task, advice, other, topics, left, moot, tiny, needed}.
 
     paragraphs: [{kind, places}] — intent, strong, weak, edits (или keep, когда править почти нечего), other; left — места, о которых Поли промолчала: их обсуждают в разговоре."""
     themes, tiny = _themes(table), (form or {}).get("scale") == TINY
@@ -199,4 +205,4 @@ def plan(script, guess, form, table, story=""):
                             "places": []}, *body, {"kind": "other", "places": []}],
             "task": task, "advice": _advice([task] * bool(task) + [p for b in body[::-1] if b["kind"] != "strong" for p in b["places"] if p is not task], table, not heavy, tiny),
             "other": other, "topics": [table["themes"][p["theme"]]["topic"] for p in topics if p["theme"]],
-            "left": left, "moot": moot, "tiny": tiny}
+            "left": left, "moot": moot, "tiny": tiny, "needed": _needed(script, table)}
