@@ -223,7 +223,10 @@ class TestCutAnswers(unittest.TestCase):
         def urlopen(req, timeout):
             import io
             self.sent.append(json.loads(req.data))
-            r = io.BytesIO("".join(f"data: {json.dumps(x)}\n\n" for x in next(seq)).encode("utf-8"))
+            answer = next(seq)
+            if isinstance(answer, int):
+                raise provider.urllib.error.HTTPError(req.full_url, answer, "", {}, io.BytesIO(b"busy"))
+            r = io.BytesIO("".join(f"data: {json.dumps(x)}\n\n" for x in answer).encode("utf-8"))
             r.headers = {"Content-Type": "text/event-stream"}
             return r
 
@@ -248,6 +251,14 @@ class TestCutAnswers(unittest.TestCase):
         self._ask(early, good)                                            # решено не всё: спрашиваем заново, чуть теплее
         self.assertEqual([b["temperature"] for b in self.sent], [0.0, 0.1])
         self.assertIn("ответ оборвался, спрашиваю ещё раз", self.told)
+
+    def test_busy_service_does_not_lose_ready_thoughts(self):
+        """«Подождите» на просьбу дописать: сперва ждём, и только через минуту считаем, что запрос велик."""
+        cut, good = [self._part("length", reasoning=self.ALL)], [self._part("stop", content="{}")]
+        self._ask(cut, 429, good)
+        self.assertEqual([len(b["messages"]) for b in self.sent], [2, 4, 4])
+        self._ask(cut, 429, 429, 429, good)
+        self.assertEqual(([len(b["messages"]) for b in self.sent], self.sent[-1]["temperature"]), ([2, 4, 4, 4, 2], 0.1))
 
     def test_cut_voice_is_left_as_is(self):
         body = {"model": "m", "temperature": 0.0, "messages": [{"role": "user", "content": "напиши отзыв"}]}

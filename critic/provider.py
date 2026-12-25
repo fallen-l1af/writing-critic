@@ -26,6 +26,7 @@ class EmptyAnswer(ProviderError):
 
 
 BUSY_WAITS = (10, 20, 30, 30, 60, 60, 60)       # с: паузы, когда сервис просит подождать (429, D-230)
+FINISH_WAITS = (20, 40)  # с: то же для просьбы ответить по раздумьям. Не прошла за минуту — запрос велик, а не сервис занят (D-250)
 
 # Ответ просим потоком: видно, что модель жива, и можно заметить круг (D-231). Поэтому таймаут — предел молчания, а не
 # всего ответа. Модель, которая уже присылала раздумья, долго молчать не должна; остальным даём больше.
@@ -117,7 +118,7 @@ def _complete(data):
 def _post(url, headers, body, timeout, retries):
     """POST JSON с повторами на 429/5xx, молчание и круг в раздумьях. Возвращает распарсенный JSON."""
     tell = _tell.get() or (lambda _s: None)
-    waits = list(BUSY_WAITS) if int(retries) else []
+    waits, finish_waits = (list(BUSY_WAITS), list(FINISH_WAITS)) if int(retries) else ([], [])
     same = url + json.dumps(body, sort_keys=True)
     judged = bool(must_name(body))
     if _ready.get(same):
@@ -146,10 +147,10 @@ def _post(url, headers, body, timeout, retries):
         except urllib.error.HTTPError as e:
             detail = e.read().decode("utf-8", "replace")[:400]
             last = ProviderError(f"HTTP {e.code}: {detail}")
-            hopeless = body is finish and heat is not None         # с раздумьями запрос стал велик: ждать без толку (D-250)
-            if e.code == 429 and waits and not hopeless and "insufficient_quota" not in detail:
-                tell(f"сервис просит подождать, повторю через {waits[0]} с")
-                time.sleep(waits.pop(0))
+            pauses = finish_waits if body is finish and heat is not None else waits
+            if e.code == 429 and pauses and "insufficient_quota" not in detail:
+                tell(f"сервис просит подождать, повторю через {pauses[0]} с")
+                time.sleep(pauses.pop(0))
                 continue
             again = e.code in (500, 502, 503, 504)
             circled = body is finish and e.code in (400, 429)     # не умеет отвечать без раздумий или не принял их

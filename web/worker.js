@@ -77,15 +77,16 @@ const pause = (ms) => new Promise((ok) => setTimeout(ok, ms));
 // tell: что сейчас с этим запросом — видно в строке ожидания.
 async function ask({ url, headers, body: question, timeout, retries, finish: words, must, longer }, tell) {
   const waits = retries ? [10, 20, 30, 30, 60, 60, 60] : [];     // как BUSY_WAITS в critic/provider.py
+  const finishWaits = retries ? [20, 40] : [];                    // как FINISH_WAITS
   const same = url + JSON.stringify(question);
   let body = cured.get(same) || question, heat = body.temperature, circles = 0, finish = null, lucky = false;
   for (let attempt = 0; ; attempt++) {
     const res = await post(url, headers, body, timeout, tell);
-    const hopeless = body === finish && heat !== undefined;       // с раздумьями запрос стал велик: ждать без толку (D-250)
-    if (/^HTTP 429/.test(res.error) && !hopeless && !res.error.includes("insufficient_quota")) {
-      if (waits.length) {
-        tell(`сервис просит подождать, повторю через ${waits[0]} с`);
-        await pause(1000 * waits.shift());
+    const pauses = body === finish && heat !== undefined ? finishWaits : waits;
+    if (/^HTTP 429/.test(res.error) && !res.error.includes("insufficient_quota")) {
+      if (pauses.length) {
+        tell(`сервис просит подождать, повторю через ${pauses[0]} с`);
+        await pause(1000 * pauses.shift());
         attempt--;
         continue;
       }
