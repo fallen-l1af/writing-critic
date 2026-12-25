@@ -92,7 +92,9 @@ def attach(plan, quotes, preferred=None, story="", seed=""):
         if b["kind"] == "strong" and len(picked) > 1:
             break
         used = {q["author"] for _, _, q in picked}
-        fit = [(i, e, q) for i, e in enumerate(e for p in b["places"] for e in p["found"]) for q in quotes
+        joy = b["kind"] == "strong"                                    # для похвалы годится любая удача абзаца: иначе у всех рассказов одна и та же цитата
+        said = [(0 if joy else i, e) for i, e in enumerate(e for p in b["places"] for e in p["found"][:2 if joy else None])]
+        fit = [(i, e, q) for i, e in said for q in quotes
                if (e["facet"], e["axis"]) in q["axes"] and q["text"] not in story and all(q is not p[2] for p in picked)]
         if fit and len(picked) < most:
             _, e, q = min(fit, key=lambda x: (x[2]["folder"] not in preferred, x[2]["author"] in used, x[0], x[2]["rank"],

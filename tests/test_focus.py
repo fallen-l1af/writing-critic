@@ -123,6 +123,20 @@ class TestPlaces(unittest.TestCase):
         self.assertIsNone(focus.plan(script, doubt, {}, TABLE)["paragraphs"][-2]["defend"])
         self.assertIsNone(focus.plan({**script, "hidden": off[2:]}, GUESS, {}, TABLE)["paragraphs"][-2]["defend"])
 
+    def test_does_not_defend_what_it_scolds(self):
+        """«Обрывается на пике» и тут же «не слушай, если скажут, что обрывается» — так было с «Красной комнатой»."""
+        fine = [{**bad("ending_type", "abrupt"), "excuse": ["support=mood"]}, {**bad("roundness", "flat"), "excuse": ["hero=fixed"]}]
+        mood = [{**GUESS[0]}, {**GUESS[1], "value": "mood"}, GUESS[2]]
+        defended = lambda critique, hidden: next(b for b in plan(critique, guess=mood, otherwise=hidden)["paragraphs"] if b["kind"] == "keep")["defend"]      # noqa: E731
+        self.assertEqual(defended([], fine[:1])[0]["axis"], "ending_type")
+        self.assertIsNone(defended([bad("freytag_pyramid", "no-falling")], fine[:1]))
+        self.assertEqual(defended([bad("freytag_pyramid", "no-falling")], fine)[0]["axis"], "roundness")
+
+    def test_counts_are_words_not_numbers(self):
+        self.assertEqual(focus.counted({"value": "конь×8, белый×6, поймать×5, лошадей×5, вождь×4"}), "конь, белый, поймать, лошадей")
+        few = plan([bad("crutch", "просто×3, вроде×1, значит×1", level="minor")])
+        self.assertEqual([e["value"] for b in few["paragraphs"] for x in b["places"] for e in x["found"] if e["axis"] == "crutch"], [])
+
     def test_counted_words(self):
         story = "Потом Даниэль сел. А рядом Даниэль лёг, и конь стоял."
         rare = plan([bad("repeats", "конь×3", level="minor"), bad("crutch", "просто×1", level="minor")], story=story)

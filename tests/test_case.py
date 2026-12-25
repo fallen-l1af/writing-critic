@@ -71,7 +71,7 @@ class TestCase(unittest.TestCase):
         self.assertNotIn("первая строка сразу цепляет", bad)
         self.assertIn("первая строка сразу цепляет", good)
         counted = {"facet": "repetition", "axis": "repeats", "value": "лодка×9", "evidence": "", "severity": 0.2, "level": "minor"}
-        self.assertIn("лодка×9", case.brief({**c, "critique": [counted, *c["critique"]]}).split("МЕЛОЧЬ, напоследок")[1])
+        self.assertIn("близко: лодка — одной", case.brief({**c, "critique": [counted, *c["critique"]]}).split("МЕЛОЧЬ, напоследок")[1])
         self.assertIn("ничего: всё, что мешало, уже в отзыве", case.brief({**c, "critique": []}))
 
     def test_important_first_and_told_leaves_the_list(self):

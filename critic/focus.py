@@ -42,6 +42,11 @@ def article(e):
     return next(iter(e.get("concepts") or []), "") or LOCAL.get(e["axis"], "")
 
 
+def counted(e, most=4):
+    """Подсчёт кода словами: без чисел, иначе Поли их зачитывает."""
+    return ", ".join(x.split("×")[0] for x in str(e["value"]).split(", ")[:most])
+
+
 def split_disputes(praise, guess, table):
     """Похвала без той, что спорит с угаданным замыслом → (остаётся, спорная с другой догадкой `instead`)."""
     said = {g["axis"]: g["value"] for g in guess}
@@ -87,6 +92,8 @@ def _counted(critique, story):
     for e in critique:
         if e["axis"] in COUNTED:
             left = [x for x in str(e["value"]).split(", ") if x.split("×")[0] not in names]
+            if e["axis"] == "crutch":                                      # «один раз как будто» — не повтор
+                left = [x for x in left if not x.endswith("×1")]
             counts = [int(x.split("×")[1]) for x in left]
             if left and (max(counts) if e["axis"] == "repeats" else sum(counts)) >= MANY.get(e["axis"], 1):
                 out.append({**e, "value": ", ".join(left)})
@@ -119,11 +126,12 @@ def _needed(script, table):
     return list(dict.fromkeys(found[ax] for ax in table["needed"] if ax in found))[:3]
 
 
-def _defend(script, other, table):
-    """Замечание, которое снял замысел: (находка, почему это на месте). Спорное с другой догадкой не защищаем."""
+def _defend(script, other, table, mute):
+    """Замечание, которое снял замысел: (находка, почему это на месте). Спорное с другой догадкой и то, что ругаем
+    в этом же отзыве (`mute` — темы), не защищаем: «обрывается на пике» и тут же «не слушай, если скажут, что обрывается»."""
     order = table["defend"]
     for entries in (script.get("hidden") or [], script.get("otherwise") or []):
-        fit = [(e, why) for e in entries if e["axis"] in order and words(e, table) for why in e["excuse"]
+        fit = [(e, why) for e in entries if e["axis"] in order and words(e, table) and _themes(table).get(e["axis"], ("",))[0] not in mute for why in e["excuse"]
                if why in table["because"] and why.split("=")[0] != (other or {}).get("part")]
         if fit:
             return min(fit, key=lambda x: order.index(x[0]["axis"]))
@@ -197,7 +205,7 @@ def plan(script, guess, form, table, story=""):
     if any(p not in careful for p in fixes):
         body.append({"kind": "edits", "places": fixes})
     elif not (tiny and main):                                                      # править почти нечего: беречь лучшее
-        body.append({"kind": "keep", "places": (fixes + counted)[:1], "keep": next(iter(chosen), None), "defend": _defend(script, other, table)})
+        body.append({"kind": "keep", "places": (fixes + counted)[:1], "keep": next(iter(chosen), None), "defend": _defend(script, other, table, mute)})
     used = {id(p) for b in body for p in b["places"]}
     left = [p for p in heavy + light + careful + counted + serving + others if id(p) not in used]
     spoken = {p["theme"] for b in body for p in b["places"]}

@@ -112,7 +112,7 @@ def _quote(e, story):
 def _row(p, case, table, most=2):
     e, weak = p["found"][0], "win" not in p["found"][0]
     if e["axis"] in focus.COUNTED:
-        return [f"{voice._what(p, table)}: {e['value']} — одной фразой; {table['words'][e['axis']]['ask']}"]
+        return [f"{voice._what(p, table)}: {focus.counted(e)} — одной фразой; {table['words'][e['axis']]['ask']}"]
     near = voice.place(e.get("evidence"), case["story"])
     return ([f"{'' if weak else 'хорошо: '}{voice._what(p, table, most)}{_quote(e, case['story'])}"] + ([f"   место: {near}"] if near else [])
             + ([f"   почему важно: {e['why']}"] if e.get("why") else []) + ([f"   что сделать: {e['fix']}"] if e.get("fix") else []))
