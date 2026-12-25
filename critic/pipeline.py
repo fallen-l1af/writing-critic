@@ -1,24 +1,23 @@
 # -*- coding: utf-8 -*-
 """Оркестрация: локальный контур + LLM-половина (судья → консенсус → вердикт → голос)."""
 
-from . import (analyzer, checks, chunks, config, consensus, forms, genre, intent, judge,
+from . import (analyzer, checks, chunks, config, consensus, focus, forms, genre, intent, judge,
                lang as langmod, normalize, quotes, structures, verdict, voice)
 from .knowledge import (examples_for, load_concepts, load_examples,
                         load_examples_local, load_intent, load_labels, load_rubric,
-                        preferred_folders)
+                        load_voice, preferred_folders)
 from .provider import settle
 from .selector import fit_labels, select
-from .advisor import guide_for_findings
 
 
 def _fallback_review(script, err=None):
     """Если голос не ответил (таймаут/сбой) — отдаём краткую текстовую сводку разбора."""
-    out = []
+    out, table = [], load_voice()
     for key, sign in (("praise_significant", "＋"), ("praise_minor", "＋"),
                       ("critique_significant", "−"), ("critique_minor", "−")):
         for e in (script.get(key) or [])[:4]:
             ev = f" («{e['evidence']}»)" if e.get("evidence") else ""
-            out.append(f"{sign} {e.get('facet')}.{e.get('axis')} = {e.get('value')}{ev}")
+            out.append(f"{sign} {focus.words(e, table) or str(e.get('facet')) + '.' + str(e.get('axis')) + ' = ' + str(e.get('value'))}{ev}")
     head = "Голос критика не ответил (таймаут) — вот краткая сводка разбора:"
     return head + ("\n" + "\n".join(out) if out else "")
 
@@ -134,9 +133,7 @@ def review(text, cfg=None, use_llm=True, temperature=0.0, judge_fn=None,
     out["structures"] = active
     out["fit"] = fit
     out["genres"] = gg
-    # точечно: статьи методички о самих находках → голосу (D-85, D-254)
-    guide = guide_for_findings(script, structures=active)
-    # смысловые куски: ПОЛНЫЙ бриф (знание) голосу и в диалог (D-197)
+    # смысловые куски: полный бриф в диалог (D-197)
     note_items = [i for i in items
                   if verdict._polarity(labels, i["facet"], i["axis"], i["value"]) is None
                   and i["value"] not in ("unclear", "n/a")]         # нейтральные → notes (D-203)
@@ -147,22 +144,16 @@ def review(text, cfg=None, use_llm=True, temperature=0.0, judge_fn=None,
     cnames = {c["id"]: c.get("name", "") for c in (_cs.get("concepts") if isinstance(_cs, dict) else _cs)}
     out["intents"], out["guess"] = ints, guess
     out["chunk_brief"] = chunks.brief(script, cchunks, concept_names=cnames, intents=ints)
-    # цитаты — после chunk_brief: в диалог метки [Ц1] не нужны (D-208)
+    # о чём говорить в отзыве и в каком порядке, решает код (docs/VOICE_PLAN.md)
+    table = load_voice()
+    plan = out["plan"] = focus.plan(script, guess, ctx["form"], table, ctx["norm"])
     try:
-        out["quotes"] = quotes.attach(cchunks, quotes.pool(ctx["labels"]), preferred=pref,
+        out["quotes"] = quotes.attach(plan, quotes.pool(ctx["labels"]), preferred=pref,
                                       story=ctx["norm"], seed=ctx["hash"])
     except Exception as e:                       # битый файл цитат не должен ронять отзыв
         out["quotes"] = []
         if progress:
             progress(f"цитаты не подобраны: {e}")
-    lo, hi = chunks.total_budget(cchunks)                    # цель длины — из кусков (D-198)
-    cfg_st = (pc.get("output", {}) or {}).get("soft_target_sentences")
-    if cfg_st and progress:
-        try:
-            if hi < int(cfg_st[0]) or lo > int(cfg_st[1]):
-                progress(f"цель длины {lo}–{hi} предложений вне конфиг-рамок {cfg_st[0]}–{cfg_st[1]}")
-        except Exception:
-            pass
     # D-51: голос тяжёлый в разборе; при economy_voice — лёгкий (models.chat)
     if params.get("economy_voice"):
         vm = pc["models"].get("chat") or pc["models"].get("voice") or jm
@@ -171,13 +162,9 @@ def review(text, cfg=None, use_llm=True, temperature=0.0, judge_fn=None,
     if progress:
         progress("пишу отзыв")
     try:
-        text_out = voice.compose(p_voice, vm, script,
-                                 soft_target=tuple(pc.get("output", {}).get("soft_target_sentences", [10, 120])),
-                                 guide=guide, motifs=motifs,
-                                 timeout=params.get("voice_timeout", 90),
-                                 params=params, chunks=cchunks, concept_names=cnames,
-                                 intents=ints, user=config.load_user(cfg), story=ctx["norm"],
-                                 advice=advice)
+        text_out = voice.compose(p_voice, vm, plan, story=ctx["norm"], table=table, parts=theory["parts"], advice=advice,
+                                 otherwise=script.get("otherwise") or [], motifs=motifs, user=config.load_user(cfg),
+                                 timeout=params.get("voice_timeout", 90), params=params)
         settle(True)
     except Exception as e:                       # голос не ответил — краткая сводка разбора
         text_out = _fallback_review(script, e)

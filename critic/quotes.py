@@ -12,8 +12,7 @@ import re
 from .knowledge import (author_folder, load_examples, load_examples_local, load_labels,
                         load_literature, load_manifest, load_quotes, preferred_folders)
 
-QUOTE_EVERY = 18         # одна цитата примерно на столько предложений отзыва (D-216)
-QUOTE_BONUS = 2          # предложений теме сверх бюджета: подводка + связь с рассказом
+QUOTES_MAX = 3           # на отзыв
 LEN_MIN, LEN_MAX = 20, 220
 PREFERRED_WEIGHT = 3     # во столько раз чаще приоритетный автор попадает в облачко (D-244)
 
@@ -80,60 +79,29 @@ def for_bubble(quotes, preferred=None, rng=None):
         1 / PREFERRED_WEIGHT if q["folder"] in preferred else 1))
 
 
-def attach(chunks, quotes, preferred=None, story="", seed=""):
-    """Прикрепить к значимым темам цитаты (детерминированно) и поднять их бюджет.
+def attach(plan, quotes, preferred=None, story="", seed=""):
+    """Прикрепить цитаты к абзацам плана (critic/focus.py): слабые места, потом правки, осталось место — сильные стороны.
 
-    Доза — от длины отзыва, которую код планирует заранее (сумма бюджетов тем); не больше одной на
-    тему. Подходящей по оси нет — цитат меньше.
-
-    Порядок: приоритетные авторы → замечание раньше похвалы (цитата поясняет совет, D-215) → ещё
-    не звучавший автор → другой кластер тем (чтобы цитаты не стояли подряд) → сила находки →
-    quotes.txt раньше примеров; равные разводит хеш текста (I1).
-    """
+    Не больше QUOTES_MAX на отзыв (автор, 2026-12-25), одной на абзац и одной на крошечный рассказ. Подходящей по оси нет — цитат меньше.
+    Порядок: приоритетные авторы → не звучавший автор → сила находки → quotes.txt раньше примеров; равные разводит хеш текста (I1)."""
     preferred = set(preferred if preferred is not None else preferred_folders())
-    story = _norm(story)
-    themes = [c for c in chunks if c.get("significant")]
-    limit = max(1, int(sum(c["budget"] for c in chunks) / QUOTE_EVERY + 0.5))
-    cands = []
-    for c in themes:
-        for minus, key in ((0, "critique"), (1, "praise")):
-            for e in c[key]:
-                if e.get("level") != "significant" or (minus and e.get("win") == "small"):
-                    continue
-                for q in quotes:
-                    if (e.get("facet"), e.get("axis")) in q["axes"] and q["text"] not in story:
-                        cands.append((c, e, q, minus))
-    picked = []
-    while cands and len(picked) < limit:
-        used = {q["author"] for _, _, q, _ in picked}
-        near = {c.get("cluster") for c, _, _, _ in picked}
-        c, e, q, _ = best = min(cands, key=lambda x: (
-            x[2]["folder"] not in preferred, x[3], x[2]["author"] in used,
-            x[0].get("cluster") in near, -float(x[1].get("severity") or 0), x[2]["rank"],
-            hashlib.md5((seed + x[2]["text"]).encode("utf-8")).hexdigest()))
-        picked.append(best)
-        cands = [x for x in cands if x[0] is not c and x[2] is not q]
-    order = [c for c in chunks if any(c is p[0] for p in picked)]
+    story, body = _norm(story), plan["paragraphs"]
+    of = lambda kind: [b for b in body if b["kind"] == kind]      # noqa: E731
+    picked, most = [], 1 if plan.get("tiny") else QUOTES_MAX
+    for b in of("weak") + of("edits") + of("strong")[:most - 1 or 1]:
+        used = {q["author"] for _, _, q in picked}
+        fit = [(i, e, q) for i, e in enumerate(e for p in b["places"] for e in p["found"]) for q in quotes
+               if (e["facet"], e["axis"]) in q["axes"] and q["text"] not in story and all(q is not p[2] for p in picked)]
+        if fit and len(picked) < most:
+            _, e, q = min(fit, key=lambda x: (x[2]["folder"] not in preferred, x[2]["author"] in used, x[0], x[2]["rank"],
+                                              hashlib.md5((seed + x[2]["text"]).encode("utf-8")).hexdigest()))
+            picked.append((b, e, q))
     out = []
-    for n, c in enumerate(order, 1):
-        _, e, q, _ = next(p for p in picked if p[0] is c)
-        c["quote"] = {"n": n, "text": q["text"], "author": q["author"], "title": q["title"],
-                      "critique": any(e is x for x in c["critique"]), "why": q["why"], "preferred": q["folder"] in preferred,
-                      "axis": f"{e['facet']}.{e['axis']}"}
-        c["budget"] += QUOTE_BONUS
-        out.append(c["quote"])
+    for b, e, q in sorted(picked, key=lambda p: next(i for i, x in enumerate(body) if x is p[0])):
+        b["quote"] = {"n": len(out) + 1, "text": q["text"], "author": q["author"], "title": q["title"], "critique": b["kind"] != "strong", "why": q["why"],
+                      "preferred": q["folder"] in preferred, "axis": f"{e['facet']}.{e['axis']}"}
+        out.append(b["quote"])
     return out
-
-
-def brief_line(q):
-    fav = ", любимый автор собеседника" if q.get("preferred") else ""
-    kind = "к замечанию" if q.get("critique") else "к похвале"
-    return (f"  ЦИТАТА [Ц{q['n']}] {kind} {q['axis']} ({q['author']}{fav}): «{q['text']}» "
-            f"— что в ней работает: {q['why']}")
-
-
-def of(chunks):
-    return [c["quote"] for c in chunks or [] if c.get("quote")]
 
 
 def used(text, quotes):
@@ -164,8 +132,11 @@ def source(q):
     return q["author"] + (f", «{q['title']}»" if q.get("title") else "")
 
 
-def _signed(q):
-    return f"{quoted(q)} ({source(q)})"
+def _signed(q, around=""):
+    """Цитата с подписью; автора в этом абзаце уже назвали — остаётся название."""
+    name = q["author"].split()[-1].rstrip("аяийоь")
+    known = q.get("title") and len(name) > 3 and re.search(rf"\b{re.escape(name)}", around)
+    return f"{quoted(q)} ({'«' + q['title'] + '»' if known else source(q)})"
 
 
 def render(text, quotes):
@@ -179,7 +150,8 @@ def render(text, quotes):
             return ""
         tail = src[m.end():].lstrip()
         stop = "." if (not tail or tail[0] == "[" or tail[0].isupper()) else ""
-        return _signed(q) + stop
+        around = src[src.rfind("\n\n", 0, m.start()) + 1:].lstrip().split("\n\n")[0]
+        return _signed(q, around) + stop
 
     out = _MARK.sub(sub, src)
     out = re.sub(r"[ \t]{2,}", " ", out)

@@ -1,0 +1,185 @@
+# -*- coding: utf-8 -*-
+"""Отзыв по плану абзацев: что спрашивает голос и что код делает с ответом (critic/voice.py)."""
+
+import re
+import sys
+import unittest
+from pathlib import Path
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path[:0] = [str(ROOT), str(ROOT / "tests")]
+
+import critic.provider as prov  # noqa: E402
+from critic import chunks, checks, focus, quotes, voice  # noqa: E402
+from critic.knowledge import load_concepts, load_intent, load_labels, load_voice  # noqa: E402
+from test_focus import GUESS, PRAISE, bad  # noqa: E402
+
+TABLE, PARTS = load_voice(), load_intent()["parts"]
+ADVICE = chunks.advice_map(checks.extend(load_labels(), load_concepts()), load_concepts())
+STORY = "Старик сидел на причале.\n\nОн обняла бы весь мир, да дед ворчал как всегда. «Ну и пусть», — сказал он.\n\nЛодка ушла без него."
+
+
+def plan(critique=(), scale="short", **kw):
+    script = {"praise_significant": PRAISE, "praise_minor": [], "critique_significant": [{**e, "facet": "arc"} for e in critique], "critique_minor": [], **kw}
+    return focus.plan(script, GUESS, {"scale": scale}, TABLE, STORY)
+
+
+def answer(p, moods=None, last="Набери вопрос и нажми «Поболтать»!", body="Дед ворчал, и это важно. "):
+    n = len(p["paragraphs"])
+    marks = [f" [Ц{b['quote']['n']}]" if b.get("quote") else "" for b in p["paragraphs"]]
+    return "\n\n".join(f"[{(moods or ['восторг'] * n)[i]}] Абзац {i}. {body}{marks[i]}{last if i == n - 1 else ''}" for i in range(n))
+
+
+class P:
+    request_max = None
+
+    def __init__(self, *answers):
+        self.answers, self.seen = list(answers), []
+
+    def chat(self, model, msgs, **kw):
+        self.seen.append(msgs)
+        return self.answers.pop(0)
+
+
+def compose(p, pl, **kw):
+    kw = {"story": STORY, "table": TABLE, "parts": PARTS, "advice": ADVICE, **kw}
+    return voice.compose(p, "m", pl, **kw)
+
+
+class TestBrief(unittest.TestCase):
+    def test_every_paragraph_tells_what_to_say(self):
+        pl = plan([bad("agency", "low", evidence="сидел на причале")], otherwise=[{**bad("roundness", "flat"), "excuse": ["hero=fixed"]}])
+        p = P(answer(pl))
+        compose(p, pl)
+        ask = p.seen[0][1]["content"]
+        self.assertEqual(len(re.findall(r"(?m)^АБЗАЦ \d", ask)), len(pl["paragraphs"]))
+        for part in ("Старик сидел на причале.", "с героем всё случается", "какое решение герой примет сам", "ЗАДАНИЕМ", "нажать кнопку «Поболтать»",
+                     "если промахнулась", "Не цитируй писателей по памяти"):
+            self.assertIn(part, ask)
+        self.assertNotRegex(re.sub("«[^»]*»", "", ask.split("ПЛАН ОТЗЫВА")[1]), r"[a-z]+_[a-z]+|\b[A-Z]{3}-\d")           # коды голос повторил бы в отзыве
+
+    def test_neighbours_have_different_moods(self):
+        for critique in ([], [bad("agency", "low")], [bad("agency", "low"), bad("exposition_load", "heavy")]):
+            seen = {}
+            moods = [voice.mood(b, seen) for b in plan(critique)["paragraphs"]]
+            self.assertTrue(all(a != b for a, b in zip(moods, moods[1:])), moods)
+            self.assertLessEqual(set(moods), set(voice.EMOTIONS))
+
+    def test_long_quote_is_cut_to_real_words(self):
+        q = "Он долго смотрел на воду, потом встал, взял старую удочку и пошёл домой, ни разу не оглянувшись на причал"
+        self.assertIn(voice.piece(q), q)
+        self.assertLessEqual(len(voice.piece(q).split()), voice.PIECE)
+        self.assertEqual(voice.piece("— Ну и пусть"), "Ну и пусть")
+        one = " ".join(f"слово{i}" for i in range(20))
+        self.assertEqual(voice.piece(one), " ".join(one.split()[:voice.PIECE]))
+
+    def test_place_and_excerpt(self):
+        self.assertEqual(voice.place("Лодка ушла", STORY), "«Ну и пусть», — сказал он. Лодка ушла без него.")
+        self.assertEqual(voice.place("нет такого", STORY), "")
+        long = "\n\n".join(["Начало."] + [f"Абзац {i}. " + "а" * 90 for i in range(50)] + ["Конец."])
+        got = voice.excerpt(long, ["Абзац 30."], 300)
+        self.assertEqual([x[:9] for x in got.split("\n\n")], ["Начало.", "[…]", "Абзац 30.", "[…]", "Конец."])
+        self.assertLessEqual(len(voice.excerpt(long, [f"Абзац {i}." for i in range(50)], 1000)), 1200)
+
+
+class TestAnswer(unittest.TestCase):
+    def test_code_sets_the_moods(self):
+        pl = plan([bad("agency", "low")])
+        out = compose(P(answer(pl)), pl)
+        blocks = voice.split_emotions(out)
+        self.assertEqual(len(blocks), len(pl["paragraphs"]))
+        self.assertEqual([m for m, _ in blocks][0], "задумчива")
+        untagged = re.sub(r"\[восторг\] ", "", answer(pl))                      # забыла метки, но абзацы на месте
+        self.assertEqual(compose(P(untagged), pl), out)
+
+    def test_only_story_words_stay_in_quotes(self):
+        pl = plan()
+        text = answer(pl, body="Он «сидел на причале», «дед ворчал как всгда», а потом «улетел на Марс». Это §STR-001 agency.low. ")
+        out = compose(P(text), pl)
+        self.assertIn("«сидел на причале»", out)
+        self.assertIn("«дед ворчал как всегда»", out)
+        self.assertIn("потом улетел на Марс.", out)
+        self.assertIn("«Поболтать»", out)
+        self.assertNotRegex(out, r"[A-Za-z§]")
+
+    def test_asks_again_once_and_keeps_the_better(self):
+        pl = plan()
+        fine, short = answer(pl), "[восторг] Один абзац."
+        p = P(short, fine)
+        self.assertEqual(compose(p, pl), compose(P(fine), pl))
+        self.assertRegex(p.seen[1][-1]["content"], r"абзацев 1, а нужно ровно 6.*Поболтать")
+        p = P(short, short)
+        self.assertIn("Один абзац", compose(p, pl))
+        self.assertEqual(len(p.seen), 2)
+        self.assertEqual(len((q := P(short), compose(q, pl, params={"style_retry": 0}))[0].seen), 1)
+
+    def test_story_that_does_not_fit_goes_in_pieces(self):
+        pl = plan([bad("agency", "low", evidence="сидел на причале")])
+        story = STORY + "\n\n" + "\n\n".join("б" * 400 for _ in range(40)) + "\n\nКонец."
+        p = P(answer(pl))
+        compose(p, pl, story=story)
+        whole = prov.size(p.seen[0])
+        self.assertIn("РАССКАЗ (", p.seen[0][1]["content"])
+        p = P(answer(pl))
+        p.request_max = whole - 5000
+        compose(p, pl, story=story)
+        self.assertLessEqual(prov.size(p.seen[0]), p.request_max)
+        self.assertIn("ОТРЫВКИ РАССКАЗА", p.seen[0][1]["content"])
+        self.assertIn("Конец.", p.seen[0][1]["content"])
+
+    def test_free_model_refuses_what_is_too_long(self):
+        """Слишком длинный запрос — отказ сразу, без четырёх минут ожидания (D-250)."""
+        real = prov.OpenAIProvider("https://a/v1", "key")
+        real.request_max = 10
+        with mock.patch.object(prov, "_post") as post, self.assertRaisesRegex(prov.ProviderError, "слишком длинный"):
+            real.chat("m", [{"role": "user", "content": "а" * 11}])
+        post.assert_not_called()
+
+
+def lit(text, author, folder, axis):
+    return {"text": text, "author": author, "title": "Т", "folder": folder, "axes": {tuple(axis.split("."))}, "why": "w", "rank": 0}
+
+
+class TestQuotes(unittest.TestCase):
+    BANK = [lit(f"цитата {a} про {x}", a, a, f"arc.{x}") for a in ("Поляков", "Чехов") for x in ("agency", "exposition_load", "stakes", "show_tell")] + \
+           [lit(f"цитата {a} про {x}", a, a, f"f.{x}") for a in ("Поляков", "Чехов") for x in ("gmc", "subtext", "climax", "opening_line", "specificity")]
+
+    def test_up_to_three_weak_first_and_stable(self):
+        weak = [bad(a, v) for a, v in (("agency", "low"), ("exposition_load", "heavy"), ("stakes", "flat"), ("show_tell", "tell-led"))]
+        pl = plan(weak)
+        got = quotes.attach(pl, self.BANK, preferred={"Чехов"}, seed="h")
+        self.assertEqual([q["n"] for q in got], [1, 2, 3])
+        self.assertEqual([b["kind"] for b in pl["paragraphs"] if b.get("quote")], ["weak", "weak", "edits"])
+        self.assertEqual({q["author"] for q in got}, {"Чехов"})
+        self.assertEqual(got, quotes.attach(plan(weak), self.BANK, preferred={"Чехов"}, seed="h"))
+
+    def test_strong_places_get_the_rest(self):
+        pl = plan()
+        got = quotes.attach(pl, self.BANK, preferred=set())
+        self.assertEqual({b["kind"] for b in pl["paragraphs"] if b.get("quote")}, {"strong"})
+        self.assertEqual((len(got), len({q["author"] for q in got})), (2, 2))
+        self.assertFalse(any(q["critique"] for q in got))
+        self.assertEqual(len(quotes.attach(plan(scale="micro-fiction"), self.BANK, preferred=set())), 1)
+
+    def test_no_foreign_axis_and_no_own_story(self):
+        self.assertEqual(quotes.attach(plan(), [lit("x" * 30, "По", "По", "f.nothing")], preferred=set()), [])
+        self.assertEqual(quotes.attach(plan(), [lit("Старик сидел", "По", "По", "f.gmc")], preferred=set(), story=STORY), [])
+
+    def test_quote_lands_in_the_review(self):
+        pl = plan([bad("agency", "low")])
+        quotes.attach(pl, self.BANK, preferred={"Чехов"})
+        p = P(re.sub(r" \[Ц1\]", "", answer(pl)), answer(pl))
+        out = compose(p, pl)
+        self.assertIn("[Ц1]", p.seen[1][-1]["content"])
+        self.assertIn("(Чехов, «Т»)", out)
+        self.assertNotIn("[Ц", out)
+
+    def test_named_author_is_not_named_twice(self):
+        q = [{**lit("Тихо скрипнул пол", "Антон Чехов", "c", "a.b"), "n": 1}]
+        self.assertIn("(«Т»)", quotes.render("[восторг] Вот у Чехова: [Ц1] Да.", q))
+        self.assertIn("(Антон Чехов, «Т»)", quotes.render("[восторг] Чехов хорош.\n\n[умилена] Вот: [Ц1] Да.", q))
+
+
+if __name__ == "__main__":
+    unittest.main()

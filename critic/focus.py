@@ -141,7 +141,7 @@ def _order(strong, weak, trouble):
 
 
 def plan(script, guess, form, table, story=""):
-    """Разбор → {paragraphs, task, advice, other, topics, left, moot}.
+    """Разбор → {paragraphs, task, advice, other, topics, left, moot, tiny}.
 
     paragraphs: [{kind, places}] — intent, strong, weak, edits (или keep, когда править почти нечего), other; left — места, о которых Поли промолчала: их обсуждают в разговоре."""
     themes, tiny = _themes(table), (form or {}).get("scale") == TINY
@@ -199,4 +199,4 @@ def plan(script, guess, form, table, story=""):
                             "places": []}, *body, {"kind": "other", "places": []}],
             "task": task, "advice": _advice([task] * bool(task) + [p for b in body[::-1] if b["kind"] != "strong" for p in b["places"] if p is not task], table, not heavy, tiny),
             "other": other, "topics": [table["themes"][p["theme"]]["topic"] for p in topics if p["theme"]],
-            "left": left, "moot": moot}
+            "left": left, "moot": moot, "tiny": tiny}

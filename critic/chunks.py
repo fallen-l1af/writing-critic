@@ -11,7 +11,6 @@
 import math
 from collections import OrderedDict
 
-from . import quotes as quotes_mod
 from . import structures as st_mod
 
 facets_ru = {
@@ -426,8 +425,6 @@ def brief(script, chunks, concept_names=None, max_minor=None, intents=None, advi
             lines += _advice_lines(e, advice)
         for it in c["notes"][:NOTES_MAX]:
             lines.append(_note_line(it))
-        if c.get("quote"):
-            lines.append(quotes_mod.brief_line(c["quote"]))
         if c.get("guide"):
             lines.append("  раздел методички: " + "; ".join("§" + g for g in c["guide"]))
     return "\n".join(lines)
