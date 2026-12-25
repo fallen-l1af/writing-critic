@@ -27,6 +27,37 @@ stories:
     {feeling: [fear, anxiety], support: [mood, mystery], hero: [changes, breaks], attitude: [neutral, sympathy], world: [pressure, strange], idea: [stated, implied], ending: [turn, closed], finished: [complete]}
   ru-PD_verne-v-2889-godu:
     {feeling: [wonder, delight], support: [world], hero: [eyes, fixed], attitude: [neutral, mockery], world: [place], idea: [pleasure, implied], ending: [turn, closed], finished: [complete]}
+  # остальные рассказы, помещающиеся в бесплатную модель: записано 2026-12-25 до этапа 4, вопросы под них не подгонялись
+  ru-PD_chekhov-zhivaya-hronologiya:
+    {feeling: [laughter], support: [joke, idea], hero: [fixed, eyes], attitude: [mockery], world: [background], idea: [implied, pleasure], ending: [circle, open], finished: [complete]}
+  ru-PD_chekhov-posle-teatra:
+    {feeling: [delight, warmth], support: [mood, hero], hero: [fixed, changes], attitude: [sympathy, neutral], world: [background], idea: [implied, pleasure], ending: [open, closed], finished: [complete]}
+  ru-PD_chekhov-loshadinaya-familiya:
+    {feeling: [laughter], support: [joke, mystery], hero: [fixed], attitude: [mockery], world: [background], idea: [pleasure, implied], ending: [turn, closed], finished: [complete]}
+  ru-PD_chekhov-hirurgiya:
+    {feeling: [laughter], support: [hero, joke], hero: [fixed], attitude: [mockery, judgement], world: [background], idea: [implied, pleasure], ending: [closed, open], finished: [complete]}
+  ru-PD_chekhov-znakomyy-muzhchina:
+    {feeling: [sadness, reflection], support: [hero, event], hero: [fixed], attitude: [sympathy, neutral], world: [background], idea: [implied], ending: [circle, turn], finished: [complete]}
+  ru-PD_chekhov-starost:
+    {feeling: [sadness, reflection], support: [hero, idea], hero: [fixed, changes], attitude: [judgement, neutral], world: [background, place], idea: [implied], ending: [closed, open], finished: [complete]}
+  ru-PD_pushkin-mocart-i-salieri:
+    {feeling: [sadness, reflection], support: [hero, idea], hero: [breaks, fixed], attitude: [judgement, neutral], world: [background], idea: [open-question, stated], ending: [open, turn], finished: [complete]}
+  ru-PD_chekhov-silnye-oshchushcheniya:
+    {feeling: [reflection, anxiety], support: [idea, event], hero: [changes, fixed], attitude: [neutral, mockery], world: [background], idea: [implied, stated], ending: [turn, open], finished: [complete]}
+  ru-PD_chekhov-spat-hochetsya:
+    {feeling: [fear, sadness], support: [hero, mood], hero: [breaks], attitude: [sympathy, neutral], world: [pressure, background], idea: [implied], ending: [turn, closed], finished: [complete]}
+  ru-PD_kuprin-kust-sireni:
+    {feeling: [warmth, delight], support: [hero, event], hero: [fixed, changes], attitude: [sympathy], world: [background], idea: [implied], ending: [closed], finished: [complete]}
+  ru-PD_chekhov-dorogie-uroki:
+    {feeling: [laughter, sadness], support: [hero, joke], hero: [fixed], attitude: [mockery, sympathy], world: [background], idea: [implied, pleasure], ending: [circle, open], finished: [complete]}
+  ru-PD_chekhov-pari:
+    {feeling: [reflection, sadness], support: [idea, event], hero: [changes, breaks], attitude: [judgement, neutral], world: [background, pressure], idea: [implied, stated], ending: [turn, closed], finished: [complete]}
+  ru-PD_pushkin-skupoy-rycar:
+    {feeling: [anger, sadness], support: [hero, idea], hero: [breaks, fixed], attitude: [judgement, neutral], world: [background, place], idea: [implied, stated], ending: [closed], finished: [complete]}
+  ru-PD_twain-lyudoedy-v-poezde:
+    {feeling: [laughter, fear], support: [joke, event], hero: [eyes, fixed], attitude: [mockery, neutral], world: [background, pressure], idea: [implied, pleasure], ending: [turn], finished: [complete]}
+  ru-PD_chekhov-pustoy-sluchay:
+    {feeling: [sadness, reflection], support: [hero, mood], hero: [eyes, fixed], attitude: [sympathy, neutral], world: [place, background], idea: [implied], ending: [closed, open], finished: [complete]}
   # обрезанные: проверяем только finished
   ru-PD_chekhov-hameleon-cut: {finished: [unfinished]}
   ru-PD_wells-krasnaya-komnata-cut: {finished: [unfinished]}
