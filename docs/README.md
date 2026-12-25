@@ -68,7 +68,7 @@
 **План** (D-251; задачи делаются по очереди, а не одновременно)
 1. *Сделано (D-247, D-253, D-254):* методичка и база знаний. Автор ещё читает статьи: правки по его замечаниям.
 2. *Сделано (D-261):* кто и как угадывает замысел рассказа — `INTENT.md`.
-3. *Сейчас:* критик — анализ текста. Подробный план — в `CRITIC_PLAN.md`; код менять после одобрения автора.
+3. *Сейчас:* критик — анализ текста. Подробный план — в `CRITIC_PLAN.md`; код нового критика — в ветке `critic-v2` до остановки 3.
 4. *После критика, отдельная задача:* голос — отзыв по анализу критика, в том числе отзыв короче и от замысла. Тоже с подробного плана.
 5. *Сделано (D-250):* ожидаемое время разбора у поля ввода и в строке ожидания, в окне и на странице.
 6. *Ждёт ключа автора:* проверка бесплатных моделей OpenRouter; итог — в `FREE_MODELS.md`.
@@ -146,6 +146,8 @@ python -m unittest discover -s tests
 | `concepts/concepts.txt` | база знаний (концепции + словарь) | YAML-подмножество |
 | `concepts/rubric.txt` | рецепт анализа | YAML-подмножество |
 | `concepts/labels.txt` | меню ярлыков судьи | YAML-подмножество |
+| `concepts/checks.txt` | второй запрос судье: проверки концепций и шесть шкал (D-264) | YAML-подмножество |
+| `concepts/intent.txt` | вопросы о замысле и таблица «что с чем спорит» (D-261) | YAML-подмножество |
 | `concepts/examples.txt` | примеры к концепциям (few-shot + фикстуры) | YAML-подмножество |
 | `concepts/quotes.txt` | литературные цитаты для голоса (D-208) | YAML-подмножество |
 | `concepts/waiting.txt` | запасные реплики облачка ожидания (D-212) | YAML-подмножество |
@@ -226,9 +228,10 @@ python -m unittest discover -s tests
 
 | Что меняешь | Что проверить следом |
 |---|---|
-| **Концепция** (`concepts.txt`) | `meta.count` → кто её проверяет: ось в `labels.txt` или код → статья в `WRITING_GUIDE.md` → термины в `guide_terms.txt` → пример в `examples.txt` → генераторы: `bibliography.txt`, `coverage.txt`, `TAGS.md` |
+| **Концепция** (`concepts.txt`) | `meta.count` → кто её проверяет: ось в `labels.txt`, вопрос или шкала в `checks.txt`, код или голос (линтер требует хотя бы одного) → статья в `WRITING_GUIDE.md` → термины в `guide_terms.txt` → пример в `examples.txt` → генераторы: `bibliography.txt`, `coverage.txt`, `TAGS.md` |
 | **Тег** (`tag_dictionary`) | `TAGS.md` (генератор) → меню в `labels.txt`, если это новая грань |
 | **Ось** (`labels.txt`) | `meta` → концепции оси → `praise` и `advice` → примеры с `label` → порядок в `critic/chunks.py` (`AXIS_ORDER`) → вес в `rubric.txt` |
+| **Вопрос второго запроса** (`checks.txt`, `intent.txt`) | урок из `CRITIC_TUNING.md` → проба → у шкалы `ok`, `bad`, `absence` и порядок в `AXIS_ORDER` → таблица `excuses`: какой замысел объясняет промах |
 | **Статья методички** | `GUIDE_VISION.md` (состав) → `guide_terms.txt` → жалоба в «Быстрой помощи» → `covers` рассказа в `literature.txt` → та же мысль в `concepts.txt` |
 | **Рассказ** (`fixtures/sources/`) | `fixtures/manifest.txt` → `literature.txt` → при пользе `examples.txt`, `quotes.txt` |
 | **Пример** (`examples.txt`) | `covers` в `literature.txt` → `coverage.txt` |
