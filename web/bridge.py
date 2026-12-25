@@ -101,18 +101,19 @@ class Page:
         self.clear()
 
     def clear(self):
-        self.log, self.brief = [], ""
+        self.log, self.case, self.brief = [], None, ""
         self._dress()
         self.motifs = motifs.pick()
         return {"motifs": self.motifs}
 
     def state(self):
         """Что хранит страница, чтобы продолжить разговор после закрытия (D-230)."""
-        return {"log": self.log, "brief": self.brief, "motifs": self.motifs}
+        return {"log": self.log, "case": self.case, "brief": self.brief, "motifs": self.motifs}
 
-    def restore(self, log, brief, motifs):
+    def restore(self, log, motifs, brief="", case=None):
+        """brief — конспект из чата, сохранённого до D-269."""
         self._dress()
-        self.log, self.brief, self.motifs = log, brief, motifs
+        self.log, self.case, self.brief, self.motifs = log, case, brief, motifs
         return self.state()
 
     def open(self, data):
@@ -235,7 +236,7 @@ class Page:
             res = pipeline.review(text, cfg=job.cfg, motifs=mot, progress=progress,
                                   temperature=job.cfg["params"].get("temperature", 0.0))
             meta = session.meta_line(res)              # только для диалога: в чате её нет (D-251)
-            self.brief = session.brief(res, meta)
+            self.case, self.brief = res["case"], ""
             self._say("Разбор рассказа: " + meta)
             return {"text": res["review"].strip(), "vote": res["vote"],
                     "pieces": [{"mood": m, "start": st, "parts": _parts(s, links + guide.refs(s))}
@@ -246,15 +247,17 @@ class Page:
 
     def chat(self, text, got=None):
         cfg = self._cfg()
-        self._say("Пользователь: " + text[:300])
-        ctx = {"brief": self.brief, "history": session.recent(self.log), "motifs": self.motifs,
-               "persona_text": persona.for_prompt(user=config.load_user(cfg), limit=4000)}
+        self._say(session.line("Пользователь", text))
+        user = config.load_user(cfg)
+        ctx = {"case": self.case, "user": user, "brief": self.brief, "history": session.recent(self.log), "motifs": self.motifs,
+               "persona_text": persona.for_prompt(user=user, limit=4000)}
 
         def run(job):
             res = advisor.chat(config.provider_for(job.cfg, "voice"), job.cfg["models"]["voice"],
                                knowledge.load_concepts(), text, temperature=0.3, **ctx)
-            reply = res["reply"] + (f"\n\n[концепции: {', '.join(res['ids'])}]" if res["ids"] else "")
-            self._say("Критик: " + reply[:300])
+            reply = res["reply"] + guide.named(res["ids"])
+            self.case = res["case"]
+            self._say(session.line("Критик", res["reply"]))
             return {"text": reply, "mood": res["emotion"], "suggest": res["suggest"],
                     "parts": _parts(reply, guide.links(reply) + guide.refs(reply))}
         return self._start(run, cfg, got)

@@ -212,6 +212,18 @@ def main():
     for part, vs in parts.items():
         if part != "finished" and set(vs) != set(voice["guess"].get(part) or {}):
             errors.append(f"voice: guess.{part} — не все ответы замысла названы словами Поли")
+    answers = {p["id"]: set(p["values"]) for p in intent["parts"]}
+    for key, a in voice["agreed"].items():
+        part, _, value = key.partition("=")
+        if value not in answers.get(part, ()) or not set(a["found"]) <= set(homes):
+            errors.append(f"voice: agreed.{key} — нет такого ответа или находки")
+    for a in voice["against"]:
+        for part, vs in a["said"].items():
+            if not set(vs) <= answers.get(part, set()):
+                errors.append(f"voice: against — в intent.txt нет ответа {part}={vs}")
+        for ax, vs in a["found"].items():
+            if not flat(vs) <= flat((axes.get(ax) or {}).get("values") or []):
+                errors.append(f"voice: against — в меню нет {ax}={vs}")
     for kind in ("intent", "strong", "weak", "edits", "keep", "other"):
         if len(set(voice["openers"].get(kind) or [])) < 3:
             errors.append(f"voice: openers.{kind} — нужно хотя бы три разных начала")

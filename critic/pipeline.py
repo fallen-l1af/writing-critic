@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Оркестрация: локальный контур + LLM-половина (судья → консенсус → вердикт → голос)."""
 
-from . import (analyzer, checks, chunks, config, consensus, focus, forms, genre, intent, judge,
+from . import (analyzer, case, checks, config, consensus, focus, forms, genre, judge,
                lang as langmod, normalize, quotes, structures, verdict, voice)
 from .knowledge import (examples_for, load_concepts, load_examples,
                         load_examples_local, load_intent, load_labels, load_rubric,
@@ -133,17 +133,7 @@ def review(text, cfg=None, use_llm=True, temperature=0.0, judge_fn=None,
     out["structures"] = active
     out["fit"] = fit
     out["genres"] = gg
-    # смысловые куски: полный бриф в диалог (D-197)
-    note_items = [i for i in items
-                  if verdict._polarity(labels, i["facet"], i["axis"], i["value"]) is None
-                  and i["value"] not in ("unclear", "n/a")]         # нейтральные → notes (D-203)
-    cchunks = chunks.build(script, labels=labels, local=ctx["analysis"], notes=note_items)
-    advice = chunks.advice_map(labels, ctx["concepts"])
-    ints = intent.hints(script, guess, theory["parts"], theory["excuses"], advice)          # предположения о замысле
-    _cs = ctx["concepts"]
-    cnames = {c["id"]: c.get("name", "") for c in (_cs.get("concepts") if isinstance(_cs, dict) else _cs)}
-    out["intents"], out["guess"] = ints, guess
-    out["chunk_brief"] = chunks.brief(script, cchunks, concept_names=cnames, intents=ints)
+    out["guess"] = guess
     # о чём говорить в отзыве и в каком порядке, решает код (docs/VOICE_PLAN.md)
     table = load_voice()
     plan = out["plan"] = focus.plan(script, guess, ctx["form"], table, ctx["norm"])
@@ -169,5 +159,7 @@ def review(text, cfg=None, use_llm=True, temperature=0.0, judge_fn=None,
     except Exception as e:                       # голос не ответил — краткая сводка разбора
         text_out = _fallback_review(script, e)
         settle(False)                            # повтору судья не понадобится: его ответы уже есть
+    out["case"] = case.make(script, guess, ctx["form"], ctx["norm"], plan, "" if text_out == _fallback_review(script) else text_out,
+                            case.explain(labels, ctx["concepts"]), items)
     out.update({"consensus": items, "vote": meta, "script": script, "review": text_out})
     return out

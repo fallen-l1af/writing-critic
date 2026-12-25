@@ -101,22 +101,6 @@ def search(idx, query, limit=8):
     return [idx[i] for _, i in sorted(best or rest)[:limit]]
 
 
-def essence(md, codes, max_chars=2500):
-    """Что это, зачем и как применять — из статей по кодам, по порядку, пока помещаются."""
-    by = {c: a for a in articles(md) for c in a["codes"]}
-    out, seen = [], set()
-    for c in codes:
-        a = by.get(c)
-        if not a or a["n"] in seen:
-            continue
-        seen.add(a["n"])
-        part = a["text"].split("**Пример")[0].strip()
-        if sum(map(len, out)) + len(part) > max_chars:
-            break
-        out.append(part)
-    return "\n\n".join(out)
-
-
 def contents(md):
     """Оглавление методички: [{title, n, items: [{title, n, codes}]}]; n — который это заголовок в тексте (D-251).
 
@@ -140,6 +124,12 @@ def titles():
     """{код: название статьи}. Без кавычек и многоточий: название само стоит в кавычках, а по «…» отзыв делится на предложения."""
     md = (ROOT / "docs" / "WRITING_GUIDE.md").read_text(encoding="utf-8")
     return {c: re.sub(r"[«»…]", "", a["title"]) for a in articles(md) for c in a["codes"]}
+
+
+def named(codes):
+    """Строка под ответом: статьи методички названиями."""
+    names = list(dict.fromkeys(titles()[c] for c in codes if c in titles()))
+    return "\n\nВ методичке: " + ", ".join(f"«{t}»" for t in names) + "." if names else ""
 
 
 def refs(text):

@@ -285,15 +285,7 @@ class TestInterface(unittest.TestCase):
         self.assertEqual(first("как это сделать"), [])                       # одни служебные слова
         self.assertEqual(first("ывапро"), [])
 
-    def test_guide_by_findings(self):
-        script = {"critique_significant": [{"axis": "voices", "concepts": ["DIA-005", "DIA-001"]}],
-                  "praise_significant": [{"axis": "x", "concepts": []}],
-                  "critique_minor": [{"axis": "repeats", "value": "вдруг×3"}]}
-        got = advisor.guide_for_findings(script, ["three-act"])
-        codes = [c for c in ("DIA-005", "STR-002", "EDT-001") if f"[{c}]" in got]
-        self.assertEqual(codes, ["DIA-005", "STR-002", "EDT-001"])
-        self.assertNotIn("**Пример", got)                                    # голосу — суть, цитаты у него свои
-        self.assertLessEqual(len(got), 2600)
+    def test_guide_by_query(self):
         self.assertIn("Подтекст", advisor._guide_context("как написать подтекст?")[:60])
         self.assertTrue(advisor._pick_sections(["§DIA-005"]).startswith("### У каждого своя речь"))
         self.assertTrue(advisor._pick_sections(["Диалог"]).startswith("## 12. Диалог"))

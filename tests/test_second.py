@@ -11,7 +11,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from critic import (checks, chunks, consensus, extracts, intent, judge, provider, selector, structures,  # noqa: E402
+from critic import (case, checks, consensus, extracts, intent, judge, provider, selector, structures,  # noqa: E402
                     verdict)
 from critic.knowledge import load_checks, load_concepts, load_intent, load_labels, load_rubric  # noqa: E402
 
@@ -122,7 +122,10 @@ class TestAnswer(unittest.TestCase):
         found = checks.unfinished(cut, load_intent())
         self.assertEqual((found[0]["facet"], found[0]["axis"]), ("ending", "finished"))
         self.assertEqual(checks.unfinished({**cut, "value": "complete"}, load_intent()), [])
-        self.assertIn("читатель ждал ответа: Уедет ли Анна?", chunks._line("-", {**found[0], "concepts": []}))
+        guess = [{"facet": "intent", "axis": "finished", **cut}]
+        script = verdict.build(found, FULL, load_rubric(), local={}, guess=guess)
+        plan = {"paragraphs": []}
+        self.assertIn("Читатель ждёт ответа: Уедет ли Анна?", case.brief(case.make(script, guess, {}, STORY, plan, "", {}, found)))
 
     def test_unreadable_answer_is_asked_again(self):
         heats = []
@@ -195,19 +198,6 @@ class TestIntent(unittest.TestCase):
                          ("ending", "ending_type", "abrupt"))
         self.assertEqual([e["axis"] for e in s["critique_significant"]], ["finished"])
         self.assertEqual([e["axis"] for e in s["hidden"]], ["ending_type"])
-
-    def test_hints_for_the_voice(self):
-        guess = self._guess(feeling=["laughter", "sadness"], hero=["fixed"], ending=["closed", "open"], finished=["complete"])
-        s = self._script(guess, self.STAKES, self.ARC)
-        advice = chunks.advice_map(FULL, CONCEPTS)
-        lead, *others = intent.hints(s, guess, load_intent()["parts"], self.TABLE, advice)
-        self.assertIn("чувство читателя — смех", lead["label"])
-        self.assertNotIn("закончен", lead["label"])
-        self.assertIn("грусть", others[0]["label"])                       # от него советы меняются, от финала — нет
-        self.assertEqual(others[0]["distinguishing"], ["тогда стоит поднять ставки на N шаге (личное, необратимое)"])
-        self.assertNotRegex(others[0]["distinguishing"][0], r"[a-z]_?[a-z]+\s*=")       # код оси голос повторил бы в отзыве
-        self.assertEqual(intent.hints(s, [], load_intent()["parts"], self.TABLE, advice), [])
-
 
 class TestExtracts(unittest.TestCase):
     def test_told_talk_is_found_and_scene_is_not(self):
@@ -311,18 +301,11 @@ class TestWordy(unittest.TestCase):
 
 class TestData(unittest.TestCase):
     def test_every_weak_place_can_be_explained(self):
-        from critic import chunks
-        advice = chunks.advice_map(FULL, CONCEPTS)
+        notes = case.explain(FULL, CONCEPTS)
         for (facet, axis), ax in structures.axis_index(FULL).items():
             for value in ax["polarity"].get("bad", []) if ax.get("polarity") else []:
-                e = {"facet": facet, "axis": axis, "value": value}
-                self.assertEqual(len(chunks._advice_lines(e, advice)), 3, (facet, axis, value))
-
-    def test_all_new_scales_have_a_place_in_the_review(self):
-        from critic import chunks
-        order = {a for axes in chunks.AXIS_ORDER.values() for a in axes}
-        self.assertLessEqual(set(load_checks()["scales"]) | {"finished", "filters", "adverbs", "nominals"}, order)
-
+                for text in notes[axis].values():
+                    self.assertTrue(text.get(value) if isinstance(text, dict) else text, (facet, axis, value))
 
 if __name__ == "__main__":
     unittest.main()

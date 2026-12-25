@@ -83,8 +83,7 @@ class TestBridge(unittest.TestCase):
         self.assertIn("Иван почти ничего не решает", res["done"]["text"])
         self.assertFalse(res["done"]["partial"])
         self.assertTrue(res["done"]["pieces"][0]["start"])
-        self.assertIn("arc.agency = low", self.page.brief)
-        self.assertIn("economy.PRS-013 = weak", self.page.brief)
+        self.assertLessEqual({("agency", "low"), ("PRS-013", "weak")}, {(e["axis"], e["value"]) for e in self.page.case["critique"]})
         self.assertEqual(self.page.jobs, {})
         json.dumps(res)                                    # итог уходит на страницу как JSON
 
@@ -95,7 +94,7 @@ class TestBridge(unittest.TestCase):
         with mock.patch.object(provider, "_post", direct), mock.patch.object(provider, "parallel", _own[1]):
             res = bridge.pipeline.review(STORY, motifs=self.page.motifs)
         self.assertEqual(web["done"]["text"], res["review"])
-        self.assertEqual(self.page.brief, session.brief(res, session.meta_line(res)))
+        self.assertEqual(self.page.case, res["case"])
 
     @mock.patch.object(config, "free_judge", lambda _cfg: False)      # два прогона — у платных моделей
     def test_retry_asks_only_what_failed(self):

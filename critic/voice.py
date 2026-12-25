@@ -267,13 +267,13 @@ def _blocks(text, n):
     return [" ".join(c.split()) for c in by_tag if c]
 
 
-def _own_words(text, story):
+def _own_words(text, story, also=""):
     """Кавычки — только словам рассказа (I6): описку исправляем по рассказу, у пересказа кавычки снимаем."""
     plain = judge._plain(story)
 
     def sub(m):
         q = m.group(1)
-        if q.strip(" .!") == BUTTON or _norm(q) in _norm(story) or judge.quote_in_text(q, plain):
+        if q.strip(" .!") == BUTTON or _norm(q) in _norm(story) or also and _norm(q) in also or judge.quote_in_text(q, plain):
             return m.group(0)
         real = judge.real_quote(q, story, plain)
         return f"«{real}»" if real != q else q
@@ -287,6 +287,16 @@ _CODE = re.compile(r"[ \t]*[(\[]?§?\s*\b(?:[A-Z]{2,4}-\d{3}|[a-z]+_[a-z_]+|[a-z
 
 def _norm(s):
     return " ".join(str(s or "").lower().replace("ё", "е").split())
+
+
+def no_gender(text, user):
+    """Пол автора не указан: «ты показал» → «ты показал(а)». Просьбу «без указания рода» модель нарушает в каждом втором отзыве."""
+    return text if (user or {}).get("gender") in ("m", "f") else _PAST.sub(r"\1\2(а)", text)
+
+
+def tidy(reply, story, user, also=""):
+    """Ответ в разговоре: в кавычках — только слова рассказа или `also` (реплика автора, методичка), без звёздочек."""
+    return no_gender(_own_words(reply, story, _norm(also)).replace("*", ""), user)
 
 
 def problems(blocks, plan, quotes):
@@ -352,8 +362,7 @@ def compose(provider, model, plan, story="", table=None, otherwise=(), motifs=No
         moods.append(mood(b, seen))
     if len(blocks) != n:                                   # лишние абзацы — с последней эмоции по порядку
         moods = [moods[min(i, n - 2)] if i < len(blocks) - 1 else moods[-1] for i in range(len(blocks))]
-    if (user or {}).get("gender") not in ("m", "f"):       # просьбу «без указания рода» модель нарушает в каждом втором отзыве
-        blocks = [_PAST.sub(r"\1\2(а)", b) for b in blocks]
+    blocks = [no_gender(b, user) for b in blocks]
     blocks = [_CODE.sub("", _own_words(b, story)).replace("*", "") for b in blocks]
     codes = _articles(plan, "\n\n".join(blocks))
     if codes and len(blocks) == n:

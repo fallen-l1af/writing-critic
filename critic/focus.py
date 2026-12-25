@@ -102,7 +102,7 @@ def _other_guess(guess, moot, script, table):
         found.append((-weight, rank(e["part"]), {"part": e["part"], "value": e["instead"], "evidence": e["evidence"]}))
     if found:
         return min(found, key=lambda x: x[:2])[2]
-    said = {g["axis"]: g for g in guess}
+    said = {g["axis"]: g for g in guess if not g.get("author")}                    # о чём сказал сам автор, в том не сомневаемся
     g = next((said[p] for p in table["shaky"] if p in said), None)
     return g and {"part": g["axis"], "value": None, "main": g["value"], "evidence": g.get("evidence", "")}
 

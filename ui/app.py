@@ -163,7 +163,8 @@ class App(tk.Tk):
         self._blink_job = None
         self._reply_at = self._reply_top = None  # начало ответа критика, пока он появляется
         self._hint_shown = False                 # плашка «Похоже на рассказ» уже показана
-        self._analysis_brief = ""                 # конспект последнего разбора (для чата)
+        self._case = None                         # последний разбор, каким его помнит чат (critic/case.py)
+        self._old_brief = ""                      # конспект из чата, сохранённого до D-269
         self._chat_log = []                      # недавний диалог для контекста
         self._items = []                         # сообщения чата, чтобы вернуть их после закрытия (D-230)
         self._chat_id, self._chat_time = self._stamp()
@@ -1417,7 +1418,7 @@ class App(tk.Tk):
 
     def _chat_data(self, draft=""):
         return {"id": self._chat_id, "time": self._chat_time, "items": self._items, "log": self._chat_log,
-                "brief": self._analysis_brief, "motifs": self._motifs, "draft": draft}
+                "case": self._case, "brief": self._old_brief, "motifs": self._motifs, "draft": draft}
 
     def _close(self):
         self._keep()
@@ -1434,7 +1435,7 @@ class App(tk.Tk):
         self._items = items = old["items"]
         now = self._stamp()
         self._chat_id, self._chat_time = old.get("id") or now[0], old.get("time") or now[1]
-        self._chat_log, self._analysis_brief = old.get("log") or [], old.get("brief") or ""
+        self._chat_log, self._case, self._old_brief = old.get("log") or [], old.get("case"), old.get("brief") or ""
         self._motifs = old.get("motifs") or self._motifs
         self._update_motifs_label()
         draft, cut = old.get("draft") or "", bool(items) and items[-1].get("who") == "user"
@@ -1525,7 +1526,7 @@ class App(tk.Tk):
         except Exception:
             pass
         self._chat_log = []
-        self._analysis_brief = ""
+        self._case, self._old_brief = None, ""
         self._hint_shown = False
         self._collapsed = {}
         for g in self._gut:
@@ -2680,7 +2681,7 @@ class App(tk.Tk):
         self.input.delete("1.0", "end")
         self._refresh_typing()
         self._user(text)
-        self._chat_log.append("Пользователь: " + text[:300])
+        self._chat_log.append(session.line("Пользователь", text))
         self._chat_log = self._chat_log[-session.LOG_MAX:]
         self._keep({"who": "user", "text": text})
         self._begin()
@@ -2688,7 +2689,7 @@ class App(tk.Tk):
         self._sys_loading("Диалог")
         ctx = {"role": "voice", "chat_model": chat_model,
                "temperature": 0.3,
-               "brief": self._analysis_brief, "history": session.recent(self._chat_log),
+               "case": self._case, "user": config.load_user(self.cfg), "brief": self._old_brief, "history": session.recent(self._chat_log),
                "persona": self._persona_text(), "motifs": self._motifs}
         threading.Thread(target=self._worker_chat, args=(text, ctx), daemon=True).start()
 
@@ -2921,7 +2922,7 @@ class App(tk.Tk):
             p = config.provider_for(self.cfg, ctx.get("role", "voice"))
             res = advisor.chat(p, ctx["chat_model"], self._load_concepts(), text,
                                temperature=ctx["temperature"],
-                               brief=ctx["brief"], history=ctx["history"],
+                               brief=ctx["brief"], case=ctx["case"], user=ctx["user"], history=ctx["history"],
                                persona_text=ctx["persona"], motifs=ctx["motifs"])
             self._post(self._done_chat, res)
         except ProviderError as e:
@@ -2971,12 +2972,12 @@ class App(tk.Tk):
                 except Exception: pass
             self._mischief_job = self.after(int(MISCHIEF_MAX * 1000), self._end_mischief)
         txt = res.get("reply", "")
-        if res.get("ids"):
-            txt += f"\n\n[концепции: {', '.join(res['ids'])}]"
+        txt += guide.named(res.get("ids") or [])
         self._reply_from_here()
         self._critic(txt, indent=True)
         self._reply_at = None
-        self._chat_log.append("Критик: " + (txt or "")[:300])
+        self._chat_log.append(session.line("Критик", res.get("reply")))
+        self._case = res.get("case") or self._case
         self._chat_log = self._chat_log[-session.LOG_MAX:]
         self._keep({"who": "critic", "text": txt, "mood": emo})
         if res.get("suggest"):
@@ -2987,7 +2988,7 @@ class App(tk.Tk):
         self.bubble.stop()
         self._stop_loading()
         meta = session.meta_line(res)                     # только для диалога: в чате её нет (D-251)
-        self._analysis_brief = session.brief(res, meta)   # развёрнутый конспект разбора
+        self._case, self._old_brief = res["case"], ""
         self._chat_log.append("Разбор рассказа: " + meta)
         self._chat_log = self._chat_log[-session.LOG_MAX:]
         vote = res.get("vote") or {}

@@ -1,0 +1,197 @@
+# -*- coding: utf-8 -*-
+"""Память чата о разборе и поправка замысла (critic/case.py, critic/advisor.py). Запуск: python -m unittest discover -s tests"""
+
+import json
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from critic import advisor, case, checks, focus, verdict  # noqa: E402
+from critic.knowledge import load_concepts, load_intent, load_labels, load_rubric, load_voice  # noqa: E402
+
+CONCEPTS, INTENT, TABLE = load_concepts(), load_intent(), load_voice()
+FULL = checks.extend(load_labels(), CONCEPTS)
+NOTES = case.explain(FULL, CONCEPTS)
+STORY = ("Дед Матвей сидел на причале и смотрел на море. Он каждый день чинил одну и ту же лодку.\n\n"
+         "— Уедешь? — спросил сосед. Дед махнул рукой и снова взялся за молоток.\n\n"
+         "Ночью лодку унесло. Утром дед начал строить новую, точно такую же.\n\nВода была холодная, и чайки кричали над причалом.")
+FACET = {ax: f for f, d in FULL["facets"].items() for ax in (a["id"] for a in d["axes"])}
+
+
+def item(axis, value, evidence, confidence="high"):
+    return {"facet": FACET[axis], "axis": axis, "value": value, "evidence": evidence, "confidence": confidence}
+
+
+ITEMS = [item("change_evidence", "no-change", "точно такую же"), item("arc_type", "none", "снова взялся за молоток"),
+         item("stakes", "flat", "Ночью лодку унесло"), item("opening_line", "strong", "Дед Матвей сидел на причале"),
+         item("subtext", "rich", "Дед махнул рукой"), item("show_tell", "tell-led", "смотрел на море")]
+GUESS = [{"facet": "intent", "axis": p, "value": v, "evidence": e, "confidence": "high"}
+         for p, v, e in (("hero", "fixed", "точно такую же"), ("feeling", "sadness", "Ночью лодку унесло"))]
+
+
+def make(items=ITEMS, guess=GUESS, review="[задумчива] Мне жалко деда.\n\n[внимательна] Пробегись ещё раз."):
+    form = {"scale": "short-story", "genre": ["drama"]}
+    script = verdict.build(items, FULL, load_rubric(), local={}, guess=guess, excuses=INTENT["excuses"])
+    return case.make(script, guess, form, STORY, focus.plan(script, guess, form, TABLE, STORY), review, NOTES, items)
+
+
+class Model:
+    """Отвечает по очереди заготовленным и запоминает запросы."""
+    def __init__(self, *answers, request_max=None):
+        self.answers, self.asked, self.request_max = list(answers), [], request_max
+
+    def chat(self, model, messages, **_k):
+        self.asked.append(messages[0]["content"] + messages[1]["content"])
+        return json.dumps(self.answers.pop(0), ensure_ascii=False)
+
+
+def talk(model, query, c, **k):
+    return advisor.chat(model, "m", CONCEPTS, query, case=c, **k)
+
+
+class TestCase(unittest.TestCase):
+    def test_survives_saving_and_does_not_change(self):
+        c = make()
+        self.assertEqual(json.loads(json.dumps(c, ensure_ascii=False)), c)
+        before = json.dumps(c, ensure_ascii=False)
+        case.brief(c), case.correct(c, {"hero": "changes"}), case.tell(c, [1])
+        self.assertEqual(json.dumps(c, ensure_ascii=False), before)
+
+    def test_brief_speaks_words_not_codes(self):
+        c = {**make(), "said": []}
+        text = case.brief(c)
+        self.assertNotRegex(text.replace("intent", ""), r"[a-z]{3,}")
+        self.assertNotIn("[задумчива]", text)
+        for part in ("ТВОЙ ОТЗЫВ", "ЗАДУМКА", "ЕЩЁ НЕ СКАЗАНО", "НА МЕСТЕ", "почему важно:", "что сделать:"):
+            self.assertIn(part, text)
+        self.assertNotIn("ещё раз. Пробегись", text)
+
+    def test_important_first_and_told_leaves_the_list(self):
+        c = {**make(), "said": []}
+        places = case.unsaid(c)
+        weights = [e["severity"] for p in places for e in p["found"][:1] if "win" not in e]
+        self.assertEqual(weights, sorted(weights, reverse=True))
+        self.assertIn("win", places[-1]["found"][0])
+        after = case.tell(c, [1, 99, 0])
+        self.assertEqual(len(after["said"]), 1)
+        self.assertEqual([p["theme"] for p in case.unsaid(after)], [p["theme"] for p in places[1:]])
+
+    def test_failed_review_leaves_everything_unsaid(self):
+        self.assertEqual(make(review="")["said"], [])
+        self.assertNotIn("ТВОЙ ОТЗЫВ", case.brief(make(review="")))
+
+    def test_long_story_comes_in_excerpts(self):
+        c = {**make(), "story": STORY + "\n\n" + "Шёл дождь. " * 3000}
+        self.assertIn("ОТРЫВКИ РАССКАЗА", case.story(c, 10 ** 6))
+        self.assertLessEqual(len(case.story(c, 3000)), 3200)
+        self.assertEqual(case.story({**c, "story": "Шёл дождь. " * 3000}, 10), "")
+
+
+class TestCorrection(unittest.TestCase):
+    def axes(self, c):
+        s = case._script(c)
+        return {e["axis"] for e in s["critique_significant"] + s["critique_minor"]}
+
+    def test_remarks_come_back_and_leave_again(self):
+        c = make()
+        self.assertNotIn("arc_type", self.axes(c))                                    # герой нарочно прежний
+        new, news = case.correct(c, {"hero": "changes"})
+        self.assertIn("arc_type", self.axes(new))
+        self.assertIn("ДОБАВЛЯЕШЬ", news)
+        self.assertIn("придумай пример", news)
+        self.assertIn(TABLE["guess"]["hero"]["fixed"], news)
+        self.assertNotRegex(news, r"[a-z]")
+        self.assertIn("arc_type", new["said"])
+        self.assertIn("ЧТО ТЕБЯ СБИЛО (назови это место: другой читатель тоже может понять не так): «точно такую же»", news)
+        back, news = case.correct(new, {"hero": "fixed"})
+        self.assertEqual(self.axes(back), self.axes(c))
+        self.assertIn("СНИМАЕШЬ", news)
+
+    def test_plan_that_the_text_does_not_show(self):
+        """Критик записал «не меняется» нейтрально: ни удача, ни ошибка. Слова автора делают это главным."""
+        new, news = case.correct(make(), {"hero": "changes"})
+        self.assertIn("в тексте перемены не видно", news.split("ДОБАВЛЯЕШЬ")[0])
+        self.assertIn("НАЧАТЬ ПРАВКУ ТЕПЕРЬ С ЭТОГО: в тексте", news)
+        self.assertIn("в тексте перемены не видно", case.brief(new))
+        self.assertNotIn("ЗАДУМАНО ОДНО", case.brief(make()))
+        cut = {"facet": "ending", "axis": "finished", "value": "unfinished", "evidence": "Ночью лодку унесло", "confidence": "high"}
+        self.assertIn("НАЧАТЬ ПРАВКУ ПО-ПРЕЖНЕМУ С ЭТОГО", case.correct(make([*ITEMS, cut]), {"hero": "changes"})[1])
+
+    def test_author_cut_the_story_on_purpose(self):
+        cut = {"facet": "ending", "axis": "finished", "value": "unfinished", "evidence": "Ночью лодку унесло", "confidence": "high"}
+        c = make([*ITEMS, cut])
+        self.assertIn("finished", self.axes(c))
+        new, news = case.correct(c, {"ending": "cut"})
+        self.assertNotIn("finished", self.axes(new))
+        self.assertIn("пока он похож на случайный", news)
+        self.assertNotIn("finished", self.axes(case.correct(c, {"ending": "open"})[0]))
+        self.assertIn("finished", self.axes(case.correct(c, {"ending": "closed"})[0]))
+
+    def test_what_harms_any_story_stays(self):
+        new, _ = case.correct(make(), {"feeling": "laughter"})
+        self.assertNotIn("stakes", self.axes(new))                                    # смешному бояться незачем
+        self.assertIn("show_tell", self.axes(new))
+
+    def test_same_guess_changes_nothing(self):
+        _, news = case.correct(make(), {"hero": "fixed"})
+        self.assertIn("ты так и думала", news)
+        self.assertIn("остаются прежними", news)
+
+    def test_author_is_not_doubted(self):
+        new, _ = case.correct(make(), {"feeling": "warmth", "ending": "closed"})
+        script = case._script(new)
+        self.assertNotIn((case._plan(new, script)["other"] or {}).get("part"), ("feeling", "ending"))
+        self.assertIn("это сказал сам автор", case.brief(new))
+
+    def test_only_answers_from_the_menu(self):
+        self.assertEqual(case.changes([{"part": "hero", "value": "changes"}, {"part": "hero2", "value": "x"}, "hero", {"part": "feeling", "value": "скука"}]),
+                         {"hero": "changes"})
+        self.assertEqual(case.changes({"part": "finished", "value": "complete"}), {})
+        self.assertEqual(case.changes(None), {})
+        for part, values in ((p["id"], p["values"]) for p in INTENT["parts"] if not p.get("first")):
+            for v in values:                                                          # каждую поправку можно посчитать
+                case.correct(make(), {part: v})
+
+
+class TestTalk(unittest.TestCase):
+    def test_plain_question_is_one_request(self):
+        m = Model({"reply": "Вот что я заметила: дед «смотрел на море».", "emotion": "внимательна", "told": [1]})
+        c = {**make(), "said": []}
+        r = talk(m, "расскажи ещё", c)
+        self.assertEqual(len(m.asked), 1)
+        self.assertIn(STORY, m.asked[0])
+        self.assertIn("ЧАСТИ ЗАДУМКИ", m.asked[0])
+        self.assertEqual(len(r["case"]["said"]), 1)
+        self.assertEqual(r["ids"], [])
+
+    def test_correction_takes_two_requests(self):
+        m = Model({"reply": "Ой!", "intent": [{"part": "hero", "value": "changes"}]}, {"reply": "Тогда всё иначе!", "emotion": "восторг"})
+        r = talk(m, "нет, герой меняется", make())
+        self.assertEqual((len(m.asked), r["reply"], r["emotion"]), (2, "Тогда всё иначе!", "восторг"))
+        self.assertIn("ДОБАВЛЯЕШЬ", m.asked[1])
+        self.assertNotIn("ЧАСТИ ЗАДУМКИ", m.asked[1])
+        self.assertTrue(any(g.get("author") for g in r["case"]["guess"]))
+
+    def test_fits_the_free_model(self):
+        long = {**make(), "story": "\n\n".join([STORY] + ["Шёл дождь, и дед молчал. " * 40] * 19)}
+        m = Model({"reply": "", "read_sections": ["Диалог", "Сюжет", "Герой"]}, {"reply": "Да."}, request_max=35000)
+        talk(m, "как писать диалог?", long, history=["Пользователь: " + "а" * 1000] * 6, persona_text="п" * 4000)
+        self.assertEqual(len(m.asked), 2)
+        self.assertLessEqual(max(map(len, m.asked)), 35000)
+
+    def test_quotes_and_gender(self):
+        m = Model({"reply": "Ты показал, как дед «улетел на Марс», а ведь он «сидел на причале»."})
+        self.assertEqual(talk(m, "?", make(), user={"gender": "n"})["reply"], "Ты показал(а), как дед улетел на Марс, а ведь он «сидел на причале».")
+
+    def test_old_chat_and_no_story(self):
+        m = Model({"reply": "Привет!"}, {"reply": "Помню."})
+        self.assertIsNone(advisor.chat(m, "m", CONCEPTS, "привет")["case"])
+        advisor.chat(m, "m", CONCEPTS, "а что было?", brief="прежний конспект")
+        self.assertIn("прежний конспект", m.asked[1])
+        self.assertNotIn("told", m.asked[1])
+
+
+if __name__ == "__main__":
+    unittest.main()

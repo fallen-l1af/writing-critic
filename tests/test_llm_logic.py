@@ -337,150 +337,12 @@ class TestProviders(unittest.TestCase):
         self.assertEqual(config.roles(cfg), {"judge": "slot1", "voice": "slot1"})
 
 
-class TestChunks(unittest.TestCase):
-    def _script(self):
-        def f(facet, axis, val, sev, level, structure=None, group=None, concepts=None):
-            return {"facet": facet, "axis": axis, "value": val, "evidence": "цитата",
-                    "severity": sev, "level": level, "structure": structure,
-                    "group": group, "concepts": concepts or []}
-        return {
-            "praise_significant": [f("arc", "arc_type", "positive", 1.0, "significant"),
-                                   f("character-appeal", "flaw", "present", 0.9, "significant")],
-            "critique_significant": [f("architecture", "kisho_parts", "missing-ten", 0.9,
-                                       "significant", "kishotenketsu", "kishotenketsu", ["STR-008"])],
-            "praise_minor": [f("prose", "density", "controlled", 0.4, "minor"),
-                             f("tone", "register", "lyrical", 0.3, "minor")],
-            "critique_minor": [f("repetition", "repeats", "x×3", 0.2, "minor")],
-            "fit": {"kishotenketsu": "strong"}, "structures": ["kishotenketsu"]}
-
-    def test_digest_and_budget(self):
-        from critic import chunks
-        ch = chunks.build(self._script())
-        by = {c["key"]: c for c in ch}
-        self.assertIn("facet:arc", by)                  # arc отдельно (в другом кластере)
-        self.assertIn("facet:character-appeal", by)
-        self.assertIn("structure:kishotenketsu", by)
-        self.assertIn("minor:Мелочи по языку", by)       # мелочь → сводный блок
-        self.assertTrue(by["facet:arc"]["significant"])
-        self.assertTrue(by["minor:Мелочи по языку"]["digest"])
-        self.assertGreaterEqual(by["structure:kishotenketsu"]["budget"], 3)
-        lo, hi = chunks.total_budget(ch)
-        self.assertGreater(hi, lo)
-
-    def test_topic_plan_order(self):
-        from critic import chunks
-        ch = chunks.build(self._script())
-        names = [c["key"] for c in ch]
-        self.assertEqual(names[0], "facet:arc")                # дуга — первая
-        self.assertLess(names.index("structure:kishotenketsu"),
-                        names.index("minor:Мелочи по языку"))   # мелочи — внизу
-        self.assertEqual(ch[-1]["cluster"], "Мелочи")
-        self.assertEqual(ch[0]["cluster"], "Форма и структура")
-
-    def test_architecture_common_is_structure_cluster(self):
-        from critic import chunks
-        sc = {"praise_significant": [{"facet": "architecture", "axis": "climax", "value": "clear",
-                                      "evidence": "", "severity": 1.0, "level": "significant",
-                                      "structure": None, "group": None, "concepts": []}],
-              "critique_significant": [], "praise_minor": [], "critique_minor": [],
-              "fit": {}, "structures": []}
-        self.assertEqual(chunks.build(sc)[0]["cluster"], "Форма и структура")
-
-    def test_no_facet_in_other_cluster(self):
-        from critic import chunks
-        L = load_labels()
-        bad = [f for f in L["facets"]
-               if chunks._cluster({"kind": "facet", "facets": {f}, "digest": False,
-                                   "sev": 0})[0] == 8]
-        self.assertEqual(bad, [])                    # «Прочее» пусто (кроме branching)
-
-    def test_axis_order_covers_all_axes(self):
-        from critic import chunks
-        L = load_labels()
-        miss = [(f, a["id"]) for f, d in L["facets"].items()
-                for a in d.get("axes", []) if a["id"] not in chunks.AXIS_ORDER.get(f, [])]
-        self.assertEqual(miss, [])
-
-    def test_axis_order_sorts_findings(self):
-        from critic import chunks
-        sc = self._script()
-        sc["critique_significant"] = [
-            {"facet": "tension-rhythm", "axis": "stakes", "value": "flat", "evidence": "",
-             "severity": 0.9, "level": "significant", "structure": None, "group": None,
-             "concepts": []},
-            {"facet": "tension-rhythm", "axis": "wave", "value": "weak", "evidence": "",
-             "severity": 0.9, "level": "significant", "structure": None, "group": None,
-             "concepts": []}]
-        c = [x for x in chunks.build(sc) if x["key"] == "facet:tension-rhythm"][0]
-        self.assertEqual([e["axis"] for e in c["critique"]], ["wave", "stakes"])
-
-    def test_brief_has_levels_budget_and_refs(self):
-        from critic import chunks
-        sc = self._script()
-        b = chunks.brief(sc, chunks.build(sc), concept_names={"STR-008": "Ки-сё-тэн-кэцу"},
-                         max_minor=2)
-        self.assertIn("не больше 2 мелких", b)
-        self.assertIn("§STR-008 Ки-сё-тэн-кэцу", b)
-        self.assertIn("[значимо]", b)
-        self.assertIn("[мелко]", b)
-        self.assertIn("предл.", b)
-
-
 class TestAdvice(unittest.TestCase):
-    """Голос получает к замечаниям пояснение и рецепт и форму совета (D-215)."""
+    """Пояснения к замечаниям — разговору (D-215), судья их не видит."""
 
     @classmethod
     def setUpClass(cls):
-        from critic import chunks
-        from critic.knowledge import load_concepts
         cls.labels = load_labels()
-        cls.advice = chunks.advice_map(cls.labels, load_concepts())
-
-    def _entry(self, facet, axis, value):
-        return {"facet": facet, "axis": axis, "value": value, "evidence": "он смотрел на море",
-                "severity": 0.9, "level": "significant", "concepts": []}
-
-    def test_every_bad_value_can_be_explained(self):
-        from critic import chunks
-        for (f, a), ax in structures.axis_index(self.labels).items():
-            for v in (ax.get("polarity") or {}).get("bad") or []:
-                lines = chunks._advice_lines(self._entry(f, a, v), self.advice)
-                self.assertEqual(len(lines), 3, (f, a, v))
-
-    def test_brief_explains_critique_only_and_by_value(self):
-        from critic import chunks
-        sc = {"critique_significant": [self._entry("arc", "agency", "low"),
-                                       self._entry("tension-rhythm", "scene_sequel", "reaction-heavy"),
-                                       self._entry("theme", "on_the_nose", "heavy")],
-              "praise_significant": [self._entry("hook", "opening_line", "strong")]}
-        cs = chunks.build(sc)
-        b = chunks.brief(sc, cs, advice=self.advice)
-        self.assertIn("дать герою решение/действие, влияющее на исход", b)
-        self.assertIn("поступок: герой чего-то добивается", b)
-        self.assertNotIn("миг на чувство", b)                      # рецепт для action-heavy
-        self.assertNotIn("раннюю реплику, задающую тему", b)       # рецепт THM-005 тут вреден
-        self.assertEqual(b.count("что сделать:"), 3)
-        self.assertNotIn("что сделать:", chunks.brief(sc, cs))     # в диалог — без пояснений
-
-    def test_budget_follows_content(self):
-        from critic import chunks
-        axes = ["agency", "arc_type", "want_need_gap", "lie_believed", "change_evidence"]
-        bad = [self._entry("arc", a, "x") for a in axes]
-        note = [{"facet": "arc", "axis": "lie_believed", "value": "implied"}]
-
-        def size(crit=(), minor=(), praise=(), notes=None):
-            return chunks.build({"critique_significant": list(crit), "critique_minor": list(minor),
-                                 "praise_significant": list(praise)}, notes=notes)[0]["budget"]
-
-        self.assertEqual(size(bad[:2], praise=bad[2:4], notes=note), 10)   # 1 + 3·2 + 2 + 1
-        self.assertEqual(size(bad[:1], minor=[dict(bad[1], level="minor")]), 6)
-        self.assertEqual(size(bad), 16)                                    # важное потолок не ужимает
-        big = [dict(e, win="big") for e in bad]
-        small = [dict(e, win="small", level="minor") for e in bad]
-        self.assertEqual(size(praise=big[:3]), 7)                          # 1 + 2·3
-        self.assertEqual(size(bad[:1], praise=big[1:3]), 9)                # 1 + 3 + 2·2 + что беречь
-        self.assertEqual(size(bad[:1], praise=small[1:]), 5)               # все малые — одной фразой
-        self.assertEqual(size(bad[:3], praise=big[3:] + small[:2]), 15)    # большие удачи тоже не ужимает
 
     def test_judge_does_not_see_advice_and_praise(self):
         menu = judge.menu_text(self.labels, list(self.labels["facets"]))
@@ -494,10 +356,7 @@ class TestWins(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from critic import chunks
-        from critic.knowledge import load_concepts
         cls.labels, cls.rubric = load_labels(), load_rubric()
-        cls.advice = chunks.advice_map(cls.labels, load_concepts())
 
     def _script(self, *rows, conf="high", evidence="он смотрел на море"):
         items = [{"facet": f, "axis": a, "value": v, "evidence": evidence, "confidence": conf}
@@ -515,68 +374,12 @@ class TestWins(unittest.TestCase):
         self.assertEqual(size("ending", "setup_payoff", "complete", conf="low"), "mid")
         self.assertEqual(size("ending", "setup_payoff", "complete", evidence=""), "mid")
 
-    def test_themes_differ_and_nothing_is_picked(self):
-        from critic import chunks
-        sc = self._script(("ending", "setup_payoff", "complete"), ("hook", "opening_line", "strong"),
-                          ("ending", "emotional_landing", "lands"), ("arc", "agency", "low"),
-                          ("arc", "want_need_gap", "partial"))
-        cs = chunks.build(sc)
-        wins = {c["name"]: [chunks.win(e) for e in c["praise"]] for c in cs}
-        self.assertEqual(wins["Завязка и финал"], ["big"] * 3)
-        self.assertEqual(wins["Арка героя"], ["small"])
-        self.assertEqual([m for m, _, _ in chunks.voice_marks(cs)], ["С1", "У1", "У2", "У3"])
-        b = chunks.brief(sc, cs, advice=self.advice)
-        self.assertEqual(b.count("→ метка [У"), 3)
-        self.assertEqual(b.count("(вскользь)"), 3)                 # и две, посчитанные кодом
-        self.assertEqual(b.count("почему это действует:"), 3)
-        self.assertNotIn("удача", b)                               # голос повторял бы это вслух
-        self.assertNotIn("вскользь", chunks.brief(sc, cs))         # в диалог — без пометок
-
-    def test_every_big_value_can_be_explained(self):
-        for (f, a), ax in structures.axis_index(self.labels).items():
-            if (ax.get("praise") or {}).get("big"):
-                self.assertTrue(self.advice[(f, a)]["good"], (f, a))
-
     def test_big_values_need_confidence(self):
         for (f, a), ax in structures.axis_index(self.labels).items():
             w = self.rubric["weights"]["facet"].get(f, 0.5)
             for v in (ax.get("praise") or {}).get("big") or []:
                 self.assertEqual(verdict.win_size(ax, v, w, "high", "ц", self.rubric), "big", (f, a))
                 self.assertNotEqual(verdict.win_size(ax, v, w, "low", "ц", self.rubric), "big")
-
-
-class TestIntentsAndNotes(unittest.TestCase):
-    def _script(self):
-        def f(facet, axis, val, sev, level, structure=None, group=None):
-            return {"facet": facet, "axis": axis, "value": val, "evidence": "цитата",
-                    "severity": sev, "level": level, "structure": structure, "group": group,
-                    "concepts": []}
-        return {
-            "praise_significant": [f("arc", "arc_type", "positive", 1.0, "significant"),
-                                   f("immercion", "grounding", "clear", 0.9, "significant"),
-                                   f("immersion", "sensory_channels", "multi", 0.9, "significant")],
-            "critique_significant": [f("architecture", "kisho_parts", "missing-ten", 0.8,
-                                       "significant", "kishotenketsu", "kishotenketsu")],
-            "praise_minor": [], "critique_minor": [],
-            "fit": {"kishotenketsu": "strong", "freytag": "partial"},
-            "structures": ["kishotenketsu", "freytag"], "genres": []}
-
-    def test_notes_attach_to_theme(self):
-        from critic import chunks
-        sc = self._script()
-        notes = [{"facet": "architecture", "axis": "turn_reframe", "value": "yes",
-                  "confidence": "high", "evidence": ""}]
-        ch = chunks.build(sc, notes=notes)
-        c = [x for x in ch if "architecture" in x["facets"]][0]
-        self.assertTrue(any(n["axis"] == "turn_reframe" for n in c["notes"]))
-
-    def test_brief_has_intents(self):
-        from critic import chunks
-        sc = self._script()
-        ints = [{"label": "чувство читателя: смех", "leading": True, "supports": ["«цитата»"], "distinguishing": []}]
-        b = chunks.brief(sc, chunks.build(sc), intents=ints)
-        self.assertIn("ПРЕДПОЛОЖЕНИЯ О ЗАМЫСЛЕ", b)
-        self.assertIn("[ведущее]", b)
 
 
 class TestQuotes(unittest.TestCase):
@@ -744,19 +547,6 @@ class TestPersonaUser(unittest.TestCase):
         self.assertEqual(m["role"], "драматург")
         self.assertIn("мужском роде", persona.user_line({"name": "Дима", "gender": "m"}))
         self.assertIn("без указания рода", persona.user_line({}))
-
-    def test_minor_forms_compressed(self):
-        from critic import chunks
-        sc = {"praise_significant": [], "critique_significant": [],
-              "praise_minor": [{"facet": "architecture", "axis": "freytag_pyramid", "value": "clear",
-                                "evidence": "", "severity": 0.3, "level": "minor",
-                                "structure": "freytag", "group": None, "concepts": []}],
-              "critique_minor": [], "fit": {"freytag": "partial"}, "structures": ["freytag"],
-              "genres": []}
-        keys = [c["key"] for c in chunks.build(sc)]
-        self.assertIn("minor:формы", keys)                 # сжато в один блок
-        self.assertNotIn("structure:freytag", keys)
-
 
 class TestMultiAxes(unittest.TestCase):
     def test_canon_multi_order_independent(self):
@@ -1001,7 +791,7 @@ class TestInventedEvidence(unittest.TestCase):
                 mock.patch.object(pipeline.voice, "compose", compose):
             out = pipeline.review(self.STORY, cfg=cfg)
         self.assertIn("скрипнула дверь", seen[0])
-        self.assertNotIn("вторник", seen[0] + out["chunk_brief"])
+        self.assertNotIn("вторник", seen[0] + json.dumps(out["case"], ensure_ascii=False).replace(json.dumps(out["case"]["story"], ensure_ascii=False), ""))
         self.assertNotIn("opening_line", seen[0])
 
 

@@ -9,7 +9,9 @@ import json
 import re
 from pathlib import Path
 
-from . import guide
+from . import case as case_mod
+from . import guide, voice
+from .provider import size
 
 ROOT = Path(__file__).resolve().parent.parent
 GUIDE = ROOT / "docs" / "WRITING_GUIDE.md"
@@ -37,6 +39,21 @@ SYSTEM = (
     "есть шутка или такая безумная идея — ставь emotion \"озорство\" (и intensity 2–3); "
     "для серьёзных советов используй спокойные эмоции (внимательна/задумчива и т.п.)."
 )
+
+TALK = (
+    "\n\n---\nРАЗГОВОР О РАССКАЗЕ. Ты уже прочитала рассказ и написала отзыв, теперь болтаешь о нём с автором.\n"
+    "• Сначала ответь на то, о чём спросили. Просят рассказать ещё — возьми одно-два места из списка «ЕЩЁ НЕ СКАЗАНО», начиная с верхнего: что не так или "
+    "что удалось, почему это важно для этого рассказа и пример, как исправить, — кто, что делает, в какой сцене. Весь список не вываливай, предложи продолжить.\n"
+    "• Новых слабых мест не придумывай: всё, что нашлось, есть в списках. Того, что уже обсудили, не повторяй. До 150 слов.\n"
+    "• Пояснения в списках — для тебя: говори своими словами, о том, что делают герои, без слов из учебника.\n"
+    "• В «ёлочки» бери только слова рассказа, буква в букву. Пересказ и свои примеры — без кавычек.\n"
+    "• В поле told верни номера мест из списка «ЕЩЁ НЕ СКАЗАНО», о которых рассказала в этом ответе.\n"
+    "• Поле intent — только когда автор сам говорит, что он задумал, и это видно без догадок («нет, герой меняется», «я хотел напугать»): "
+    "[{\"part\": \"часть\", \"value\": \"ответ\"}] из списка ЧАСТИ ЗАДУМКИ. Что при этом меняется в разборе, посчитает программа и спросит тебя ещё раз. "
+    "Вопрос, сомнение («а если бы…», «может, …»), спор с замечанием — не поправка: тогда intent пустой. Непонятно, что автор задумал, — переспроси в reply.")
+NEWS = ("Автор поправил тебя насчёт задумки, и разбор пересчитан. Расскажи живо, одним-двумя абзацами, до 150 слов: обрадуйся поправке, скажи, что снимаешь, что "
+        "добавляешь и с чего теперь начать. Только то, что записано ниже: других перемен нет. К тому, что добавляешь, придумай пример — кто, что делает, в какой "
+        "сцене. Находки — мысли, а не готовые фразы. Спорить с автором о его задумке не надо.")
 
 
 def _guide_text():
@@ -72,24 +89,6 @@ def _pick_sections(names, limit=3):
         if hit and hit not in got:
             got.append(hit)
     return "\n\n".join(got)
-
-
-# каркас → статья методички (D-190)
-_STRUCTURE_ARTICLE = {
-    "three-act": "STR-002", "five-act": "STR-003", "freytag": "STR-001", "kishotenketsu": "STR-008",
-    "story-circle": "STR-005", "hero-journey": "STR-004", "mice": "STR-009", "story-spine": "STR-010",
-}
-# находки кода (без концепций) → статья
-_LOCAL_ARTICLE = {"repeats": "EDT-001", "crutch": "EDT-002", "cliche": "PRS-011"}
-
-
-def guide_for_findings(script, structures=None, max_chars=2500):
-    """Статьи методички о самих находках — голосу: сначала значимая критика, потом каркас, потом остальное (D-254)."""
-    def codes(*keys):
-        return [(e.get("concepts") or [_LOCAL_ARTICLE.get(e.get("axis"))])[0] for k in keys for e in script.get(k) or []]
-    frame = [_STRUCTURE_ARTICLE[s] for s in map(str, structures or []) if s in _STRUCTURE_ARTICLE]
-    return guide.essence(_guide_text(), codes("critique_significant") + frame[:1]
-                         + codes("praise_significant", "critique_minor", "praise_minor"), max_chars)
 
 
 def _guide_context(query, budget=8000):
@@ -137,43 +136,65 @@ def _ask(provider, model, system, user, temperature):
 
 
 def chat(provider, model, concepts, query, persona_text="", limit=5, temperature=0.6,
-         allow_read=True, brief="", history=None, motifs=None):
-    """Ответ лёгкой модели. Возвращает dict: reply, emotion, intensity, suggest, ids.
+         allow_read=True, brief="", history=None, motifs=None, case=None, user=None):
+    """Ответ лёгкой модели. Возвращает dict: reply, emotion, intensity, suggest, ids, case.
+
+    case — разбор, который помнит чат (critic/case.py): по нему Поли знает рассказ, свой отзыв и несказанное. В ответе он обновлён:
+    отмечено рассказанное, учтена поправка замысла (на неё уходит второй запрос). brief — конспект чатов, сохранённых до D-269.
 
     Модель может запросить разделы методички (read_sections) — тогда делается один
     доп. вызов с их текстом; цитировать разделы разрешено.
     """
-    hits = search(concepts, query, limit)
+    hits = search(concepts, query, limit) if not case else []         # о рассказе говорят его словами: статьи тут невпопад
     ctx = "\n".join(f"- {c['id']} {c['name']}: {c['essence']}" for c in hits)
-    found = _guide_context(query)
+    found = _guide_context(query, 4000 if case else 8000)
     system = SYSTEM + ("\n\n---\nПРАВИЛА ПЕРСОНАЖА:\n" + persona_text if persona_text else "")
     if motifs:
         from .motifs import prompt_block
-        b = prompt_block(motifs, min_uses=1, max_uses=2, where="ответ")
+        b = prompt_block(motifs, min_uses=0 if case else 1, max_uses=2, where="ответ")
         if b:
             system += "\n\n---\n" + b
-    pre = ""
-    if brief:
-        pre += ("КОНСПЕКТ РАЗБОРА (тяжёлый критик уже прочитал рассказ; опирайся на это "
-                "в дальнейшем обсуждении):\n" + brief + "\n\n")
-    if history:
-        pre += "НЕДАВНИЙ ДИАЛОГ:\n" + "\n".join(history) + "\n\n"
-    user = (f"{pre}РЕПЛИКА ПОЛЬЗОВАТЕЛЯ: {query}\n\n"
-            f"ОГЛАВЛЕНИЕ МЕТОДИЧКИ (можно запросить раздел или статью по названию):\n{_guide_toc()}\n\n"
-            f"РЕЛЕВАНТНЫЕ СТАТЬИ:\n{found}\n\n"
-            f"КОНЦЕПЦИИ (подсказка, если уместны):\n{ctx}\n\n"
-            "Ответь JSON по схеме (при необходимости — с полем read_sections).")
-    d = _ask(provider, model, system, user, temperature)
+    talk = "НЕДАВНИЙ ДИАЛОГ:\n" + "\n".join(history) + "\n\n" if history else ""
+    limit_ = getattr(provider, "request_max", None)
 
-    if allow_read and isinstance(d, dict) and d.get("read_sections"):
+    def ask(system, before, after, extra=""):
+        """Запрос, который поместится: рассказ и запрошенные статьи занимают то, что осталось."""
+        room = limit_ - size([{"content": system + before + after}]) - 300 if limit_ else 10 ** 6
+        extra = extra[:max(0, room)]
+        body = case_mod.story(case, room - len(extra)) if case else ""
+        return _ask(provider, model, system, before + (body + "\n\n" if body else "") + after + extra, temperature)
+
+    pre = ""
+    if case:
+        pre = case_mod.brief(case) + "\n\n"
+    elif brief:
+        pre = "КОНСПЕКТ РАЗБОРА (тяжёлый критик уже прочитал рассказ; опирайся на это в дальнейшем обсуждении):\n" + brief + "\n\n"
+    tail = (f"{talk}РЕПЛИКА ПОЛЬЗОВАТЕЛЯ: {query}\n\n"
+            + (f"ЧАСТИ ЗАДУМКИ (для поля intent):\n{case_mod.menu()}\n\n" if case else "")
+            + f"ОГЛАВЛЕНИЕ МЕТОДИЧКИ (можно запросить раздел или статью по названию):\n{_guide_toc()}\n\n"
+            f"РЕЛЕВАНТНЫЕ СТАТЬИ:\n{found}\n\n"
+            + (f"КОНЦЕПЦИИ (подсказка, если уместны):\n{ctx}\n\n" if ctx else "")
+            + "Ответь JSON по схеме (при необходимости — с полем read_sections).")
+    d = ask(system + (TALK if case else ""), pre, tail)
+    d = d if isinstance(d, dict) else {}
+
+    said = case_mod.changes(d.get("intent")) if case else {}
+    if said:
+        case, news = case_mod.correct(case, said)
+        d2 = ask(system, f"{NEWS}\n\n{news}\n\n", f"{talk}РЕПЛИКА АВТОРА: {query}\n\nОтветь JSON по схеме.")
+        d = d2 if isinstance(d2, dict) and d2.get("reply") else d
+    elif allow_read and d.get("read_sections"):
         extra = _pick_sections(d.get("read_sections"))
         if extra:
-            user2 = (user + f"\n\nЗАПРОШЕННЫЕ РАЗДЕЛЫ МЕТОДИЧКИ (прочти; можешь процитировать "
-                            f"фрагмент или ВЕСЬ раздел, если уместно; укажи раздел §Название):\n"
-                            f"{extra}\n\nОтветь финальным JSON по схеме.")
-            d2 = _ask(provider, model, system, user2, temperature)
+            d2 = ask(system + (TALK if case else ""), pre, tail + "\n\nЗАПРОШЕННЫЕ РАЗДЕЛЫ МЕТОДИЧКИ (прочти; можешь процитировать фрагмент или ВЕСЬ раздел, если "
+                     "уместно; укажи раздел §Название). Ответь финальным JSON по схеме.\n", extra)
             if isinstance(d2, dict) and d2.get("reply"):
                 d = d2
+    if case:
+        if not said:
+            told = d.get("told") if isinstance(d.get("told"), list) else []
+            case = case_mod.tell(case, [int(n) for n in told if str(n).isdigit()])
+        d["reply"] = voice.tidy(str(d.get("reply") or ""), case["story"], user, "\n".join([query, _guide_text(), *(history or [])]))
 
     emo = d.get("emotion") if d.get("emotion") in EMOTIONS else "внимательна"
     try:
@@ -184,4 +205,5 @@ def chat(provider, model, concepts, query, persona_text="", limit=5, temperature
             "emotion": emo,
             "intensity": inten,
             "suggest": bool(d.get("suggest_analysis")),
-            "ids": [c["id"] for c in hits]}
+            "ids": [c["id"] for c in hits],
+            "case": case}
