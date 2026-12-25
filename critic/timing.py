@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """Сколько ждать разбор (D-250). У бесплатной модели — по замеру (`seconds` в free_models.toml, tools/time_report.py),
-у своих — по прошлым разборам теми же моделями. Обещаем с запасом, а не знаем — молчим."""
+у своих — по прошлым разборам теми же моделями, а пока их нет — PAID. Обещаем с запасом."""
 
 import math
 from statistics import mean
@@ -9,12 +9,14 @@ from . import config
 
 MARGIN = 1.2             # запас: лучше закончить раньше обещанного
 KEEP, LAST = 40, 5       # помним разборов всего; считаем по последним
+PAID = 300               # с: платные модели, пока нет своих разборов; с запасом «до 6 минут» — слово автора, а не замер (D-267)
+CRITIC = 2               # другой критик — другое время: сменилось число или вид запросов, прибавь 1, и старые разборы забудутся
 
 
 def key(cfg):
     """Чьи это секунды: модели и число прогонов судьи."""
     m, p = cfg.get("models") or {}, cfg.get("params") or {}
-    return f"{m.get('judge')} | {m.get('voice')} | {p.get('n_runs_min')}-{p.get('n_runs_max')}"
+    return f"{m.get('judge')} | {m.get('voice')} | {p.get('n_runs_min')}-{p.get('n_runs_max')} | {CRITIC}"
 
 
 def free(cfg):
@@ -24,13 +26,15 @@ def free(cfg):
 
 
 def seconds(chars, cfg, past=()):
-    """Секунд с запасом или None. past — [{key, sec}], старые первыми."""
+    """Секунд с запасом; None — одна роль у бесплатной модели, другая у платной: такого не меряли. past — [{key, sec}], старые первыми."""
     svc = free(cfg)
     if svc:
         start, per_1000 = svc["seconds"]
         return MARGIN * (start + per_1000 * chars / 1000)
     mine = [p["sec"] for p in past if p.get("key") == key(cfg)][-LAST:]
-    return MARGIN * mean(mine) if mine else None
+    if not mine and any(config.free_service(cfg, r) for r in ("judge", "voice")):
+        return None
+    return MARGIN * (mean(mine) if mine else PAID)
 
 
 def words(sec):
