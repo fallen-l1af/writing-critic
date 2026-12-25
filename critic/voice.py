@@ -183,12 +183,22 @@ def _opener(table, kind, k, story):
     return ways[(int(hashlib.md5((kind + story).encode("utf-8")).hexdigest(), 16) + k) % len(ways)]
 
 
-def _articles(plan, text):
-    """Статьи методички о местах из абзаца правок; те, на которые отзыв уже ссылается по термину, не повторяем."""
-    have = {c for _, _, c in guide.links(text)}
-    found = [p["found"][0] for b in plan["paragraphs"] if b["kind"] == "edits" for p in b["places"]]
-    codes = [next(iter(e.get("concepts") or []), "") for e in found]
-    return [c for c in dict.fromkeys(codes) if c in guide.titles() and c not in have]
+def _articles(plan, table):
+    """Статьи методички к каждому абзацу, кроме первого: обо всём, что в нём сказано, хорошем и плохом. О чём сказано раньше, не повторяем."""
+    out, have = [], set()
+    for b in plan["paragraphs"]:
+        told = []
+        for p in ([b["keep"]] if b.get("keep") else []) + b["places"]:
+            new = {}
+            for e in p["found"]:
+                new.setdefault(focus.words(e, table), e)
+            told += list(new.values())[:2 if b["kind"] in ("strong", "weak") else 1]
+        codes = [focus.article(e) for e in told + ([b["defend"][0]] if b.get("defend") else [])]
+        codes += [plan["advice"]["id"]] if b["kind"] in ("edits", "keep") and plan["advice"] else plan["ahead"] if b["kind"] == "other" else []
+        codes = [c for c in dict.fromkeys(codes) if c in guide.titles()]
+        out.append([c for c in codes if c not in have] or codes)
+        have |= set(codes)
+    return out
 
 
 def brief(plan, table, story="", otherwise=()):
@@ -282,6 +292,7 @@ def _own_words(text, story, also=""):
 
 BUTTON = "Поболтать"
 _PAST = re.compile(r"(?i)\b(ты (?:[а-яё]+ ){0,2}?)(?!(?:финал|идеал|сигнал|материал|журнал|скандал|запал|накал)\b)([а-яё]+[аеёиоуыя]л)(?![а-яё(])")
+_SAID = re.compile(r"(?i)\b(что (?:уточнил|сказал|объяснил|поправил|подсказал|написал|напомнил)|ты прав|решай сам)(?=[,.!?]| —)")      # «круто, что уточнил!»
 _CODE = re.compile(r"[ \t]*[(\[]?§?\s*\b(?:[A-Z]{2,4}-\d{3}|[a-z]+_[a-z_]+|[a-z-]+\.[a-z_-]+)\b[)\]]?")
 
 
@@ -291,7 +302,7 @@ def _norm(s):
 
 def no_gender(text, user):
     """Пол автора не указан: «ты показал» → «ты показал(а)». Просьбу «без указания рода» модель нарушает в каждом втором отзыве."""
-    return text if (user or {}).get("gender") in ("m", "f") else _PAST.sub(r"\1\2(а)", text)
+    return text if (user or {}).get("gender") in ("m", "f") else _SAID.sub(r"\1(а)", _PAST.sub(r"\1\2(а)", text))
 
 
 def tidy(reply, story, user, also=""):
@@ -364,8 +375,6 @@ def compose(provider, model, plan, story="", table=None, otherwise=(), motifs=No
         moods = [moods[min(i, n - 2)] if i < len(blocks) - 1 else moods[-1] for i in range(len(blocks))]
     blocks = [no_gender(b, user) for b in blocks]
     blocks = [_CODE.sub("", _own_words(b, story)).replace("*", "") for b in blocks]
-    codes = _articles(plan, "\n\n".join(blocks))
-    if codes and len(blocks) == n:
-        at = next(i for i, b in enumerate(plan["paragraphs"]) if b["kind"] == "edits")
-        blocks[at] += " Подробнее у меня в методичке: " + ", ".join(f"«{t}»" for t in dict.fromkeys(guide.titles()[c] for c in codes)) + "."
+    if len(blocks) == n:
+        blocks = [b + guide.named(codes, " ") for b, codes in zip(blocks, _articles(plan, table))]
     return quotes_mod.render("\n\n".join(f"[{m}] {b}" for m, b in zip(moods, blocks)), quotes)

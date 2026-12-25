@@ -128,7 +128,7 @@ against:
      words: "а в тексте герой, похоже, меняется", ask: "что сделать в этом месте, чтобы он остался собой"}
   - {said: {ending: [closed, turn, circle]}, found: {ending_type: [open-intended]},
      words: "а финал выглядит открытым: чем всё кончилось, непонятно", ask: "последнюю сцену, после которой вопросов не останется"}
-  - {said: {ending: [open, cut]}, found: {ending_type: [earned]},
+  - {said: {ending: [open, cut]}, found: {ending_type: [earned]}, unless: finished,          # рассказ и так показался оборванным
      words: "а финал читается как законченный: всё решилось", ask: "что оставить нерешённым в последней сцене"}
   - {said: {idea: [pleasure]}, found: {theme_delivery: [stated-only]},
      words: "а в тексте мысль сказана вслух, и её принимаешь за главное", ask: "чем заменить эту фразу, чтобы осталось одно удовольствие"}

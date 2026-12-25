@@ -137,6 +137,25 @@ class TestBridge(unittest.TestCase):
         texts = [self.play(self.page.bubble()["job"])[0]["done"]["quote"] for _ in range(2)]
         self.assertEqual(len({t for t in texts if t}), 2)  # цитаты не повторяются
 
+    def test_author_corrects_the_intent(self):
+        """Поправка на странице: код проходит задачу повторно, но разбор меняется один раз; закрытая страница его помнит."""
+        self.play(self.page.review(STORY)["job"])
+        before = json.dumps(self.page.case, ensure_ascii=False)
+
+        def reply(call):
+            first = "ЧАСТИ ЗАДУМКИ" in call["body"]["messages"][-1]["content"]
+            said = {"reply": "Ой!", "intent": [{"part": "hero", "value": "changes"}]} if first else {"reply": "Тогда иначе!"}
+            return {"data": {"choices": [{"message": {"content": json.dumps(said, ensure_ascii=False)}}]}}
+
+        res, rounds = self.play(self.page.chat("нет, герой меняется")["job"], reply)
+        self.assertEqual(rounds, [1, 1])
+        self.assertTrue(res["done"]["text"].startswith("Тогда иначе!"))
+        self.assertNotEqual(json.dumps(self.page.case, ensure_ascii=False), before)
+        self.assertEqual([g["value"] for g in self.page.case["guess"] if g.get("author")], ["changes"])
+        state = json.loads(json.dumps(self.page.state()))
+        other = bridge.Page()
+        self.assertEqual(other.restore(**state)["case"], self.page.case)
+
     def own(self, judge="judge-1", voice="claude-x", key="k1"):
         """Настройки, как их присылает страница: судья и голос у разных провайдеров."""
         return {"name": "Аня", "gender": "f", "runs": [3, 3], "authors": ["concepts/fixtures/sources/pd/chekhov"],

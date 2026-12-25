@@ -12,6 +12,7 @@ USUAL = 0.6                               # удача, которую крит�
 MANY = {"repeats": 5, "crutch": 4}        # реже — и упоминать не стоит: одно «просто» есть у каждого
 WINS, WEAK, EDITS, TOPICS = 2, 2, 3, 2    # удач в абзаце, абзацев о слабом, мест для правки, тем для разговора
 COUNTED = ("repeats", "crutch", "cliche", "filters", "adverbs", "nominals")      # считает код: цитаты у них нет
+LOCAL = {"repeats": "EDT-001", "crutch": "EDT-002", "cliche": "PRS-011", "filters": "PRS-003", "adverbs": "PRS-005", "nominals": "PRS-006"}      # их статьи
 TINY = "micro-fiction"
 SAY = ("support", "hero", "feeling")      # какие части замысла назвать вслух
 SPARE = ("idea", "ending", "world")       # и чем заменить те, что критик не понял
@@ -34,6 +35,11 @@ def words(e, table):
     w = table["words"].get(e["axis"]) or {}
     text = w.get("good" if "win" in e else "bad") or ""
     return text.get(str(e["value"]), "") if isinstance(text, dict) else text
+
+
+def article(e):
+    """Код статьи методички о находке."""
+    return next(iter(e.get("concepts") or []), "") or LOCAL.get(e["axis"], "")
 
 
 def split_disputes(praise, guess, table):
@@ -147,7 +153,7 @@ def _order(strong, weak, trouble):
 
 
 def plan(script, guess, form, table, story=""):
-    """Разбор → {paragraphs, task, advice, other, topics, left, moot, tiny, needed}.
+    """Разбор → {paragraphs, task, advice, other, topics, ahead, left, moot, tiny, needed}.
 
     paragraphs: [{kind, places}] — intent, strong, weak, edits (или keep, когда править почти нечего), other; left — места, о которых Поли промолчала: их обсуждают в разговоре."""
     themes, tiny = _themes(table), (form or {}).get("scale") == TINY
@@ -205,4 +211,5 @@ def plan(script, guess, form, table, story=""):
                             "places": []}, *body, {"kind": "other", "places": []}],
             "task": task, "advice": _advice([task] * bool(task) + [p for b in body[::-1] if b["kind"] != "strong" for p in b["places"] if p is not task], table, not heavy, tiny),
             "other": other, "topics": [table["themes"][p["theme"]]["topic"] for p in topics if p["theme"]],
+            "ahead": [article(_main(p)) for p in topics if p["theme"]],                # статьи о темах для разговора
             "left": left, "moot": moot, "tiny": tiny, "needed": _needed(script, table)}

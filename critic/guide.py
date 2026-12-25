@@ -126,10 +126,23 @@ def titles():
     return {c: re.sub(r"[«»…]", "", a["title"]) for a in articles(md) for c in a["codes"]}
 
 
-def named(codes):
-    """Строка под ответом: статьи методички названиями."""
+def named(codes, gap="\n\n"):
+    """Строка под абзацем или ответом: статьи методички названиями; по ним ссылки найдёт `refs`."""
     names = list(dict.fromkeys(titles()[c] for c in codes if c in titles()))
-    return "\n\nВ методичке: " + ", ".join(f"«{t}»" for t in names) + "." if names else ""
+    return gap + "В методичке: " + ", ".join(f"«{t}»" for t in names) + "." if names else ""
+
+
+def uncoded(text):
+    """Коды статей в ответе модели → названия, по которым `refs` найдёт статью: «§DIA-005 «У каждого своя речь»», [END-010]."""
+    text, names = str(text or ""), titles()
+    for c in dict.fromkeys(_CODE.findall(text)):
+        name, any_code = names.get(c), rf"[\[(]?§?\s*{c}[\])]?"
+        if name:
+            text = re.sub(rf"(«{re.escape(name)}»)\s*{any_code}|{any_code}\s*(«{re.escape(name)}»)", lambda m: m.group(1) or m.group(2), text)
+            text = re.sub(any_code, f"(в методичке: «{name}»)", text)
+    for name in sorted(set(names.values()), key=len, reverse=True) if "§" in text else ():
+        text = re.sub(rf"§\s*«?{re.escape(name)}»?", f"«{name}»", text)
+    return text
 
 
 def refs(text):

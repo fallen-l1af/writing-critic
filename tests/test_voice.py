@@ -115,15 +115,17 @@ class TestAnswer(unittest.TestCase):
         self.assertIn("Ты так круто показал(а) финал, а он сказал своё. Ты рисуешь финал.", compose(P(text), pl, user={"gender": "n"}))
         self.assertIn("Ты так круто показал финал", compose(P(text), pl, user={"gender": "m"}))
 
-    def test_articles_for_the_places_to_fix(self):
-        pl = plan([{**bad(a, v), "concepts": [c]} for a, v, c in (("agency", "low", "CHR-009"), ("stakes", "flat", "TEN-001"), ("show_tell", "tell-led", "PRS-001"))])
-        fixes = next(i for i, b in enumerate(pl["paragraphs"]) if b["kind"] == "edits")
-        code = pl["paragraphs"][fixes]["places"][0]["found"][0]["concepts"][0]
+    def test_articles_in_every_paragraph_but_the_first(self):
+        pl = plan([{**bad(a, v), "concepts": [c]} for a, v, c in (("agency", "low", "CHR-009"), ("stakes", "flat", "TEN-001"), ("show_tell", "tell-led", "PRS-001"))],
+                  [{**e, "concepts": ["HOK-001"]} for e in PRAISE])
         out = compose(P(answer(pl)), pl).split("\n\n")
-        self.assertTrue(out[fixes].endswith(f"Подробнее у меня в методичке: «{guide.titles()[code]}»."), out[fixes])
-        last = session.pieces("\n\n".join(out[:fixes + 1]))[-1][1]
-        self.assertEqual([c for _, _, c in guide.refs(last)], [code])
-        self.assertNotIn("в методичке", compose(P(answer(plan())), plan()))
+        self.assertNotIn("В методичке", out[0])
+        for b, text in zip(pl["paragraphs"][1:], out[1:]):
+            wanted = {guide.titles()[c] for p in b["places"] for c in [focus.article(p["found"][0])] if c}
+            last = session.pieces(text)[-1][1]
+            self.assertTrue(last.startswith("В методичке: ") or not wanted, text)
+            self.assertLessEqual(wanted, {last[a:z] for a, z, _ in guide.refs(last)}, text)
+        self.assertNotIn("В методичке", compose(P(answer(pl).split("\n\n")[0]), pl))      # абзацы не сошлись: к чему статья, неясно
 
     def test_every_article_opens_by_its_title(self):
         for code, title in guide.titles().items():

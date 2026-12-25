@@ -64,9 +64,15 @@ class TestCase(unittest.TestCase):
         text = case.brief(c)
         self.assertNotRegex(text.replace("intent", ""), r"[a-z]{3,}")
         self.assertNotIn("[задумчива]", text)
-        for part in ("ТВОЙ ОТЗЫВ", "ЗАДУМКА", "ЕЩЁ НЕ СКАЗАНО", "НА МЕСТЕ", "почему важно:", "что сделать:"):
+        for part in ("ТВОЙ ОТЗЫВ", "ЗАДУМКА", "С ЧЕГО НАЧАТЬ ПРАВКУ", "ЕЩЁ НЕ СКАЗАНО", "НА МЕСТЕ", "почему важно:", "что сделать:"):
             self.assertIn(part, text)
-        self.assertNotIn("ещё раз. Пробегись", text)
+        bad, good = text.split("ЧТО УДАЛОСЬ")
+        self.assertIn("цена неудачи не растёт", bad)
+        self.assertNotIn("первая строка сразу цепляет", bad)
+        self.assertIn("первая строка сразу цепляет", good)
+        counted = {"facet": "repetition", "axis": "repeats", "value": "лодка×9", "evidence": "", "severity": 0.2, "level": "minor"}
+        self.assertIn("лодка×9", case.brief({**c, "critique": [counted, *c["critique"]]}).split("МЕЛОЧЬ, напоследок")[1])
+        self.assertIn("ничего: всё, что мешало, уже в отзыве", case.brief({**c, "critique": []}))
 
     def test_important_first_and_told_leaves_the_list(self):
         c = {**make(), "said": []}
@@ -74,6 +80,8 @@ class TestCase(unittest.TestCase):
         weights = [e["severity"] for p in places for e in p["found"][:1] if "win" not in e]
         self.assertEqual(weights, sorted(weights, reverse=True))
         self.assertIn("win", places[-1]["found"][0])
+        counted = {"facet": "repetition", "axis": "repeats", "value": "лодка×9", "evidence": "", "severity": 0.2, "level": "minor"}
+        self.assertEqual(case.unsaid({**c, "critique": [counted, *c["critique"]]})[-1]["found"][0]["axis"], "repeats")
         after = case.tell(c, [1, 99, 0])
         self.assertEqual(len(after["said"]), 1)
         self.assertEqual([p["theme"] for p in case.unsaid(after)], [p["theme"] for p in places[1:]])
@@ -104,7 +112,7 @@ class TestCorrection(unittest.TestCase):
         self.assertIn(TABLE["guess"]["hero"]["fixed"], news)
         self.assertNotRegex(news, r"[a-z]")
         self.assertIn("arc_type", new["said"])
-        self.assertIn("ЧТО ТЕБЯ СБИЛО (назови это место: другой читатель тоже может понять не так): «точно такую же»", news)
+        self.assertIn("ЧТО ТЕБЯ СБИЛО: «точно такую же»", news)
         back, news = case.correct(new, {"hero": "fixed"})
         self.assertEqual(self.axes(back), self.axes(c))
         self.assertIn("СНИМАЕШЬ", news)
@@ -113,7 +121,7 @@ class TestCorrection(unittest.TestCase):
         """Критик записал «не меняется» нейтрально: ни удача, ни ошибка. Слова автора делают это главным."""
         new, news = case.correct(make(), {"hero": "changes"})
         self.assertIn("в тексте перемены не видно", news.split("ДОБАВЛЯЕШЬ")[0])
-        self.assertIn("НАЧАТЬ ПРАВКУ ТЕПЕРЬ С ЭТОГО: в тексте", news)
+        self.assertIn("НАЧАТЬ ПРАВКУ ТЕПЕРЬ С ЭТОГО: придумать поступок", news)
         self.assertIn("в тексте перемены не видно", case.brief(new))
         self.assertNotIn("ЗАДУМАНО ОДНО", case.brief(make()))
         cut = {"facet": "ending", "axis": "finished", "value": "unfinished", "evidence": "Ночью лодку унесло", "confidence": "high"}
@@ -164,7 +172,8 @@ class TestTalk(unittest.TestCase):
         self.assertIn(STORY, m.asked[0])
         self.assertIn("ЧАСТИ ЗАДУМКИ", m.asked[0])
         self.assertEqual(len(r["case"]["said"]), 1)
-        self.assertEqual(r["ids"], [])
+        self.assertEqual(r["ids"], [focus.article(case.unsaid(c)[0]["found"][0])])
+        self.assertEqual(talk(Model({"reply": "Привет!"}), "привет", c)["ids"], [])
 
     def test_correction_takes_two_requests(self):
         m = Model({"reply": "Ой!", "intent": [{"part": "hero", "value": "changes"}]}, {"reply": "Тогда всё иначе!", "emotion": "восторг"})
@@ -173,6 +182,7 @@ class TestTalk(unittest.TestCase):
         self.assertIn("ДОБАВЛЯЕШЬ", m.asked[1])
         self.assertNotIn("ЧАСТИ ЗАДУМКИ", m.asked[1])
         self.assertTrue(any(g.get("author") for g in r["case"]["guess"]))
+        self.assertTrue(r["ids"])
 
     def test_fits_the_free_model(self):
         long = {**make(), "story": "\n\n".join([STORY] + ["Шёл дождь, и дед молчал. " * 40] * 19)}
@@ -184,6 +194,12 @@ class TestTalk(unittest.TestCase):
     def test_quotes_and_gender(self):
         m = Model({"reply": "Ты показал, как дед «улетел на Марс», а ведь он «сидел на причале»."})
         self.assertEqual(talk(m, "?", make(), user={"gender": "n"})["reply"], "Ты показал(а), как дед улетел на Марс, а ведь он «сидел на причале».")
+
+    def test_articles_by_name(self):
+        m = Model({"reply": "Есть §DIA-005 «У каждого своя речь», и ещё [MEL-001]. Или §Подтекст. Круто, что уточнил! Ты прав, решай сам."})
+        reply = talk(m, "?", make())["reply"]
+        self.assertEqual(reply, "Есть «У каждого своя речь», и ещё (в методичке: «Мелодрама»). Или «Подтекст». Круто, что уточнил(а)! Ты прав(а), решай сам(а).")
+        self.assertEqual([c for _, _, c in advisor.guide.refs(reply)], ["DIA-005", "MEL-001", "DIA-001"])
 
     def test_old_chat_and_no_story(self):
         m = Model({"reply": "Привет!"}, {"reply": "Помню."})

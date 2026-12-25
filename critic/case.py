@@ -15,9 +15,6 @@ load_voice, load_intent = lru_cache(maxsize=1)(knowledge.load_voice), lru_cache(
 WEAK, WINS, NEWS = 8, 5, 3          # слабых мест и удач в списке для разговора; находок каждого вида после поправки
 KEEP = ("facet", "axis", "value", "evidence", "severity", "level", "win", "concepts", "why", "fix")
 
-# находки кода (осей в меню у них нет) → концепция с объяснением
-LOCAL = {"repeats": "EDT-001", "crutch": "EDT-002", "cliche": "PRS-011", "filters": "PRS-003", "adverbs": "PRS-005", "nominals": "PRS-006"}
-
 
 def explain(labels, concepts):
     """{ось: {why, fix}} — почему замечание важно и что сделать: из первой концепции оси или её `advice` в labels.txt (D-215)."""
@@ -25,8 +22,8 @@ def explain(labels, concepts):
 
     def entry(cid, own):
         c = by.get(cid) or {}
-        return {"why": own.get("why") or c.get("essence") or "", "fix": own.get("fix") or c.get("prescription") or ""}
-    out = {ax: entry(cid, {}) for ax, cid in LOCAL.items()}
+        return {"article": cid or "", "why": own.get("why") or c.get("essence") or "", "fix": own.get("fix") or c.get("prescription") or ""}
+    out = {ax: entry(cid, {}) for ax, cid in focus.LOCAL.items()}
     for (_, name), ax in axis_index(labels).items():
         if any((ax.get("polarity") or {}).values()):
             out[name] = entry(next(iter(ax.get("concepts") or []), None), ax.get("advice") or {})
@@ -39,11 +36,12 @@ def make(script, guess, form, story, plan, review, notes, items):
     def kept(e):
         out = {k: e[k] for k in KEEP if k in e}
         for k, v in (notes.get(e["axis"]) or {}).items() if "win" not in e else ():
-            out[k] = " ".join(str((v.get(str(e["value"])) if isinstance(v, dict) else v) or "").split())
+            if k in KEEP:
+                out[k] = " ".join(str((v.get(str(e["value"])) if isinstance(v, dict) else v) or "").split())
         return out
     said = [e["axis"] for b in plan["paragraphs"] for p in b["places"] for e in p["found"][:2]] if review else []
     return {"story": story, "review": review, "form": {k: form.get(k) for k in ("scale", "genre")}, "guess": guess, "said": said,
-            "facts": [{k: i[k] for k in ("axis", "value", "evidence")} for i in items if i["axis"] in watch],
+            "facts": [{**{k: i[k] for k in ("axis", "value", "evidence")}, "concepts": [(notes.get(i["axis"]) or {}).get("article", "")]} for i in items if i["axis"] in watch],
             "critique": [kept(e) for k in ("critique_significant", "critique_minor", "hidden", "otherwise") for e in script.get(k) or []],
             "praise": [kept(e) for k in ("praise_significant", "praise_minor") for e in script.get(k) or []]}
 
@@ -65,13 +63,14 @@ def _plan(case, script):
 
 
 def unsaid(case):
-    """Места, о которых Поли ещё не говорила: слабые по важности, потом удачи. Номера в списке модели — по этому порядку."""
+    """Места, о которых Поли ещё не говорила: слабые по важности, удачи, напоследок повторы слов. Номера в списке модели — по этому порядку."""
     plan = _plan(case, _script(case))
     places = [p for b in plan["paragraphs"] for p in b["places"]] + plan["left"]
     fresh = [p for p in places if p["found"][0]["axis"] not in case["said"]]
     wins = [p for p in fresh if "win" in p["found"][0]]
-    rank = lambda p: (p["found"][0]["axis"] in focus.COUNTED, -float(p["found"][0]["severity"]))      # noqa: E731
-    return sorted((p for p in fresh if p not in wins), key=rank)[:WEAK] + wins[:WINS]
+    dull = [p for p in fresh if p["found"][0]["axis"] in focus.COUNTED]
+    weak = sorted((p for p in fresh if p not in wins and p not in dull), key=lambda p: -float(p["found"][0]["severity"]))
+    return weak[:WEAK] + wins[:WINS] + dull
 
 
 def tell(case, numbers):
@@ -81,13 +80,21 @@ def tell(case, numbers):
     return {**case, "said": case["said"] + said} if said else case
 
 
+def articles(before, after):
+    """Коды статей о том, что рассказано или добавлено в этом ответе: ссылки под ним ставит код."""
+    fresh = set(after["said"]) - set(before["said"])
+    gaps = [f for a, f in _against(after) if a not in [x for x, _ in _against(before)]]
+    return list(dict.fromkeys(c for c in map(focus.article, gaps + [e for e in after["critique"] + after["praise"] if e["axis"] in fresh]) if c))[:4]
+
+
 def _parts():
     return {p["id"]: p for p in load_intent()["parts"] if not p.get("first")}
 
 
 def menu():
     """Части замысла и ответы — модели, чтобы узнать поправку автора."""
-    return "\n".join(f"- {pid}: " + "; ".join(f"{v} = {words}" for v, words in load_voice()["guess"][pid].items()) for pid in _parts())
+    return "\n".join(f"- {pid} ({p['name']}{', главный, а не любой' if pid == 'hero' else ', главному' if pid == 'attitude' else ''}): "
+                     + "; ".join(f"{v} = {words}" for v, words in load_voice()["guess"][pid].items()) for pid, p in _parts().items())
 
 
 def changes(raw):
@@ -105,9 +112,9 @@ def _quote(e, story):
 def _row(p, case, table, most=2):
     e, weak = p["found"][0], "win" not in p["found"][0]
     if e["axis"] in focus.COUNTED:
-        return [f"{voice._what(p, table)}: {e['value']}"]
+        return [f"{voice._what(p, table)}: {e['value']} — одной фразой; {table['words'][e['axis']]['ask']}"]
     near = voice.place(e.get("evidence"), case["story"])
-    return ([f"{'слабое' if weak else 'удача'}: {voice._what(p, table, most)}{_quote(e, case['story'])}"] + ([f"   место: {near}"] if near else [])
+    return ([f"{'' if weak else 'хорошо: '}{voice._what(p, table, most)}{_quote(e, case['story'])}"] + ([f"   место: {near}"] if near else [])
             + ([f"   почему важно: {e['why']}"] if e.get("why") else []) + ([f"   что сделать: {e['fix']}"] if e.get("fix") else []))
 
 
@@ -121,7 +128,7 @@ def _against(case):
     mine = {g["axis"]: g["value"] for g in case["guess"] if g.get("author")}
     out = []
     for a in load_voice()["against"]:
-        if any(mine.get(p) in vs for p, vs in a["said"].items()):
+        if any(mine.get(p) in vs for p, vs in a["said"].items()) and not any(e["axis"] == a.get("unless") for e in case["critique"]):
             hits = [f for ax, vs in a["found"].items() for f in case["facts"] if f["axis"] == ax and str(f["value"]) in vs]
             if hits:
                 out.append((a, next((f for f in hits if f["evidence"]), hits[0])))
@@ -147,15 +154,29 @@ def brief(case):
     gaps = _against(case)
     if gaps:
         out.append("ЗАДУМАНО ОДНО, А В ТЕКСТЕ ДРУГОЕ (важнее всего остального):\n" + "\n".join(f"- {a['words']}{_quote(f, case['story'])}" for a, f in gaps))
+    task = _plan(case, script)["task"]
+    start = f"придумать {gaps[0][0]['ask']}" if gaps else task and focus.words(task["found"][0], table) + _quote(task["found"][0], case["story"])
+    if start:
+        out.append("С ЧЕГО НАЧАТЬ ПРАВКУ (если спросят, что главное или что исправить первым): " + start)
     places = unsaid(case)
-    if places:
-        out.append("ЕЩЁ НЕ СКАЗАНО, важное сверху:\n" + "\n".join("\n".join([f"{i}. {r[0]}", *r[1:]])
-                                                                  for i, r in enumerate((_row(p, case, table) for p in places), 1)))
+    kind = lambda e: "good" if "win" in e else "dull" if e["axis"] in focus.COUNTED else "bad"      # noqa: E731
+    rows = {"bad": [], "good": [], "dull": []}
+    for i, p in enumerate(places, 1):
+        first, *more = _row(p, case, table)
+        rows[kind(p["found"][0])].append("\n".join([f"{i}. {first}", *more]))
+    bad, good, dull = ("\n".join(rows[k]) for k in ("bad", "good", "dull"))
+    if places:                                      # одним списком модель путала: ругала удачу и «чинила» её
+        out.append("ЕЩЁ НЕ СКАЗАНО, ЧТО МЕШАЕТ, важное сверху:\n" + (bad or "ничего: всё, что мешало, уже в отзыве"))
+    if good:
+        out.append("ЕЩЁ НЕ СКАЗАНО, ЧТО УДАЛОСЬ (за это только хвалят, исправлять тут нечего):\n" + good)
+    if dull:
+        out.append("МЕЛОЧЬ, напоследок, когда больше рассказать нечего (имя или главное слово рассказа повторять можно, его не меняй):\n" + dull)
     fine = [f"- {focus.words(e, table)}{_quote(e, case['story'])}: {_reason(e, table)}" for e in script["hidden"] + script["otherwise"]
             if focus.words(e, table) and _reason(e, table)]
     if fine:
         out.append("ПРИ ТАКОЙ ЗАДУМКЕ ЭТО НА МЕСТЕ (не ошибки; говори, только если спросят):\n" + "\n".join(fine[:WEAK]))
-    told = [e for e in script["critique_significant"] + script["critique_minor"] if e["axis"] in case["said"] and e.get("why") and focus.words(e, table)]
+    told = {focus.words(e, table): e for e in (script["critique_significant"] + script["critique_minor"])[::-1] if e["axis"] in case["said"] and e.get("why")}
+    told = [e for w, e in reversed(told.items()) if w]
     if told:
         out.append("ПОЯСНЕНИЯ К УЖЕ СКАЗАННОМУ (если автор спросит подробнее):\n" + "\n".join(
             f"- {focus.words(e, table)}{_quote(e, case['story'])}. Почему важно: {e['why']} Что сделать: {e['fix']}" for e in told[:WEAK]))
@@ -197,12 +218,14 @@ def correct(case, said):
         for p, v in said.items()) + "."]
     odd = [_quote(seen[p], case["story"])[3:] for p, v in said.items() if was.get(p) not in (None, v) and seen[p].get("evidence")]
     if odd:
-        out.append("ЧТО ТЕБЯ СБИЛО (назови это место: другой читатель тоже может понять не так): " + "; ".join(odd))
+        out.append("ЧТО ТЕБЯ СБИЛО: " + "; ".join(odd) + " — другой читатель тоже может понять не так. Назови это место"
+                   + ("" if gaps else " и придумай, что в нём изменить, чтобы задумка стала видна") + ".")
     if gaps:
         out.append("ЗАДУМАНО ОДНО, А В ТЕКСТЕ ДРУГОЕ, скажи об этом первым:\n" + "\n".join(
             f"- {a['words']}{_quote(f, case['story'])}\n   придумай пример: {a['ask']}" for a, f in gaps))
     if dropped:
         out.append("СНИМАЕШЬ, теперь это на месте:\n" + "\n".join(line(e) + (f": {_reason(e, table)}" if _reason(e, table) else "") for e in dropped))
+    raised = raised[:NEWS - 2 * len(gaps)]                                           # об одном и том же: задумки не видно
     if raised:
         out.append("ДОБАВЛЯЕШЬ, при такой задумке это мешает:\n" + "\n".join(
             line(e) + f"\n   придумай пример: {table['words'][e['axis']]['ask']}" for e in raised))
@@ -211,7 +234,7 @@ def correct(case, said):
     if not (dropped or raised or better or gaps):
         out.append("Места для правок остаются прежними: они важны при любой из этих задумок.")
     if gaps and not (task and task["found"][0]["axis"] in table["urgent"]):          # недописанное всё равно сначала дописать
-        out.append("НАЧАТЬ ПРАВКУ ТЕПЕРЬ С ЭТОГО: " + gaps[0][0]["words"])
+        out.append(f"НАЧАТЬ ПРАВКУ ТЕПЕРЬ С ЭТОГО: придумать {gaps[0][0]['ask']}")
         task = None
     if task:
         e = task["found"][0]
