@@ -25,9 +25,9 @@ parts:
     question: "Как автор относится к главному герою? Суди по тому, что с героем происходит. Слова рассказчика ещё не мнение автора."
     values: {sympathy: сочувствует, mockery: смеётся над ним, judgement: "осуждает всерьёз, без смеха", neutral: "показывает и не судит"}
   - id: world
-    question: "Перенеси действие в другое место. Что потеряет рассказ? Речь о месте и обстановке, а не о нравах, чинах и порядках."
-    values: {background: "почти ничего: место — фон", place: "главное: место показано подробно, его интересно разглядывать", pressure: "опасность или тяжесть: место мешает герою, пугает или давит",
-             fable: "ничего, места и нет: условное, без примет, как в сказке", strange: "загадку: в этом месте нарушены законы природы, и почему, не сказано"}
+    question: "Зачем рассказу это место? Иди по порядку и остановись на первом, что подходит. Место — это улица, дом, лес, а не люди, чины и порядки."
+    values: {strange: "здесь нарушены законы природы, и почему, не сказано", fable: "условное: ни названия, ни времени, ни примет, как в сказке", pressure: "само мешает герою, пугает его или губит",
+             place: "его описывают подробно, потому что оно само интересно", background: "просто фон: действие можно перенести"}
   - id: idea
     question: "Какой вывод остаётся после рассказа и где он сказан?"
     values: {stated: "сказан прямо рассказчиком или героем, и события с ним согласны", implied: "вслух не сказан, но события к нему ведут", open-question: "рассказ нарочно оставил вопрос без ответа",
@@ -39,3 +39,32 @@ parts:
     question: "Чего читатель ждёт к концу рассказа? Дождался ли он этого или хотя бы понял, что ответа нарочно не будет? Приведи последнюю фразу."
     values: {complete: "закончена", unfinished: "не закончена: остановилась посреди дела, и обещанное не показано"}
     single: true
+
+# ---------------------------------------------------------------------
+# ЧТО С ЧЕМ СПОРИТ (docs/CRITIC_PLAN.md): при таком замысле эти ярлыки шкал не ошибка, а вопрос автору.
+# Слева — часть и ответ, справа — ось из labels.txt и её значения. Сверяет код.
+# ---------------------------------------------------------------------
+excuses:
+  hero=fixed: {arc_type: [flat, none], want_need_gap: [none], lie_believed: [none], change_evidence: [no-change], turn_reframe: [no], roundness: [flat], competence: [no], flaw: [none], likeability_hook: [none], gmc: [partial, missing]}
+  hero=eyes: {arc_type: [flat, none], change_evidence: [no-change], turn_reframe: [no], agency: [low], gmc: [partial, missing]}
+  hero=breaks: {competence: [no], agency: [low]}
+  attitude=mockery: {likeability_hook: [none], competence: [no], roundness: [flat]}
+  attitude=judgement: {likeability_hook: [none], competence: [no]}
+  attitude=neutral: {likeability_hook: [none]}
+  support=mood: {inciting_incident: [missing], climax: [weak, missing], causal_chain: [and-then], stakes: [flat], act_stakes: [flat], event_density: [sparse]}
+  support=joke: {stakes: [flat], act_stakes: [flat], turn_reframe: [no]}
+  support=idea: {stakes: [flat], act_stakes: [flat], world_specificity: [thin, generic], specificity: [thin, generic]}
+  support=world: {want_need_gap: [none], event_density: [sparse]}
+  feeling=laughter: {stakes: [flat], act_stakes: [flat]}
+  world=background: {world_specificity: [thin, generic], specificity: [thin, generic], sensory_channels: [visual-only]}
+  world=fable: {world_specificity: [thin, generic], specificity: [thin, generic], sensory_channels: [visual-only]}
+  world=pressure: {agency: [low]}
+  world=strange: {grounding: [confusing], world_consistency: [broken]}
+  idea=stated: {theme_delivery: [stated-only], on_the_nose: [heavy]}
+  idea=open-question: {controlling_idea: [vague, absent]}
+  idea=pleasure: {theme_delivery: [absent], controlling_idea: [vague, absent], position_opposition: [none]}
+  ending=closed: {final_image: [no]}
+  ending=turn: {final_image: [no]}
+  ending=open: {ending_type: [abrupt], setup_payoff: [dangling-setup], final_image: [no]}
+  ending=cut: {ending_type: [abrupt], setup_payoff: [dangling-setup], final_image: [no]}
+  finished=unfinished: {climax: [weak, missing], ending_type: [abrupt], setup_payoff: [dangling-setup]}
