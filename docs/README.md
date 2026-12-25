@@ -146,7 +146,7 @@ python -m unittest discover -s tests
 | `concepts/concepts.txt` | база знаний (концепции + словарь) | YAML-подмножество |
 | `concepts/rubric.txt` | рецепт анализа | YAML-подмножество |
 | `concepts/labels.txt` | меню ярлыков судьи | YAML-подмножество |
-| `concepts/checks.txt` | второй запрос судье: проверки концепций и шесть шкал (D-264) | YAML-подмножество |
+| `concepts/checks.txt` | второй запрос судье: проверки концепций и четыре шкалы (D-264) | YAML-подмножество |
 | `concepts/intent.txt` | вопросы о замысле и таблица «что с чем спорит» (D-261) | YAML-подмножество |
 | `concepts/examples.txt` | примеры к концепциям (few-shot + фикстуры) | YAML-подмножество |
 | `concepts/quotes.txt` | литературные цитаты для голоса (D-208) | YAML-подмножество |
