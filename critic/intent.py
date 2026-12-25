@@ -35,7 +35,18 @@ def _weight(entries):
     return sum(float(e.get("severity") or 0) for e in entries)
 
 
-def hints(script, guess, parts, table):
+def _words(entries, advice, key):
+    """Замечания словами из `advice`: код оси голос повторил бы в отзыве."""
+    out = []
+    for e in entries:
+        v = (advice.get((e["facet"], e["axis"])) or {}).get(key)
+        v = v.get(str(e["value"])) if isinstance(v, dict) else v
+        if v and v not in out:
+            out.append(v)
+    return "; ".join(v.rstrip(".") for v in out)
+
+
+def hints(script, guess, parts, table, advice):
     """Замысел в виде, привычном голосу: ведущее предположение и менее вероятные варианты с опорами-цитатами."""
     names = {p["id"]: p for p in parts}
     order = [p["id"] for p in parts]
@@ -43,7 +54,6 @@ def hints(script, guess, parts, table):
     moved = script.get("hidden", []) + script.get("otherwise", [])
     # после «;» в пояснении ответа — указание модели, голосу оно не нужно
     say = lambda g, v: f"{names[g['axis']]['name']} — {names[g['axis']]['values'][v].split(';')[0]}"      # noqa: E731
-    axis = lambda es: ", ".join(f"{e['axis']}={e['value']}" for e in es)      # noqa: E731
     if not guess:
         return []
 
@@ -60,8 +70,8 @@ def hints(script, guess, parts, table):
                      and not _excuses(table, g["axis"], o["value"], e)]
             fine = [e for e in script["critique_significant"] + script["critique_minor"]
                     if _excuses(table, g["axis"], o["value"], e)]
-            differs = ([f"тогда стоит поправить: {axis(worse)}"] if worse else []) \
-                + ([f"тогда это не ошибка: {axis(fine)}"] if fine else [])
+            fix, keep = _words(worse, advice, "fix"), _words(fine, advice, "question")
+            differs = ([f"тогда стоит {fix}"] if fix else []) + ([f"тогда не страшно, если слабо здесь: {keep}"] if keep else [])
             others.append((-_weight(worse + fine), order.index(g["axis"]),
                            {"label": say(g, o["value"]), "leading": False, "score": round(_weight(worse + fine), 2),
                             "supports": [f"«{o['evidence']}»"], "distinguishing": differs}))

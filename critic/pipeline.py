@@ -138,7 +138,8 @@ def review(text, cfg=None, use_llm=True, temperature=0.0, judge_fn=None,
                   if verdict._polarity(labels, i["facet"], i["axis"], i["value"]) is None
                   and i["value"] not in ("unclear", "n/a")]         # нейтральные → notes (D-203)
     cchunks = chunks.build(script, labels=labels, local=ctx["analysis"], notes=note_items)
-    ints = intent.hints(script, guess, theory["parts"], theory["excuses"])          # предположения о замысле
+    advice = chunks.advice_map(labels, ctx["concepts"])
+    ints = intent.hints(script, guess, theory["parts"], theory["excuses"], advice)          # предположения о замысле
     _cs = ctx["concepts"]
     cnames = {c["id"]: c.get("name", "") for c in (_cs.get("concepts") if isinstance(_cs, dict) else _cs)}
     out["intents"], out["guess"] = ints, guess
@@ -173,7 +174,7 @@ def review(text, cfg=None, use_llm=True, temperature=0.0, judge_fn=None,
                                  timeout=params.get("voice_timeout", 90),
                                  params=params, chunks=cchunks, concept_names=cnames,
                                  intents=ints, user=config.load_user(cfg), story=ctx["norm"],
-                                 advice=chunks.advice_map(labels, ctx["concepts"]))
+                                 advice=advice)
         settle(True)
     except Exception as e:                       # голос не ответил — краткая сводка разбора
         text_out = _fallback_review(script, e)

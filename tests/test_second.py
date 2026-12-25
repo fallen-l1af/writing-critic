@@ -11,7 +11,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from critic import (checks, consensus, extracts, intent, judge, provider, selector, structures,  # noqa: E402
+from critic import (checks, chunks, consensus, extracts, intent, judge, provider, selector, structures,  # noqa: E402
                     verdict)
 from critic.knowledge import load_checks, load_concepts, load_intent, load_labels, load_rubric  # noqa: E402
 
@@ -69,7 +69,8 @@ class TestPlan(unittest.TestCase):
                             for n in ("Марк", "Осип", "Лука", "Фома", "Пётр", "Глеб", "Иван", "Антон"))
         story += "\n\n" + "Он шёл и молчал. " * ((svc["story_max"] - len(story)) // 17)
         dear = sorted(genre.GENRES, key=lambda g: provider.size(checks.messages(plan([g]), "")))[-3:]
-        for limit in (svc["request_max"], provider.size(checks.messages(plan(dear), story)) - 900):
+        for limit in (svc["request_max"], provider.size(checks.messages(plan(dear), story)) - 900,
+                      provider.size(checks.messages(plan(dear), story)) - 2000):
             tight = checks.messages(plan(dear), story, limit)
             self.assertLessEqual(provider.size(tight), limit)
             self.assertIn(story, tight[1]["content"])
@@ -184,12 +185,14 @@ class TestIntent(unittest.TestCase):
     def test_hints_for_the_voice(self):
         guess = self._guess(feeling=["laughter", "sadness"], hero=["fixed"], ending=["closed", "open"], finished=["complete"])
         s = self._script(guess, self.STAKES, self.ARC)
-        lead, *others = intent.hints(s, guess, load_intent()["parts"], self.TABLE)
+        advice = chunks.advice_map(FULL, CONCEPTS)
+        lead, *others = intent.hints(s, guess, load_intent()["parts"], self.TABLE, advice)
         self.assertIn("чувство читателя — смех", lead["label"])
         self.assertNotIn("закончен", lead["label"])
         self.assertIn("грусть", others[0]["label"])                       # от него советы меняются, от финала — нет
-        self.assertEqual(others[0]["distinguishing"], ["тогда стоит поправить: stakes=flat"])
-        self.assertEqual(intent.hints(s, [], load_intent()["parts"], self.TABLE), [])
+        self.assertEqual(others[0]["distinguishing"], ["тогда стоит поднять ставки на N шаге (личное, необратимое)"])
+        self.assertNotRegex(others[0]["distinguishing"][0], r"[a-z]_?[a-z]+\s*=")       # код оси голос повторил бы в отзыве
+        self.assertEqual(intent.hints(s, [], load_intent()["parts"], self.TABLE, advice), [])
 
 
 class TestExtracts(unittest.TestCase):

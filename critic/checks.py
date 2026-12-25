@@ -84,13 +84,17 @@ def messages(todo, text, limit=None):
              ("ЧАСТИ ЗАМЫСЛА", [f"  {p['id']}: {p['question']}\n    {values(p)}" for p in todo["parts"]])]
     menu = "\n\n".join(f"{title}:\n" + "\n".join(rows) for title, rows in lists if rows)
 
-    def build(most):
+    def build(most, cut=None):
         return [{"role": "system", "content": SYSTEM},
-                {"role": "user", "content": f'{menu}\n\nТЕКСТ:\n"""\n{text}\n"""\n\n{extracts.notes(text, most)}\n\n'
+                {"role": "user", "content": f'{menu}\n\nТЕКСТ:\n"""\n{text}\n"""\n\n{extracts.notes(text, most)[:cut]}\n\n'
                                             + FINISH.format(last=todo["parts"][-1]["id"])}]
-    out = build(extracts.MOST)
+    most = extracts.MOST
+    out = build(most)
+    while limit and size(out) > limit and most > 0:
+        most = max(0, most - max(100, size(out) - limit))         # выписка о героях бывает короче, чем most: одного шага мало
+        out = build(most)
     over = size(out) - limit if limit else 0
-    return build(max(0, extracts.MOST - over)) if over > 0 else out
+    return build(0, -over) if over > 0 else out
 
 
 def ask(provider, model, todo, labels, text, temperature=0.0):
