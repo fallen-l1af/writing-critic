@@ -40,6 +40,10 @@ FINISH = ("Обдумывание закончено, твои заметки �
           "окончательный ответ, полностью и в том виде, о котором тебя просили. Если нужны цитаты, приведи их дословно "
           "из исходного текста, даже когда в заметках их нет.")
 _thinkers, _cured = set(), {}
+# Разбор сорвался, а часть ответов судьи пришла: повтор возьмёт их готовыми и спросит только сорвавшееся (D-264).
+# На странице это делает web/bridge.py: он помнит все ответы задачи.
+_fresh, _ready = {}, {}
+LONGER = 32000           # предел ответа Claude, если обычного судье не хватило
 _tell = ContextVar("tell", default=None)
 
 
@@ -64,10 +68,32 @@ class Broken(ProviderError):
         self.thoughts = thoughts
 
 
+class Cut(ProviderError):
+    """Ответ упёрся в предел длины; `thoughts` — раздумья до обрыва, `data` — то, что успело прийти."""
+
+    def __init__(self, thoughts, data):
+        super().__init__("ответ модели оборвался: не хватило длины")
+        self.thoughts, self.data = thoughts, data
+
+
 def must_name(body):
-    """Оси меню судьи из запроса: пока в раздумьях названы не все, отвечать по ним рано. У прочих запросов пусто."""
+    """Что судья обязан назвать, оси меню или пункты второго запроса: пока в раздумьях названо не всё, отвечать по ним
+    рано. У прочих запросов пусто."""
     text = "\n".join(str(m.get("content")) for m in body.get("messages") or [])
+    menu = text.split("\nТЕКСТ:\n")[0]
+    if "\nЧАСТИ ЗАМЫСЛА:\n" in menu:
+        return re.findall(r"^  ([A-Z]{2,4}-\d{3}|[a-z_]+)\b[^\n:]*: ", menu, re.M)
     return re.findall(r"^  ([\w-]+)(?: \[[\w-]+\])? \([^()]*цитат[^()]*\): ", text, re.M)
+
+
+def settle(ok):
+    """Разбор закончен: удался — готовые ответы судьи больше не нужны, сорвался — оставить их повтору."""
+    if ok:
+        _ready.clear()
+    else:
+        for key, answers in _fresh.items():
+            _ready.setdefault(key, []).extend(answers)
+    _fresh.clear()
 
 
 def decided(question, thoughts):
@@ -93,6 +119,12 @@ def _post(url, headers, body, timeout, retries):
     tell = _tell.get() or (lambda _s: None)
     waits = list(BUSY_WAITS) if int(retries) else []
     same = url + json.dumps(body, sort_keys=True)
+    judged = bool(must_name(body))
+    if _ready.get(same):
+        data = _ready[same].pop()
+        _fresh.setdefault(same, []).append(data)
+        tell("готово")
+        return data
     question, body = body, _cured.get(same, body)
     heat = body.get("temperature")
     attempt = circles = 0
@@ -107,6 +139,8 @@ def _post(url, headers, body, timeout, retries):
                 raise Circle
             if body is not question and not lucky:
                 _cured[same] = body
+            if judged:
+                _fresh.setdefault(same, []).append(data)
             tell("готово")
             return data
         except urllib.error.HTTPError as e:
@@ -119,16 +153,33 @@ def _post(url, headers, body, timeout, retries):
                 continue
             again = e.code in (500, 502, 503, 504)
             circled = body is finish and e.code in (400, 429)     # не умеет отвечать без раздумий или не принял их
+            note = "модель пошла по кругу" if circled else note
         except Circle as e:
-            last, circled = ProviderError(str(e)), True
+            last, circled, note = ProviderError(str(e)), True, "модель пошла по кругу"
             if finish is None and e.thoughts and decided(question, e.thoughts):
                 tell("модель пошла по кругу, прошу ответить по её раздумьям")
                 body = finish = finishing(question, e.thoughts)
                 time.sleep(1.5)
                 continue
+        except Cut as e:
+            if not judged:                                        # голосу и облачку хватит и того, что есть
+                tell("готово")
+                return e.data
+            last, circled, note = ProviderError(str(e)), True, "ответ оборвался"
+            if finish is None and decided(question, e.thoughts):
+                tell("ответ оборвался, прошу дописать его по готовым раздумьям")
+                body = finish = finishing(question, e.thoughts)
+                lucky = True
+                time.sleep(1.5)
+                continue
+            if question.get("max_tokens", LONGER) < LONGER:       # у Claude предел длины задаём мы
+                tell("ответ оборвался, спрашиваю ещё раз с запасом")
+                body = question = {**question, "max_tokens": LONGER}
+                time.sleep(1.5)
+                continue
         except Broken as e:
             last = ProviderError(f"Сбой запроса: {e}")
-            if finish is None and must_name(question) and decided(question, e.thoughts):
+            if finish is None and judged and decided(question, e.thoughts):
                 tell("связь оборвалась, прошу ответить по готовым раздумьям")
                 body = finish = finishing(question, e.thoughts)
                 lucky = True
@@ -141,7 +192,7 @@ def _post(url, headers, body, timeout, retries):
             last = ProviderError(f"Сбой запроса: {e}")
         if circled and heat is not None and circles < CIRCLE_TRIES:       # с той же температурой круг повторится
             circles += 1
-            tell("модель пошла по кругу, спрашиваю ещё раз" + (f" ({circles})" if circles > 1 else ""))
+            tell(f"{note}, спрашиваю ещё раз" + (f" ({circles})" if circles > 1 else ""))
             heat = round(heat + CIRCLE_STEP, 2)
             body = {**question, "temperature": heat}
             time.sleep(1.5)
@@ -221,24 +272,26 @@ def _stream(url, headers, body, timeout, tell):
                 tell(note)
     if not ended and not finish:
         raise Broken("" if claude else thoughts)
-    if claude:
-        return {"content": [{"type": "text", "text": content}], "stop_reason": finish}
-    return {"choices": [{"message": {"role": "assistant", "content": content}, "finish_reason": finish}]}
+    data = ({"content": [{"type": "text", "text": content}], "stop_reason": finish} if claude else
+            {"choices": [{"message": {"role": "assistant", "content": content}, "finish_reason": finish}]})
+    if finish in ("length", "max_tokens"):
+        raise Cut("" if claude else thoughts, data)
+    return data
 
 
-def parallel(fn, n):
-    """Вызвать fn() n раз одновременно. В браузере потоков нет: там своя замена (web/bridge.py)."""
-    tell, state = _tell.get(), ["жду ответа"] * n
+def parallel(jobs):
+    """Выполнить функции одновременно. В браузере потоков нет: там своя замена (web/bridge.py)."""
+    tell, state = _tell.get(), ["жду ответа"] * len(jobs)
 
     def run(i):
         def mine(s):
             state[i] = s
-            tell(", ".join(f"прогон {k}: {v}" for k, v in enumerate(state, 1)))
+            tell(", ".join(f"запрос {k}: {v}" for k, v in enumerate(state, 1)))
         if tell:
             _tell.set(mine)
-        return fn()
-    with ThreadPoolExecutor(max_workers=n) as ex:
-        return list(ex.map(run, range(n)))
+        return jobs[i]()
+    with ThreadPoolExecutor(max_workers=len(jobs)) as ex:
+        return list(ex.map(run, range(len(jobs))))
 
 
 def size(messages):

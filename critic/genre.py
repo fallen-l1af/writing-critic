@@ -8,7 +8,7 @@ GENRES = ["literary", "comedy", "satire", "drama", "tragedy", "mystery", "crime"
           "noir", "thriller", "horror", "romance", "romcom", "fantasy", "urban-fantasy",
           "sf", "hard-sf", "space-opera", "time-travel", "dystopia", "post-apocalyptic",
           "alternate-history", "historical", "gothic", "weird", "spy", "heist", "war",
-          "survival", "western", "myth", "fable", "folk-tale", "parable",
+          "survival", "adventure", "western", "myth", "fable", "folk-tale", "parable",
           "magical-realism", "slice-of-life", "coming-of-age", "children", "middle-grade",
           "young-adult", "epic", "cozy-mystery", "hardboiled", "procedural", "melodrama",
           "slipstream", "surreal", "cyberpunk"]

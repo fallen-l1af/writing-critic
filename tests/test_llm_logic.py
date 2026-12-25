@@ -270,9 +270,9 @@ class TestProviders(unittest.TestCase):
 
         def ask():
             prov.follow(told.append)
-            prov.parallel(lambda: prov._tell.get()("готово"), 2)
+            prov.parallel([lambda: prov._tell.get()("готово")] * 2)
         contextvars.copy_context().run(ask)
-        self.assertEqual(told[-1], "прогон 1: готово, прогон 2: готово")
+        self.assertEqual(told[-1], "запрос 1: готово, запрос 2: готово")
 
     def test_waits_when_service_is_busy(self):
         import io
@@ -646,22 +646,6 @@ class TestIntentsAndNotes(unittest.TestCase):
             "fit": {"kishotenketsu": "strong", "freytag": "partial"},
             "structures": ["kishotenketsu", "freytag"], "genres": []}
 
-    def test_intents_derived_with_distinguishing(self):
-        from critic import chunks
-        sc = self._script()
-        ints = chunks.intents(sc, chunks.build(sc),
-                              {"dialogue_ratio": 0.0, "tension_peak": {"quartile": "Q3"}})
-        self.assertTrue(ints)
-        self.assertTrue(ints[0]["leading"])
-        for it in ints:
-            self.assertTrue(it["supports"])
-        for it in ints[1:]:
-            self.assertTrue(it["distinguishing"])          # альтернатива обязана отличаться
-
-    def test_intents_empty_when_nothing(self):
-        from critic import chunks
-        self.assertEqual(chunks.intents({"fit": {}, "structures": [], "genres": []}, []), [])
-
     def test_notes_attach_to_theme(self):
         from critic import chunks
         sc = self._script()
@@ -674,7 +658,7 @@ class TestIntentsAndNotes(unittest.TestCase):
     def test_brief_has_intents(self):
         from critic import chunks
         sc = self._script()
-        ints = chunks.intents(sc, chunks.build(sc))
+        ints = [{"label": "чувство читателя: смех", "leading": True, "supports": ["«цитата»"], "distinguishing": []}]
         b = chunks.brief(sc, chunks.build(sc), intents=ints)
         self.assertIn("ПРЕДПОЛОЖЕНИЯ О ЗАМЫСЛЕ", b)
         self.assertIn("[ведущее]", b)

@@ -351,7 +351,7 @@ facets:
         praise: {small: [some]}
         concepts: [CHR-010]
       - id: flaw
-        question: "Есть ли изъян, из-за которого герой дорожится?"
+        question: "Есть ли изъян, из-за которого герой расплачивается?"
         values: [present, implied, none, unclear]
         evidence: required
         absence: [none]

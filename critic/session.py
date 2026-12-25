@@ -109,6 +109,11 @@ def brief(res, meta):
         if arr:
             rows = [f"- {e.get('facet')}.{e.get('axis')} = {e.get('value')}{ev(e)}" for e in arr[:8]]
             out.append(title + ":\n" + "\n".join(rows))
+    for title, key in (("НЕ СКАЗАНО В ОТЗЫВЕ: уместно при таком замысле", "hidden"),
+                       ("НЕ СКАЗАНО В ОТЗЫВЕ: уместно, если замысел угадан верно, иначе это ошибки", "otherwise")):
+        if sc.get(key):
+            out.append(title + ":\n" + "\n".join(
+                f"- {e['facet']}.{e['axis']} = {e['value']} (объясняет {', '.join(e['excuse'])}){ev(e)}" for e in sc[key][:8]))
     if sc.get("task"):
         out.append("ЗАДАЧА ДЛЯ ПРАВКИ: " + str(sc["task"]))
 

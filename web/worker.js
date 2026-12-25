@@ -60,7 +60,7 @@ async function run(job, id, again) {
     if (!res.ask) return { job, ...res };
     const state = res.ask.map(() => "жду ответа");
     const show = () => {
-      const now = state.length > 1 ? state.map((s, i) => `прогон ${i + 1}: ${s}`).join(", ") : state[0];
+      const now = state.length > 1 ? state.map((s, i) => `запрос ${i + 1}: ${s}`).join(", ") : state[0];
       postMessage({ id, progress: [res.progress, now].filter(Boolean).join(" · ") });
     };
     show();
@@ -75,7 +75,7 @@ async function run(job, id, again) {
 const pause = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
 // tell: что сейчас с этим запросом — видно в строке ожидания.
-async function ask({ url, headers, body: question, timeout, retries, finish: words, must }, tell) {
+async function ask({ url, headers, body: question, timeout, retries, finish: words, must, longer }, tell) {
   const waits = retries ? [10, 20, 30, 30, 60, 60, 60] : [];     // как BUSY_WAITS в critic/provider.py
   const same = url + JSON.stringify(question);
   let body = cured.get(same) || question, heat = body.temperature, circles = 0, finish = null, lucky = false;
@@ -91,10 +91,14 @@ async function ask({ url, headers, body: question, timeout, retries, finish: wor
       }
       res.again = false;
     }
+    if (res.cut && must.length && body !== finish)               // голосу и облачку хватит и того, что есть
+      Object.assign(res, { data: null, error: "ответ модели оборвался: не хватило длины", again: true });
+    else res.cut = false;
     if (body === finish && (res.data ? !complete(res.data) : /^HTTP 4(00|29)/.test(res.error)))     // не умеет отвечать без раздумий или не принял их
       Object.assign(res, { data: null, error: "модель ходит по кругу в раздумьях", again: true, circle: true });
-    if ((res.circle || res.broken && must.length) && !finish && res.thoughts && decided(must, res.thoughts)) {
+    if ((res.circle || res.cut || res.broken && must.length) && !finish && res.thoughts && decided(must, res.thoughts)) {
       tell(res.circle ? "модель пошла по кругу, прошу ответить по её раздумьям"
+        : res.cut ? "ответ оборвался, прошу дописать его по готовым раздумьям"
         : "связь оборвалась, прошу ответить по готовым раздумьям");
       lucky = !res.circle;                            // после обрыва это случай, а не лекарство от круга: не запоминаем
       body = finish = { ...question, reasoning_effort: "none", messages: [...question.messages,
@@ -103,8 +107,15 @@ async function ask({ url, headers, body: question, timeout, retries, finish: wor
       attempt--;
       continue;
     }
-    if (res.circle && heat !== undefined && circles < CIRCLE_TRIES) {       // с той же температурой круг повторится
-      tell(`модель пошла по кругу, спрашиваю ещё раз${++circles > 1 ? ` (${circles})` : ""}`);
+    if (res.cut && question.max_tokens < longer) {                // у Claude предел длины задаём мы
+      tell("ответ оборвался, спрашиваю ещё раз с запасом");
+      body = question = { ...question, max_tokens: longer };
+      await pause(1500);
+      attempt--;
+      continue;
+    }
+    if ((res.circle || res.cut) && heat !== undefined && circles < CIRCLE_TRIES) {       // с той же температурой круг повторится
+      tell(`${res.cut ? "ответ оборвался" : "модель пошла по кругу"}, спрашиваю ещё раз${++circles > 1 ? ` (${circles})` : ""}`);
       heat = +(heat + CIRCLE_STEP).toFixed(2);
       body = { ...question, temperature: heat };
       await pause(1500);
@@ -224,6 +235,7 @@ async function collect(stream, alive, tell) {
   }
   if (!ended && !finish)
     return { error: "Сбой запроса: связь оборвалась посреди ответа", again: true, broken: true, thoughts: claude ? "" : thoughts };
-  if (claude) return { data: { content: [{ type: "text", text: content }], stop_reason: finish } };
-  return { data: { choices: [{ message: { role: "assistant", content }, finish_reason: finish }] } };
+  const cut = finish === "length" || finish === "max_tokens";
+  if (claude) return { cut, thoughts: "", data: { content: [{ type: "text", text: content }], stop_reason: finish } };
+  return { cut, thoughts, data: { choices: [{ message: { role: "assistant", content }, finish_reason: finish }] } };
 }

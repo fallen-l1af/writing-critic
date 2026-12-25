@@ -1317,7 +1317,7 @@ concepts:
     name_orig: Wound / Ghost
     author: John Truby; Ackerman & Puglisi
     source: Anatomy of Story (2007); The Emotional Wound Thesaurus (2017)
-    tags: "facet=arc; kind=technique; family=wound-ghost; scale=short,novella,novel,feature; genre=universal; fit=recommended; detect=llm; transfer=high; evidence=required; origin=screenwriting"
+    tags: "facet=arc; kind=technique; family=wound-ghost; scale=flash,short,novella,novel,feature; genre=universal; fit=recommended; detect=llm; transfer=high; evidence=required; origin=screenwriting"
     essence: >
       Прошлая травма («призрак») объясняет нынешнее поведение героя и его страх.
       Дозированное раскрытие раны мотивирует поступки и подпитывает дугу.
@@ -2205,7 +2205,7 @@ concepts:
     name_orig: Hamartia
     author: Аристотель
     source: Поэтика (~335 до н.э.)
-    tags: "facet=arc; kind=principle; family=hamartia; scale=short,novella,novel,play,feature; genre=tragedy,drama; fit=core; detect=llm; transfer=middle; evidence=required; origin=classical; example_need=high; example_count=two"
+    tags: "facet=arc; kind=principle; family=hamartia; scale=flash,short,novella,novel,play,feature; genre=tragedy,drama; fit=core; detect=llm; transfer=middle; evidence=required; origin=classical; example_need=high; example_count=two"
     essence: >
       Падение героя вытекает из его собственной ошибки или черты (не из злого рока):
       трагедия убедительна, когда герой сам шагает в пропасть.
@@ -2641,7 +2641,7 @@ concepts:
     name_orig: Threshold and firsts
     author: практика; Christopher Booker
     source: The Seven Basic Plots (2004)
-    tags: "facet=arc; kind=technique; family=threshold; scale=flash,short,novella,novel; genre=coming-of-age,young-adult,literary; fit=recommended; detect=llm; transfer=middle; evidence=required; origin=literary"
+    tags: "facet=arc; kind=technique; family=threshold; scale=flash,short,novella,novel; genre=coming-of-age,young-adult; fit=recommended; detect=llm; transfer=middle; evidence=required; origin=literary"
     essence: >
       История взросления — про переход через порог: первые потери, первые решения,
       расставание с детской картиной мира. Ключевые «первые» дают вехи роста.
@@ -2918,7 +2918,7 @@ concepts:
     author: Lewis Shiner & Bruce Sterling
     source: Turkey City Lexicon (1988)
     checked: https://www.sfwa.org/2009/06/18/turkey-city-lexicon-a-primer-for-sf-workshops/
-    tags: "facet=worldbuilding; kind=diagnostic; family=infodump; scale=any; genre=fantasy,sf,historical; fit=core; detect=hybrid; transfer=middle; evidence=required; origin=editorial; example_need=high; counterexample_need=high; example_count=two"
+    tags: "facet=worldbuilding; kind=diagnostic; family=infodump; scale=any; genre=universal; fit=core; detect=hybrid; transfer=middle; evidence=required; origin=editorial; example_need=high; counterexample_need=high; example_count=two"
     essence: >
       Крупный монолог/абзац, разом вываливающий правила мира, тормозит и забывается.
       Читатель усваивает мир по крупицам в момент нужды.

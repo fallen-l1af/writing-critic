@@ -1,12 +1,13 @@
 # -*- coding: utf-8 -*-
 """Оркестрация: локальный контур + LLM-половина (судья → консенсус → вердикт → голос)."""
 
-from . import (analyzer, chunks, config, consensus, forms, genre, judge,
+from . import (analyzer, checks, chunks, config, consensus, forms, genre, intent, judge,
                lang as langmod, normalize, quotes, structures, verdict, voice)
 from .knowledge import (examples_for, load_concepts, load_examples,
-                        load_examples_local, load_labels, load_rubric,
+                        load_examples_local, load_intent, load_labels, load_rubric,
                         preferred_folders)
-from .selector import select
+from .provider import settle
+from .selector import fit_labels, select
 from .advisor import guide_for_findings
 
 
@@ -53,6 +54,14 @@ def local_context(text, code=None, cfg=None):
             "hash": normalize.content_hash(norm)}
 
 
+def _judged(*args, **kw):
+    try:
+        return consensus.run_adaptive(*args, **kw)
+    except Exception:
+        settle(False)                            # повтор спросит только то, что сорвалось
+        raise
+
+
 def review(text, cfg=None, use_llm=True, temperature=0.0, judge_fn=None,
            motifs=None, progress=None):
     cfg = cfg or config.load_config()
@@ -94,13 +103,20 @@ def review(text, cfg=None, use_llm=True, temperature=0.0, judge_fn=None,
     hint = (f"РАСПОЗНАННЫЕ ЖАНРЫ (genre.detect): {', '.join(genres)}. "
             "Ось genre — мультизначная: перечисли все подходящие жанры.") if genres else ""
     nr_min = 1 if config.free_judge(cfg) else max(1, int(params.get("n_runs_min", 2) or 2))
-    items, meta = consensus.run_adaptive(
-        p_judge, jm, ctx["labels"], ctx["facets"], ctx["norm"],
+    # два запроса одновременно: шкалы меню и проверки концепций с замыслом (D-262, D-264)
+    menu, todo = fit_labels(ctx["labels"], ctx["concepts"], ctx["form"]), checks.plan(ctx["labels"], ctx["concepts"], ctx["form"])
+    labels, theory = checks.extend(ctx["labels"], ctx["concepts"]), load_intent()
+    if judge_fn is None:
+        judge_fn = [lambda: judge.judge_once(p_judge, jm, menu, ctx["facets"], ctx["norm"], temperature=temperature,
+                                             few_shot=fs, active_groups=structs + gg_pre, hint=hint),
+                    lambda: checks.ask(p_judge, jm, todo, labels, ctx["norm"], temperature)]
+    items, meta = _judged(
+        p_judge, jm, menu, ctx["facets"], ctx["norm"],
         min_runs=nr_min, max_runs=params.get("n_runs_max", 3),
-        temperature=temperature, judge_fn=judge_fn, norm_text=ctx["norm"], few_shot=fs,
+        judge_fn=judge_fn,
         parallel_first=nr_min,               # старт — сразу минимум прогонов, параллельно (D-196)
-        similarity=params.get("vote_similarity", 0.9), progress=progress,
-        active_groups=structs + gg_pre, hint=hint)
+        similarity=params.get("vote_similarity", 0.9), progress=progress)
+    items, guess = checks.split(items)
     sig = {(i["facet"], i["axis"]): i["value"] for i in items}
     fit = structures.fit_map(ctx["labels"], sig)
     active = structures.active(fit, margin=int(params.get("structure_margin", 1) or 1),
@@ -110,8 +126,8 @@ def review(text, cfg=None, use_llm=True, temperature=0.0, judge_fn=None,
     keep = set(active) | set(gg) | {""}
     items = [it for it in items
              if (structures.group_of_axis(ctx["labels"], it["facet"], it["axis"]) or "") in keep]
-    script = verdict.build(items, ctx["labels"], ctx["rubric"], local=ctx["analysis"],
-                           structures=active, fit=fit)
+    script = verdict.build(items, labels, ctx["rubric"], local=ctx["analysis"],
+                           structures=active, fit=fit, guess=guess, excuses=theory["excuses"])
     out["structures"] = active
     out["fit"] = fit
     out["genres"] = gg
@@ -119,13 +135,13 @@ def review(text, cfg=None, use_llm=True, temperature=0.0, judge_fn=None,
     guide = guide_for_findings(script, structures=active)
     # смысловые куски: ПОЛНЫЙ бриф (знание) голосу и в диалог (D-197)
     note_items = [i for i in items
-                  if verdict._polarity(ctx["labels"], i["facet"], i["axis"], i["value"]) is None
+                  if verdict._polarity(labels, i["facet"], i["axis"], i["value"]) is None
                   and i["value"] not in ("unclear", "n/a")]         # нейтральные → notes (D-203)
-    cchunks = chunks.build(script, labels=ctx["labels"], local=ctx["analysis"], notes=note_items)
-    ints = chunks.intents(script, cchunks, ctx["analysis"])          # предположения о замысле
+    cchunks = chunks.build(script, labels=labels, local=ctx["analysis"], notes=note_items)
+    ints = intent.hints(script, guess, theory["parts"], theory["excuses"])          # предположения о замысле
     _cs = ctx["concepts"]
     cnames = {c["id"]: c.get("name", "") for c in (_cs.get("concepts") if isinstance(_cs, dict) else _cs)}
-    out["intents"] = ints
+    out["intents"], out["guess"] = ints, guess
     out["chunk_brief"] = chunks.brief(script, cchunks, concept_names=cnames, intents=ints)
     # цитаты — после chunk_brief: в диалог метки [Ц1] не нужны (D-208)
     try:
@@ -157,8 +173,10 @@ def review(text, cfg=None, use_llm=True, temperature=0.0, judge_fn=None,
                                  timeout=params.get("voice_timeout", 90),
                                  params=params, chunks=cchunks, concept_names=cnames,
                                  intents=ints, user=config.load_user(cfg), story=ctx["norm"],
-                                 advice=chunks.advice_map(ctx["labels"], ctx["concepts"]))
+                                 advice=chunks.advice_map(labels, ctx["concepts"]))
+        settle(True)
     except Exception as e:                       # голос не ответил — краткая сводка разбора
         text_out = _fallback_review(script, e)
+        settle(False)                            # повтору судья не понадобится: его ответы уже есть
     out.update({"consensus": items, "vote": meta, "script": script, "review": text_out})
     return out

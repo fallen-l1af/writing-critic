@@ -52,6 +52,18 @@ def load_quotes(path=None):
     return out
 
 
+def load_checks(path=None):
+    """Второй запрос судье: вопросы к концепциям и свои шкалы (D-264)."""
+    with open(path or C / "checks.txt", encoding="utf-8") as f:
+        return _strify(yaml.safe_load(f))
+
+
+def load_intent(path=None):
+    """Части замысла и таблица «что с чем спорит» (D-261)."""
+    with open(path or C / "intent.txt", encoding="utf-8") as f:
+        return _strify(yaml.safe_load(f))
+
+
 def load_guide_terms(path=None):
     """{код статьи методички: [термины]} — слова, по которым отзыв на неё ссылается (D-214)."""
     with open(path or C / "guide_terms.txt", encoding="utf-8") as f:

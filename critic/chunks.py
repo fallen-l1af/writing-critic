@@ -4,7 +4,7 @@
 Кусок — тема рассуждения голоса: конкретный **каркас**, **жанровая группа** или **facet-тема**.
 Голос получает ПОЛНЫЙ бриф по всем кускам (знание), а в отзыве — бюджет речи: значимые темы
 подробно, мелочь коротко и с микропояснением. Длину задают сами куски. Плюс:
-* `intents` — 0–N **обоснованных предположений о замысле** (ведущее + альтернативы);
+* предположения о замысле приходят готовыми из `intent.hints` (D-264);
 * нейтральные (без ok/bad) ярлыки идут как `notes` в свою тему (в связке с упором).
 """
 
@@ -49,7 +49,8 @@ AXIS_ORDER = {
     "arc": ["want_need_gap", "lie_believed", "arc_type", "change_evidence", "agency"],
     "architecture": ["inciting_incident", "causal_chain", "climax", "promise_payoff", "turn_reframe",
                      "midpoint_turn", "act_stakes", "kisho_parts", "ten_change", "circle_beats",
-                     "journey_stages", "mice_quota", "spine_line", "freytag_pyramid", "act_five"],
+                     "journey_stages", "mice_quota", "spine_line", "freytag_pyramid", "act_five", "crisis_choice", "unity", "plot",
+                     "plot_promise"],
     "form": ["scale"],
     "genre-contract": ["genre", "crime_conventions", "fairplay", "horror_conventions", "dread_vs_shock",
                        "spec_conventions", "world_rules", "romance_conventions", "comedy_conventions",
@@ -57,13 +58,14 @@ AXIS_ORDER = {
     "audience": ["age_band", "appropriateness", "language_complexity"],
     "hook": ["opening_line", "orientation_speed", "genre_promise"],
     "tension-rhythm": ["wave", "peak_position", "peak_matches_target", "scene_sequel",
-                       "scene_goal_outcome", "stakes"],
-    "pacing": ["pace", "pace_matches_form", "drag", "event_density"],
-    "ending": ["ending_type", "setup_payoff", "final_image", "emotional_landing"],
+                       "scene_goal_outcome", "stakes", "knowledge"],
+    "pacing": ["pace", "pace_matches_form", "drag", "event_density", "scene_summary"],
+    "ending": ["finished", "ending_type", "setup_payoff", "final_image", "emotional_landing"],
     "character-appeal": ["likeability_hook", "gmc", "flaw", "competence", "roundness"],
     "theme": ["controlling_idea", "theme_delivery", "on_the_nose", "position_opposition"],
     "worldbuilding": ["world_delivery", "world_consistency", "specificity", "exposition_load"],
-    "prose": ["show_tell", "psychic_distance", "density", "rhythm", "authorial_voice", "cliche", "crutch"],
+    "prose": ["show_tell", "psychic_distance", "density", "rhythm", "authorial_voice", "cliche", "crutch", "filters", "adverbs",
+              "nominals"],
     "narration": ["person", "tense", "reliability", "chronology", "narrative_form"],
     "imagery": ["imagery_system", "motif", "symbolism"],
     "tone": ["register", "tone_consistency", "register_matches_genre", "emotional_temperature"],
@@ -80,18 +82,6 @@ FACET_SUB = {"arc": 0, "architecture": 10, "form": 50, "genre-contract": 60, "au
              "dialogue": 50, "humor": 60,
              "repetition": 0, "continuity": 10, "economy": 20}
 
-# архетипы «куда вложился автор» (для предположений о замысле)
-INTENT_ARCHETYPES = [
-    ("настроение и образ", {"prose", "immersion", "tone", "imagery"}),
-    ("герой и его изменение", {"arc", "character-appeal"}),
-    ("идея", {"theme"}),
-    ("динамика и развязка", {"tension-rhythm", "pacing", "hook", "ending"}),
-    ("язык и форма", {"narration", "dialogue"}),
-]
-
-INTENTS_MAX = 3          # максимум предположений о замысле
-INTENTS_MARGIN = 1.0     # зазор «в пределах» от ведущего
-INTENT_MIN = 1.5         # ниже — гипотезу не показываем
 NOTES_MAX = 2            # нейтральных заметок на тему
 
 _SIGN_KEYS = (("praise_significant", "+"), ("praise_minor", "+"),
@@ -100,7 +90,8 @@ _SIGN_KEYS = (("praise_significant", "+"), ("praise_minor", "+"),
 
 # локальные находки (их нет в меню ярлыков) → концепция с пояснением и рецептом
 _LOCAL_ADVICE = {("repetition", "repeats"): "EDT-001", ("repetition", "crutch"): "EDT-002",
-                 ("prose", "cliche"): "PRS-011"}
+                 ("prose", "cliche"): "PRS-011", ("prose", "filters"): "PRS-003", ("prose", "adverbs"): "PRS-005",
+                 ("prose", "nominals"): "PRS-006"}
 
 
 # место теме — по содержанию (D-215), в предложениях
@@ -349,80 +340,6 @@ def _attach_notes(allc, notes):
         c["notes"].sort(key=_axis_key)
         if c["notes"] and not c["significant"] and c["kind"] not in ("structure", "genre"):
             c["digest"] = True
-
-
-def _local_signal(name, local):
-    a = local or {}
-    if name == "динамика и развязка":
-        q = (a.get("tension_peak") or {}).get("quartile")
-        return f"пик напряжения Q{q}" if q else ""
-    if name == "герой и его изменение":
-        r = a.get("repeats") or []
-        return f"повторы: {r[0][0]}×{r[0][1]}" if r else ""
-    if name == "настроение и образ":
-        dr = a.get("dialogue_ratio")
-        return f"диалог≈{dr:.0%}" if isinstance(dr, (int, float)) else ""
-    return ""
-
-
-def _sup(e):
-    ev = f" «{e['evidence']}»" if (e.get("evidence") or "").strip() else ""
-    return f"{e['facet']}.{e['axis']}={e['value']}{ev}"
-
-
-def intents(script, chunks, local=None):
-    """0–N обоснованных предположений о замысле: ведущее + альтернативы, у каждой — опоры."""
-    fit = script.get("fit") or {}
-    cands = []
-    for st in (script.get("structures") or []):
-        lvl = fit.get(st)
-        sc = 3.0 if lvl == "strong" else (2.0 if lvl == "partial" else 1.0)
-        sup = [f"каркас {st}: fit={lvl}"]
-        fnd = [e for c in chunks if c.get("structure") == st for e in c["praise"] + c["critique"]]
-        sup += [_sup(e) for e in fnd[:1]]
-        cands.append({"label": st, "kind": "structure", "score": sc, "supports": sup})
-    for g in (script.get("genres") or []):
-        fnd = [e for c in chunks if c.get("kind") == "genre" and c["name"] == g
-               for e in c["praise"] + c["critique"]]
-        sc = 2.0 if any(e.get("value") == "yes" for e in fnd) else 1.2
-        cands.append({"label": g, "kind": "genre", "score": sc,
-                      "supports": [f"жанр {g}"] + [_sup(e) for e in fnd[:1]]})
-    for name, facs in INTENT_ARCHETYPES:
-        fnd = [e for c in chunks if (c["facets"] & facs) for e in c["praise"] + c["critique"]]
-        sig = [e for e in fnd if e.get("level") == "significant"]
-        if not sig:
-            continue
-        sc = max(float(e.get("severity") or 0) for e in sig) * 3.0
-        sup = [_sup(e) for e in sig[:2]]
-        loc = _local_signal(name, local)
-        if loc:
-            sup.append(loc)
-        cands.append({"label": name, "kind": "focus", "score": sc, "supports": sup})
-    if not cands:
-        return []
-    cands.sort(key=lambda c: -c["score"])
-    leader = cands[0]
-    kept = [c for c in cands if c["score"] >= max(INTENT_MIN, leader["score"] - INTENTS_MARGIN)]
-    kept = kept[:INTENTS_MAX]
-
-    # слить ведущее с совместимой «вложенностью» (форма + образ = одно прочтение)
-    if leader["kind"] in ("structure", "genre"):
-        for c in kept[1:]:
-            if c["kind"] == "focus":
-                leader["label"] = f"{c['label']} — {leader['label']}"
-                leader["supports"] = leader["supports"] + c["supports"]
-                kept.remove(c)
-                break
-
-    out = []
-    for i, c in enumerate(kept):
-        others = [o for o in kept if o is not c]
-        dist = [s for s in c["supports"] if all(s not in o["supports"] for o in others)]
-        if i > 0 and not dist:                             # альтернатива без отличия — не гипотеза
-            continue
-        out.append({"label": c["label"], "leading": i == 0, "score": round(c["score"], 2),
-                    "supports": c["supports"], "distinguishing": dist})
-    return out
 
 
 def total_budget(chunks):

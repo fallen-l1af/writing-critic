@@ -7,6 +7,7 @@ import unicodedata
 from difflib import SequenceMatcher
 
 from . import structures as st_mod
+from .provider import ProviderError
 
 SYSTEM = (
     "Ты — строгий литературный аналитик. Оцени рассказ по осям из меню и верни ТОЛЬКО JSON, "
@@ -162,6 +163,19 @@ def parse_json(s):
     return data
 
 
+def ask_json(provider, model, messages, temperature=0.0):
+    """Ответ модели как словарь. Если он не читается, спрашиваем ещё раз чуть теплее: с той же температурой он повторится."""
+    for heat in (temperature, round(temperature + 0.1, 2)):
+        raw = provider.chat(model, messages, temperature=heat, json_mode=True)
+        try:
+            data = parse_json(raw)
+        except ValueError:
+            continue
+        if isinstance(data, dict):
+            return data
+    raise ProviderError("Ответ модели не удалось прочитать. [Попробуй|Попробуйте] ещё раз.")
+
+
 def _in_menu(labels, facet, axis, value):
     ax = st_mod.axis_index(labels).get((facet, axis))
     if not ax:
@@ -278,11 +292,7 @@ def judge_once(provider, model, labels, facets, text, temperature=0.0, norm_text
     axes = re.findall(r"^  ([\w-]+)", menu, re.M)
     end = FINISH_HINT.format(n=len(axes), last=axes[-1]) if axes else ""
     user = (f"МЕНЮ ОСЕЙ:\n{menu}{sh}{ctx}{fs}\n\n{MULTI_HINT}\n\nТЕКСТ:\n\"\"\"\n{text}\n\"\"\"\n\n{end}")
-    raw = provider.chat(
-        model, [{"role": "system", "content": SYSTEM},
-                {"role": "user", "content": user}],
-        temperature=temperature, json_mode=True)
-    data = parse_json(raw)
+    data = ask_json(provider, model, [{"role": "system", "content": SYSTEM}, {"role": "user", "content": user}], temperature)
     items = []
     plain_text = _plain(norm_text or text)
     idx = st_mod.axis_index(labels)

@@ -44,6 +44,9 @@ class LangPack:
         self.stopwords = set(w.lower() for w in _lines(base / "stopwords.txt"))
         self.crutch = [w.lower() for w in _lines(base / "crutch_words.txt")]
         self.cliches = [w.lower() for w in _lines(base / "cliches.txt")]
+        self.filters = [w.lower() for w in _lines(base / "filter_words.txt")]
+        self.speech = [w.lower() for w in _lines(base / "speech_verbs.txt")]
+        self.not_adverbs = set(w.lower() for w in _lines(base / "not_adverbs.txt"))
 
     def split_sentences(self, text):
         """Грубое, но устойчивое разбиение на предложения (с защитой сокращений)."""

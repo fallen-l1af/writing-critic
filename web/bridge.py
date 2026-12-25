@@ -40,7 +40,7 @@ class Job:
         cid = f"{key}:{n}"
         if cid not in self.got:
             raise Pending([{"id": cid, "url": url, "headers": headers, "body": body,
-                            "timeout": timeout, "retries": retries, "finish": provider.FINISH, "must": provider.must_name(body)}])
+                            "timeout": timeout, "retries": retries, "finish": provider.FINISH, "must": provider.must_name(body), "longer": provider.LONGER}])
         ans = self.got[cid]
         if "error" in ans:
             self.failed = {"text": ans["error"], "url": url}
@@ -76,9 +76,9 @@ def _post(url, headers, body, timeout, retries):
     return Job.current.post(url, headers, body, timeout, retries)
 
 
-def _parallel(fn, n):
+def _parallel(jobs):
     out, calls = [], []
-    for _ in range(n):
+    for fn in jobs:
         try:
             out.append(fn())
         except Pending as p:

@@ -71,6 +71,8 @@ def judged(cfg, story, genres, post):
     from critic import genre, judge, pipeline, provider
 
     def send(url, _headers, body, _timeout, _retries):
+        if "\nЧАСТИ ЗАМЫСЛА:\n" in body["messages"][-1]["content"]:         # сравниваем только меню шкал, не второй запрос (D-264)
+            return {"choices": [{"message": {"content": "{}"}, "finish_reason": "stop"}]}
         if body["messages"][0]["content"] != judge.SYSTEM:
             raise provider.ProviderError("отзыв здесь не нужен")
         return post(url, body)

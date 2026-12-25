@@ -28,12 +28,15 @@ LABELS = json.dumps({"labels": [
     {"facet": "arc", "axis": "agency", "value": "low", "evidence": "Иван вошёл в дом.", "confidence": "high"},
     {"facet": "architecture", "axis": "climax", "value": "missing", "evidence": "", "confidence": "low"}]},
     ensure_ascii=False)
+SECOND = json.dumps({"weak": {"PRS-013": "За окном начался дождь."}, "good": {}, "na": [], "scales": [], "intent": [
+    {"part": "feeling", "evidence": "Иван прочёл её и сел на пол", "value": "sadness", "others": []}]}, ensure_ascii=False)
 
 
 def answer(call):
     """Заглушка модели: ответ зависит только от запроса."""
     text = "\n".join(m["content"] for m in call["body"]["messages"])
     out = ('{"genre": ["drama"]}' if "1–3 жанра" in text else LABELS if "МЕНЮ ОСЕЙ" in text
+           else SECOND if "ЧАСТИ ЗАМЫСЛА:" in text
            else '{"reply": "Привет!", "emotion": "умилена", "suggest_analysis": false}'
            if "РЕПЛИКА ПОЛЬЗОВАТЕЛЯ" in text else "[придирчива] [С1] Ой, Иван почти ничего не решает. "
            "Читателю важно, чтобы герой действовал. Дай ему ответить на записку.")
@@ -75,12 +78,13 @@ class TestBridge(unittest.TestCase):
     def test_review_is_replayed_to_the_end(self):
         res, rounds = self.play(self.page.review(STORY)["job"])
         self.assertIn("done", res, res)
-        self.assertEqual(rounds[:2], [1, 1])               # жанр, затем единственный прогон бесплатного судьи
+        self.assertEqual(rounds[:2], [1, 2])               # жанр, затем оба запроса бесплатного судьи, по одному прогону
         self.assertEqual(res["done"]["vote"], {"runs": 1, "maxed": False})
         self.assertIn("Иван почти ничего не решает", res["done"]["text"])
         self.assertFalse(res["done"]["partial"])
         self.assertTrue(res["done"]["pieces"][0]["start"])
         self.assertIn("arc.agency = low", self.page.brief)
+        self.assertIn("economy.PRS-013 = weak", self.page.brief)
         self.assertEqual(self.page.jobs, {})
         json.dumps(res)                                    # итог уходит на страницу как JSON
 
@@ -110,7 +114,7 @@ class TestBridge(unittest.TestCase):
         res, rounds = self.play(job, flaky)
         self.assertIn("done", res, res)
         self.assertEqual(rounds[0], 1)                     # второй прогон судьи; первый уже есть
-        self.assertNotIn(seen[before], seen[:before - 1])
+        self.assertEqual([seen.count(i) for i in seen[1:before]], [1, 2, 1, 1])      # из четырёх запросов судьи повторён сорвавшийся
 
     def test_voice_failure_keeps_analysis(self):
         def mute(call):
@@ -212,7 +216,7 @@ class TestBridge(unittest.TestCase):
 
         def reply(call):
             seen.append(call["id"])
-            if "МЕНЮ ОСЕЙ" in call["body"]["messages"][-1]["content"] or len(seen) == 1:
+            if any(s in call["body"]["messages"][-1]["content"] for s in ("МЕНЮ ОСЕЙ", "ЧАСТИ ЗАМЫСЛА:")) or len(seen) == 1:
                 got[call["id"]] = answer(call)
                 return got[call["id"]]
             return {"error": "HTTP 503: нет"}
@@ -223,7 +227,7 @@ class TestBridge(unittest.TestCase):
         self.page, before = page, len(got)
         res, rounds = self.play(page.review(STORY, json.loads(json.dumps(got)))["job"])
         self.assertFalse(res["done"]["partial"])
-        self.assertEqual((before, rounds[0]), (3, 1))      # жанр и судья готовы, остался отзыв
+        self.assertEqual((before, rounds[0]), (5, 1))      # жанр и судья готовы, остался отзыв
         self.assertIn("Разбор рассказа", page.state()["log"][-1])
 
     def test_check(self):

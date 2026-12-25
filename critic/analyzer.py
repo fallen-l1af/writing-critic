@@ -76,6 +76,23 @@ def _pov(text):
     return "first" if first >= 0.4 * (first + third) else "third"
 
 
+NOMINAL = re.compile(r"\b\w{3,}(?:ени|ани|аци)(?:е|я|ю|ем|и|й|ям|ями|ях|ей)\b")
+
+
+def _wordy(text, lang):
+    """Слова-фильтры, наречия в ремарках и отглагольные существительные (PRS-003/005/006): {что: [(слово, раз)]}.
+    Много это или нет, решает вердикт по порогам из rubric.txt."""
+    low = text.lower()
+    starts = lambda words: "|".join(map(re.escape, words)) or r"(?!)"      # noqa: E731
+    say = starts(lang.speech)
+    adverbs = [a or b for a, b in re.findall(
+              rf"\b(?:{say})\w*\s+(?:(?:он|она|они|я|мы|ты|вы)\s+)?(\w{{3,}}[ое])\b|\b(\w{{3,}}о)\s+(?:{say})\w*", low)]
+    found = {"filters": re.findall(rf"\b(?:{starts(lang.filters)})\w*", _narration(low)),
+             "adverbs": [w for w in adverbs if w not in lang.not_adverbs],
+             "nominals": [m.group() for m in NOMINAL.finditer(low)]}
+    return {k: Counter(v).most_common() for k, v in found.items()}
+
+
 def analyze(text, lang):
     text = N.normalize(text)
     paras = N.paragraphs(text)
@@ -125,6 +142,7 @@ def analyze(text, lang):
         "repeats": repeats,
         "crutch": crutch,
         "cliche": cliche,
+        "wordy": _wordy(text, lang),
         "pov": pov,
         "tense": tense,
         "tension_curve": curve,

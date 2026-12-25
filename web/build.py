@@ -28,7 +28,7 @@ import sheets  # noqa: E402  (ui/sheets.py)
 
 PAGE = ["index.html", "style.css", "dom.js", "store.js", "sheets.js", "app.js", "settings.js", "worker.js"]
 SHEETS = {"poli.png": ROOT / "ui/sheets/rendered/cartoonish_2_render.png", "template.png": ROOT / "ui/sheets_template.png"}
-KNOWLEDGE = ["concepts", "examples", "guide_terms", "labels", "literature", "preferred_authors",
+KNOWLEDGE = ["checks", "concepts", "examples", "guide_terms", "intent", "labels", "literature", "preferred_authors",
              "quotes", "rubric", "waiting"]
 CODE = (["config.toml", "free_models.toml", "persona.txt", "docs/WRITING_GUIDE.md", "docs/FREE_MODELS.md",
          "concepts/fixtures/manifest.txt"] + [f"concepts/{n}.txt" for n in KNOWLEDGE])

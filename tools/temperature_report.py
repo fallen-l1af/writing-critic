@@ -96,6 +96,8 @@ def stored(path, ask):
 
 
 def send(url, headers, body, timeout, retries):
+    if "\nЧАСТИ ЗАМЫСЛА:\n" in body["messages"][-1]["content"]:             # здесь меряем только первый запрос судьи (D-264)
+        return {"choices": [{"message": {"content": "{}"}, "finish_reason": "stop"}]}
     job, kind = _job.now, kind_of(body)
     if kind == "genre":
         with job["genre_lock"]:
@@ -138,6 +140,7 @@ def setup(key_name):
     cfg["user"] = {"name": "", "gender": "n", "pet_names_on": False}
     config.load_key = lambda *_a, **_k: key or "нет"
     provider._post = send
+    provider.parallel = lambda jobs: [job() for job in jobs]          # рассказы и так идут в своих потоках
     return cfg, key
 
 

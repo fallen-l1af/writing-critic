@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """Вердикт: ярлыки → похвала/критика, severity и «живой поток» (D-21, D-25, D-31)."""
 
+from . import intent as intent_mod
 from . import structures as st_mod
 
 
@@ -32,7 +33,8 @@ def win_size(ax, value, weight, confidence, evidence, rubric):
 
 
 def build(consensus_items, labels, rubric, local=None, threshold=None,
-          structures=None, fit=None):
+          structures=None, fit=None, guess=None, excuses=None):
+    """`guess` — угаданный замысел, `excuses` — что он объясняет: такие замечания уходят в hidden и otherwise (D-264)."""
     if threshold is None:                       # порог берём из rubric (D-55/D-56)
         threshold = (rubric.get("abbreviation", {}) or {}).get("significance_threshold", 0.5)
     weights = (rubric.get("weights", {}) or {}).get("facet", {})
@@ -73,6 +75,13 @@ def build(consensus_items, labels, rubric, local=None, threshold=None,
         critique.append({"facet": "prose", "axis": "cliche",
                          "value": ", ".join(f"{w}×{c}" for w, c in local["cliche"][:6]),
                          "evidence": "", "severity": 0.3, "level": "minor"})
+    limits = rubric.get("wordy") or {}
+    for key, words in (local.get("wordy") or {}).items():
+        n = sum(c for _, c in words)
+        if key in limits and n >= limits["least"] and 1000 * n > limits[key] * max(1, local.get("word_count", 0)):
+            critique.append({"facet": "prose", "axis": key,
+                             "value": ", ".join(f"{w}×{c}" for w, c in words[:6]),
+                             "evidence": "", "severity": 0.2, "level": "minor"})
     # локальная похвала: что в тексте уже сделано хорошо (чтобы критик это назвал)
     a = local or {}
     if a.get("dialogue_ratio", 0) >= 0.35:
@@ -121,6 +130,7 @@ def build(consensus_items, labels, rubric, local=None, threshold=None,
         m = [e for e in _sort(items) if e["level"] == "minor"]
         return s, m
 
+    critique, hidden, otherwise = intent_mod.sort_out(critique, guess or [], excuses or {})
     ps, pm = _split(praise)
     cs, cm = _split(critique)
 
@@ -132,6 +142,7 @@ def build(consensus_items, labels, rubric, local=None, threshold=None,
     return {
         "praise_significant": ps, "praise_minor": pm,
         "critique_significant": cs, "critique_minor": cm,
+        "hidden": _sort(hidden), "otherwise": _sort(otherwise),
         "task": task,
         "structures": list(structures or []), "fit": dict(fit or {}),
         "counts": {"praise": len(praise), "critique": len(critique)},

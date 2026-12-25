@@ -15,6 +15,7 @@ lint_concepts.py — линтер базы знаний (concepts.txt, labels.tx
     - значения polarity в labels ∈ values оси;
     - praise.big/small ⊂ polarity.ok и не пересекаются (D-217);
     - у каждого значения polarity.bad есть чем пояснить совет: почему важно и что сделать (D-215);
+    - каждую концепцию кто-то проверяет: labels, checks, код или голос; excuses ссылаются на настоящие оси (D-264);
     - цитаты голоса (quotes.txt) — дословные, с осями из labels.txt;
     - термины guide_terms.txt ведут на существующие статьи методички, без повторов;
     - facet_families в rubric: ключи ∈ facet'ам словаря, семейства ∈ family.
@@ -152,6 +153,41 @@ def main():
                     errors.append(f"{where}: advice.{k} — ключи должны совпадать с polarity.bad")
                 elif bad and not v:
                     errors.append(f"{where}: замечание нечем объяснить — нет advice.{k} и {field}")
+
+    # --- checks.txt и intent.txt: второй запрос судье (D-264)
+    checks, intent = load("checks.txt"), load("intent.txt")
+    axes = {ax["id"]: ax for fd in labels["facets"].values()
+            for ax in sum([g.get("axes", []) if isinstance(g, dict) else g for g in (fd.get("criteria") or {}).values()],
+                          (fd.get("axes") or []) + (fd.get("fit") or []))}
+    where = {"labels": [c for ax in axes.values() for c in ax.get("concepts") or []], "checks": list(checks["checks"]),
+             "scales": [c for s in checks["scales"].values() for c in s["concepts"]],
+             "counted": checks["counted"], "voice": checks["voice"]}
+    for name, cids in where.items():
+        for cid in sorted(set(cids) - allids):
+            errors.append(f"checks:{name}: нет концепции {cid}")
+    for cid in sorted(allids - set(sum(where.values(), []))):
+        errors.append(f"checks: концепцию {cid} не проверяет никто: ни labels, ни checks, ни код, ни голос")
+    for cid in checks["checks"]:
+        for field in ("essence", "prescription"):
+            if not (by_id.get(cid) or {}).get(field):
+                errors.append(f"checks:{cid}: замечание нечем объяснить — нет {field}")
+    scales = {**checks["scales"], **{p["id"]: p for p in intent["parts"] if p.get("bad")}}
+    for name, s in scales.items():
+        if name in axes:
+            errors.append(f"checks:{name}: такая ось уже есть в labels.txt")
+        for v in sum((s.get(k) or [] for k in ("bad", "ok", "absence")), []) + sum((s.get("praise") or {}).values(), []):
+            if v not in s["values"]:
+                errors.append(f"checks:{name}: «{v}» не в values")
+        axes[name] = {"values": s["values"], "polarity": {"bad": s.get("bad") or []}}
+    parts = {p["id"]: p["values"] for p in intent["parts"]}
+    flat = lambda vs: {("yes" if v else "no") if isinstance(v, bool) else v for v in vs}      # noqa: E731
+    for key, table in intent["excuses"].items():
+        part, _, value = key.partition("=")
+        if value not in parts.get(part, ()):
+            errors.append(f"intent: excuses.{key} — нет такой части или ответа")
+        for ax, vs in table.items():
+            for v in flat(vs) - flat((axes.get(ax) or {}).get("values") or []):
+                errors.append(f"intent: excuses.{key}: у оси «{ax}» нет значения «{v}»")
 
     # --- rubric facet_families
     rubric = load("rubric.txt")

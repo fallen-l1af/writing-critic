@@ -1,7 +1,7 @@
 # =====================================================================
 # INTENT — вопросы судье о замысле рассказа (D-261), YAML
 # ---------------------------------------------------------------------
-# Черновик для пробы (docs/CRITIC_PLAN.md, этап 1): программа этот файл ещё не читает.
+# Задаёт второй запрос (critic/checks.py), сверяет с замечаниями critic/intent.py (D-264). name — как назвать часть голосу.
 # Жанр и манера берутся из осей labels.txt, поэтому здесь шесть частей и восемь вопросов.
 # Третья редакция, 2026-12-25: в прежней варианты пересекались («желание задуматься» и «мысль» подходили любому рассказу), поэтому у
 # каждого варианта теперь сказано, чем он отличается от соседних. Сначала цитата, потом ответ. Кроме главного ответа — другое понимание,
@@ -10,35 +10,49 @@
 
 parts:
   - id: feeling
+    name: чувство читателя
     question: "Что читатель чувствует в самой сильной сцене и на последней строке? Чувство читателя, а не героя."
     values: {laughter: "смех, хотя бы и горький", fear: "страх: угроза уже рядом", anxiety: "тревога: ждём беды", sadness: "грусть, жалость", warmth: тепло,
              delight: "восторг, радость", wonder: "изумление перед чудом или тайной", anger: "гнев на несправедливость", reflection: "только мысль, без чувства; если есть любое чувство, выбери его"}
   - id: support
+    name: на чём держится рассказ
     question: "Представь рассказ без каждого из этого. Без чего он рассыплется первым?"
     values: {hero: "этот человек: с другим характером истории не было бы", event: "случай: он захватил бы с любым героем", mystery: "загадка: читаем, чтобы узнать ответ",
              world: "устройство мира: его и разглядываем", idea: "вывод: люди и события придуманы как пример к нему, как в притче", mood: "настроение: событий почти нет",
              joke: "нелепость: всё растёт из неё или ведёт к смешной развязке"}
   - id: hero
+    name: герой
     question: "Сравни главного героя в начале и в конце. Каким его задумал автор?"
     values: {changes: "меняется: в начале хочет или делает одно, а в конце поступает наоборот", breaks: "ломается или гибнет", fixed: "прежний: маска, тип, привычка сильнее событий", eyes: "свидетель: важно то, что он видит, а не он сам"}
   - id: attitude
+    name: отношение автора к герою
     question: "Как автор относится к главному герою? Суди по тому, что с героем происходит. Слова рассказчика ещё не мнение автора."
     values: {sympathy: сочувствует, mockery: смеётся над ним, judgement: "осуждает всерьёз, без смеха", neutral: "показывает и не судит"}
   - id: world
+    name: место действия
     question: "Зачем рассказу это место? Иди по порядку и остановись на первом, что подходит. Место — это улица, дом, лес, а не люди, чины и порядки."
     values: {strange: "здесь нарушены законы природы, и почему, не сказано", fable: "условное: ни названия, ни времени, ни примет, как в сказке", pressure: "само мешает герою, пугает его или губит",
              place: "его описывают подробно, потому что оно само интересно", background: "просто фон: действие можно перенести"}
   - id: idea
+    name: мысль
     question: "Какой вывод остаётся после рассказа и где он сказан?"
     values: {stated: "сказан прямо рассказчиком или героем, и события с ним согласны", implied: "вслух не сказан, но события к нему ведут", open-question: "рассказ нарочно оставил вопрос без ответа",
              pleasure: "вывода нет: рассказ ради приключения, страха, шутки или чуда"}
   - id: ending
+    name: финал
     question: "Что делают последние строки?"
     values: {closed: "ставят точку: всё решилось", turn: "переворачивают то, что мы думали", open: "оставляют главное нерешённым", circle: "возвращают место, слова или положение из начала", cut: "нарочно обрывают на пике"}
   - id: finished
+    name: закончен ли рассказ
     question: "Чего читатель ждёт к концу рассказа? Дождался ли он этого или хотя бы понял, что ответа нарочно не будет? Приведи последнюю фразу."
     values: {complete: "закончена", unfinished: "не закончена: остановилась посреди дела, и обещанное не показано"}
     single: true
+    bad: [unfinished]          # это не выбор автора, а промах: замечание «рассказ оборван» вместо жалоб на кульминацию и концовку
+    facet: ending
+    concepts: [STR-011]
+    advice:
+      why: "читателю обещали развязку, а рассказ остановился на полпути: непонятно, чем всё кончилось и зачем было начинать."
+      fix: "дописать то, чего читатель ждёт: чем кончилось дело, начатое в рассказе, и что изменилось для героя."
 
 # ---------------------------------------------------------------------
 # ЧТО С ЧЕМ СПОРИТ (docs/CRITIC_PLAN.md): при таком замысле эти ярлыки шкал не ошибка, а вопрос автору.
@@ -46,16 +60,16 @@ parts:
 # ---------------------------------------------------------------------
 excuses:
   hero=fixed: {arc_type: [flat, none], want_need_gap: [none], lie_believed: [none], change_evidence: [no-change], turn_reframe: [no], roundness: [flat], competence: [no], flaw: [none], likeability_hook: [none], gmc: [partial, missing]}
-  hero=eyes: {arc_type: [flat, none], change_evidence: [no-change], turn_reframe: [no], agency: [low], gmc: [partial, missing]}
+  hero=eyes: {crisis_choice: [easy, none], arc_type: [flat, none], change_evidence: [no-change], turn_reframe: [no], agency: [low], gmc: [partial, missing]}
   hero=breaks: {competence: [no], agency: [low]}
   attitude=mockery: {likeability_hook: [none], competence: [no], roundness: [flat]}
   attitude=judgement: {likeability_hook: [none], competence: [no]}
   attitude=neutral: {likeability_hook: [none]}
-  support=mood: {inciting_incident: [missing], climax: [weak, missing], causal_chain: [and-then], stakes: [flat], act_stakes: [flat], event_density: [sparse]}
-  support=joke: {stakes: [flat], act_stakes: [flat], turn_reframe: [no]}
+  support=mood: {crisis_choice: [easy, none], inciting_incident: [missing], climax: [weak, missing], causal_chain: [and-then], stakes: [flat], act_stakes: [flat], event_density: [sparse]}
+  support=joke: {crisis_choice: [easy, none], stakes: [flat], act_stakes: [flat], turn_reframe: [no]}
   support=idea: {stakes: [flat], act_stakes: [flat], world_specificity: [thin, generic], specificity: [thin, generic]}
-  support=world: {want_need_gap: [none], event_density: [sparse]}
-  feeling=laughter: {stakes: [flat], act_stakes: [flat]}
+  support=world: {crisis_choice: [easy, none], want_need_gap: [none], event_density: [sparse]}
+  feeling=laughter: {crisis_choice: [easy, none], stakes: [flat], act_stakes: [flat]}
   world=background: {world_specificity: [thin, generic], specificity: [thin, generic], sensory_channels: [visual-only]}
   world=fable: {world_specificity: [thin, generic], specificity: [thin, generic], sensory_channels: [visual-only]}
   world=pressure: {agency: [low]}
