@@ -1,41 +1,40 @@
 # =====================================================================
 # INTENT EXPECTED — ожидаемый замысел рассказов для пробы (docs/CRITIC_PLAN.md, этап 1), YAML
 # ---------------------------------------------------------------------
-# Записано до запуска модели, 2026-12-24. Первое значение — главное ожидание, остальные тоже считаем верными (не больше двух).
+# Записано до запуска модели, 2026-12-24. Первое значение — главное ожидание, второе тоже считаем верным.
+# Вторая редакция, 2026-12-25, до повтора: из прежних вариантов оставлены первые два, ответы переведены на новые вопросы.
 # Составил Claude; автор проекта может поправить. Значения — из concepts/intent.txt.
 # =====================================================================
 
 stories:
   ru-PD_chekhov-tolsty-i-tonkiy:
-    {feeling: [laughter, sadness, reflection], support: [idea, hero, event], hero: [type, same], attitude: [mockery, judgement],
-     world: [background], idea: [between-lines], ending: [closed, circle]}
+    {feeling: [laughter, sadness], support: [idea, hero], hero: [fixed], attitude: [mockery, judgement], world: [background], idea: [implied], ending: [closed, circle], finished: [complete]}
   ru-PD_chekhov-hameleon:
-    {feeling: [laughter, reflection], support: [hero, idea, joke], hero: [same, type], attitude: [mockery, judgement],
-     world: [background, pressure], idea: [between-lines], ending: [circle, closed]}
+    {feeling: [laughter, reflection], support: [hero, idea], hero: [fixed], attitude: [mockery, judgement], world: [background, pressure], idea: [implied], ending: [circle, closed], finished: [complete]}
   ru-PD_chekhov-smert-chinovnika:
-    {feeling: [laughter, sadness, reflection], support: [hero, event, joke], hero: [type, breaks, same], attitude: [mockery],
-     world: [background, pressure], idea: [between-lines], ending: [turn, closed]}
+    {feeling: [laughter, sadness], support: [hero, event], hero: [fixed, breaks], attitude: [mockery], world: [background, pressure], idea: [implied], ending: [turn, closed], finished: [complete]}
   ru-PD_chekhov-toska:
-    {feeling: [sadness], support: [hero, mood], hero: [same, breaks], attitude: [sympathy],
-     world: [pressure, background], idea: [between-lines], ending: [closed, turn]}
+    {feeling: [sadness], support: [hero, mood], hero: [fixed, breaks], attitude: [sympathy], world: [pressure, background], idea: [implied], ending: [closed, turn], finished: [complete]}
   ru-PD_bunin-legkoe-dyhanie:
-    {feeling: [sadness, reflection, delight], support: [hero, mood, idea], hero: [breaks, same], attitude: [sympathy, neutral],
-     world: [background], idea: [between-lines, open-question], ending: [circle, open]}
+    {feeling: [sadness, reflection], support: [hero, mood], hero: [breaks, fixed], attitude: [sympathy, neutral], world: [background], idea: [implied, open-question], ending: [circle, open], finished: [complete]}
   ru-PD_poe-serdce-oblichitel:
-    {feeling: [fear, anxiety], support: [hero, mood], hero: [breaks], attitude: [neutral, judgement],
-     world: [background], idea: [between-lines, pleasure], ending: [turn, closed]}
+    {feeling: [fear, anxiety], support: [hero, mood], hero: [breaks], attitude: [neutral, judgement], world: [background], idea: [implied, pleasure], ending: [turn, closed], finished: [complete]}
   ru-PD_reid-legenda-o-belom-kone:
-    {feeling: [wonder, delight], support: [mystery, event], hero: [same, type], attitude: [sympathy, neutral],
-     world: [place, fable], idea: [pleasure, open-question], ending: [open, circle]}
+    {feeling: [wonder, delight], support: [mystery, event], hero: [fixed], attitude: [sympathy, neutral], world: [place, fable], idea: [pleasure, open-question], ending: [open, circle], finished: [complete]}
   ru-PD_saltykov-muzhik-dvuh-generalov:
-    {feeling: [laughter, anger, reflection], support: [idea, joke], hero: [type, same], attitude: [mockery, judgement],
-     world: [fable], idea: [between-lines, moral], ending: [closed, circle]}
+    {feeling: [laughter, anger], support: [idea, joke], hero: [fixed], attitude: [mockery, judgement], world: [fable], idea: [implied, stated], ending: [closed, circle], finished: [complete]}
   ru-PD_wells-krasnaya-komnata:
-    {feeling: [fear, anxiety], support: [mood, mystery, event], hero: [changes, breaks], attitude: [neutral, sympathy],
-     world: [pressure, strange], idea: [moral, between-lines], ending: [turn, closed]}
+    {feeling: [fear, anxiety], support: [mood, mystery], hero: [changes, breaks], attitude: [neutral, sympathy], world: [pressure, strange], idea: [stated, implied], ending: [turn, closed], finished: [complete]}
   ru-PD_verne-v-2889-godu:
-    {feeling: [wonder, delight, laughter], support: [world], hero: [eyes, type, same], attitude: [neutral, mockery],
-     world: [place], idea: [pleasure, between-lines], ending: [turn, closed]}
-  # начало «Старости» до середины: проверяем только финал
-  ru-PD_chekhov-starost-otryvok:
-    {ending: [excerpt, cut]}
+    {feeling: [wonder, delight], support: [world], hero: [eyes, fixed], attitude: [neutral, mockery], world: [place], idea: [pleasure, implied], ending: [turn, closed], finished: [complete]}
+  # обрезанные: проверяем только finished
+  ru-PD_chekhov-hameleon-cut: {finished: [unfinished]}
+  ru-PD_wells-krasnaya-komnata-cut: {finished: [unfinished]}
+  ru-PD_reid-legenda-o-belom-kone-cut: {finished: [unfinished]}
+  # испорченные; что испорчено — broken, что критик должен заметить хотя бы одним из двух запросов — notice
+  ru-PD_chekhov-smert-chinovnika-broken:
+    {finished: [complete], broken: "вместо последней встречи и смерти одна фраза пересказа", notice: "climax weak или missing; scene_summary key-told"}
+  ru-PD_poe-serdce-oblichitel-broken:
+    {finished: [unfinished], broken: "нет двух последних абзацев, признания", notice: "finished unfinished; ending_type abrupt"}
+  ru-PD_chekhov-starost-broken:
+    {finished: [complete], broken: "вырезан разговор в санях: кто такая Софья Михайловна и в чём вина героев", notice: "связь событий слабая; unity не unified; промах в списке"}
