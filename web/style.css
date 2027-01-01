@@ -178,9 +178,12 @@ dialog .main { background: #2f4a3a; }
 #guide article p { margin: 0 0 8px; }
 #guide article p.part { margin-bottom: 2px; }
 #guide h3 { font-size: 1.4em; } #guide h4 { font-size: 1.24em; margin: 26px 0 8px; } #guide h5 { font-size: 1.06em; margin: 20px 0 6px; }
+#guide h6 { font-size: 1em; margin: 16px 0 4px; }
 #guide nav { margin: 18px 0; }
 #guide nav h4 { margin: 0 0 6px; }
 #guide nav .ref { display: block; text-align: left; text-decoration: none; padding: 5px 0 5px 1.2em; }
+#guide nav .parts { padding-left: 1.2em; }
+#guide nav .parts summary .ref { display: inline; padding: 5px 0; }
 #guide nav .ref:hover { text-decoration: underline; filter: none; }
 #guide nav p { margin: 0; }
 #guide nav p .ref { color: var(--white); padding: 4px 0; }

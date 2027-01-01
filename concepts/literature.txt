@@ -55,7 +55,7 @@ authors:
     folder: sources/pd/gogol
     works:
       - {file: ru-PD_gogol-zapiski-sumasshedshego.txt, covers: [NAR-001, NAR-006, HOK-002, PRS-015, SLI-001, TON-002]}
-      - {file: ru-PD_gogol-viy.txt, covers: [HOR-001, HOR-002, TON-001, BOO-001, GEN-003, IMM-001, PRO-001, PRS-011, STR-002]}
+      - {file: ru-PD_gogol-viy.txt, covers: [HOR-001, HOR-002, TON-001, BOO-001, GEN-003, IMM-001, PRO-001, PRS-011, STR-002, STR-004]}
 
   - name: Александр Пушкин
     folder: sources/pd/pushkin
@@ -134,7 +134,7 @@ authors:
       - {file: ru-PD_london-yaichnaya-afera.txt, covers: [HUM-002, CHR-004, HEI-001, TEN-006]}
       - {file: ru-PD_london-shutniki-na-novom-gibbona.txt, covers: [SAT-002]}
       - {file: ru-PD_london-syn-solntsa.txt, covers: [CHR-009, HOK-001, IMM-001]}
-      - {file: ru-PD_london-oshibka-mirozdaniya.txt, covers: [TEN-001, THM-008]}
+      - {file: ru-PD_london-oshibka-mirozdaniya.txt, covers: [TEN-001, THM-008, STR-004]}
 
   - name: Брет Гарт
     folder: sources/pd/harte

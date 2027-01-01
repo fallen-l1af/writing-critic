@@ -2488,19 +2488,24 @@ class App(tk.Tk):
         def go(n):
             self._guide_go(t, n)
 
-        def fold(n):
-            shut = not int(t.tag_cget(f"items{n}", "elide"))
+        inner = {s["n"]: [i["n"] for i in s["items"] if i["parts"]] for s in contents}
+
+        def fold(n, shut=None):
+            shut = not int(t.tag_cget(f"items{n}", "elide")) if shut is None else shut
             t.tag_configure(f"items{n}", elide=shut)
             t.configure(state="normal")
             at = t.index(f"sec{n}.first")
-            t.insert(f"{at}+1c", "▸" if shut else "▾", ("toc", f"sec{n}"))
+            t.insert(f"{at}+1c", "▸" if shut else "▾", t.tag_names(at))
             t.delete(at)
             t.configure(state="disabled")
+            for i in inner.get(n, []) if shut else []:      # закрыли раздел — закрыть и подстатьи в нём
+                fold(i, True)
 
         t.mark_set("toc", "end-1c")
         t.mark_gravity("toc", "left")
         t.tag_configure("toc", spacing1=3, spacing3=3)
         t.tag_configure("tocitem", foreground=LINK, lmargin1=36, lmargin2=36, spacing1=3, spacing3=3)
+        t.tag_configure("tocpart", foreground=LINK, lmargin1=72, lmargin2=72, spacing1=2, spacing3=2)
         t.insert("end", "Оглавление\n", ("h2",))
         for s in contents:
             n = s["n"]
@@ -2508,8 +2513,15 @@ class App(tk.Tk):
             self._guide_link(t, f"sec{n}", lambda n=n, fn=fold if s["items"] else go: fn(n))
             t.tag_configure(f"items{n}", elide=True)
             for i in [{"title": "Весь раздел", "n": n}] + s["items"] if s["items"] else []:
+                if i.get("parts"):
+                    t.insert("end", "▸", ("tocitem", f"items{n}", f"sec{i['n']}"), " ", ("tocitem", f"items{n}"))
+                    self._guide_link(t, f"sec{i['n']}", lambda n=i["n"]: fold(n))
                 t.insert("end", i["title"] + "\n", ("tocitem", f"items{n}", f"go{n}.{i['n']}"))
                 self._guide_link(t, f"go{n}.{i['n']}", lambda n=i["n"]: go(n))
+                for p in i.get("parts", []):
+                    t.insert("end", p["title"] + "\n", ("tocpart", f"items{i['n']}", f"go{n}.{p['n']}"))
+                    self._guide_link(t, f"go{n}.{p['n']}", lambda n=p["n"]: go(n))
+                t.tag_configure(f"items{i['n']}", elide=True)
         t.insert("end", "\n")
         t.mark_set("toc_end", "end-1c")
         t.mark_gravity("toc_end", "left")
@@ -2589,6 +2601,7 @@ class App(tk.Tk):
         gt.tag_configure("h1", font=("Sans", s + 4, "bold"), spacing1=8, spacing3=4)
         gt.tag_configure("h2", font=("Sans", s + 2, "bold"), spacing1=8, spacing3=4)
         gt.tag_configure("h3", font=("Sans", s + 1, "bold"), spacing1=6)
+        gt.tag_configure("h4", font=("Sans", s, "bold"), spacing1=6)
         gt.tag_configure("bold", font=("Sans", s, "bold"))
         gt.tag_configure("italic", font=("Sans", s, "italic"))
         gt.tag_configure("code", font=("Mono", max(8, s - 2)), background="#101319")
@@ -2604,12 +2617,15 @@ class App(tk.Tk):
         t.tag_configure("h1", font=("Sans", 16, "bold"), spacing1=8, spacing3=4)
         t.tag_configure("h2", font=("Sans", 14, "bold"), spacing1=8, spacing3=4)
         t.tag_configure("h3", font=("Sans", 12, "bold"), spacing1=6)
+        t.tag_configure("h4", font=("Sans", 11, "bold"), spacing1=6)
         t.tag_configure("bold", font=("Sans", 11, "bold"))
         t.tag_configure("italic", font=("Sans", 11, "italic"))
         t.tag_configure("code", font=("Mono", 10), background="#101319")
         t.tag_configure("quote", foreground=MUTED, lmargin1=18, lmargin2=18)
         in_code, heads = False, 0
         names = {c: i for s in contents or [] for i in s["items"] for c in i["codes"]}
+        owner = {k["n"]: i for s in contents or [] for i in s["items"] for k in [i, *i["parts"]]}      # заголовок → его статья
+        steps = {}                                                          # «**Порог.**» в списке статьи — ссылка на подстатью
         for ln in md.split("\n"):
             s = ln.rstrip()
             if s.strip().startswith("```"):
@@ -2625,8 +2641,12 @@ class App(tk.Tk):
                 t.mark_set(f"head{heads}", "end-1c")
                 t.mark_gravity(f"head{heads}", "left")
                 heads += 1
-                tag = "h1" if len(m.group(1)) == 1 else ("h2" if len(m.group(1)) == 2 else "h3")
+                tag = f"h{min(len(m.group(1)), 4)}"
                 self._md_ins(t, m.group(2) + "\n", (tag,))
+                art = owner.get(heads - 1)
+                steps = {f"**{p['title']}.**": p for p in art["parts"]} if art and tag == "h3" else {}
+                if art and tag == "h4":
+                    self._md_ins(t, f"↑ [{art['codes'][0]}]\n", names=names)
                 continue
             if s == "---":
                 continue
@@ -2635,16 +2655,17 @@ class App(tk.Tk):
                 continue
             if s.startswith("- "):
                 s = "• " + s[2:]
-            self._md_ins(t, s + "\n", names=names)
+            self._md_ins(t, s + "\n", names={**names, **steps})
 
     def _md_ins(self, t, s, tags=(), names=None):
         for part in re.split(r"(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`|\[[A-Z]{2,4}-[0-9]{3}\])", s):
             if not part:
                 continue
             extra = ()
-            if names and part[1:-1] in names:           # код статьи в тексте — ссылка с её названием
-                n = names[part[1:-1]]["n"]
-                part, extra = names[part[1:-1]]["title"], ("guideref", f"ref{n}")
+            to = (names or {}).get(part) or (names or {}).get(part[1:-1])
+            if to:                                      # код статьи или шаг с подстатьёй — ссылка с её названием
+                n = to["n"]
+                part, extra = to["title"] + ("." if part.endswith(".**") else ""), ("guideref", f"ref{n}")
                 t.tag_configure("guideref", foreground=LINK)
                 self._guide_link(t, f"ref{n}", lambda n=n: self._guide_go(t, n))
             if part.startswith("**") and part.endswith("**") and len(part) > 4:

@@ -72,10 +72,23 @@ def articles(md):
             for s in contents(md) for i in s["items"] if i["codes"]]
 
 
+def brief(md):
+    """Методичка без подстатей (`####`): критик и голос их пока не видят (D-280)."""
+    return re.sub(r"(?ms)^#### .*?(?=^#{1,3} |^---\s*$|\Z)", "", md)
+
+
+def parts(md):
+    """Подстатьи: [{title, n, owner, section, text}]; owner — название главной статьи."""
+    at = [m.start() for m in re.finditer(r"(?m)^#{1,6}\s+.*\S", md)] + [len(md)]
+    return [{**p, "owner": i["title"], "section": s["title"], "text": re.sub(r"\n+---\s*$", "", md[at[p["n"]]:at[p["n"] + 1]]).strip()}
+            for s in contents(md) for i in s["items"] for p in i["parts"]]
+
+
 def index(md):
     """Статьи для поиска: к названию добавлены жалобы из «Быстрой помощи» (первый раздел), которые на статью ссылаются.
 
-    По нему ищут и окно (`search`), и страница (`findIn` в web/app.js): правила менять вместе.
+    По нему ищут и окно (`search`), и страница (`findIn` в web/app.js): правила менять вместе. Подстатьи — в конце, под именем
+    главной статьи: «Путь героя: порог».
     """
     def flat(s):
         return " " + re.sub(r"[^а-яa-z]+", " ", s.lower().replace("ё", "е"))
@@ -87,7 +100,9 @@ def index(md):
             for c in _CODE.findall(ln):
                 pains[c] = f"{pains.get(c, '')} {topic} {ln[2:].rpartition(': ')[0]}"
     return [{"title": a["title"], "n": a["n"], "head": flat(a["title"]), "body": flat(a["text"]),
-             "pain": flat(" ".join(pains.get(c, "") for c in a["codes"])), "part": flat(a["section"])} for a in articles(md)]
+             "pain": flat(" ".join(pains.get(c, "") for c in a["codes"])), "part": flat(a["section"])} for a in articles(md)] + [
+            {"title": f"{p['owner']}: {p['title'][:1].lower()}{p['title'][1:]}", "n": p["n"], "head": flat(p["title"]), "body": flat(p["text"]),
+             "pain": "", "part": flat(p["owner"])} for p in parts(md)]
 
 
 def search(idx, query, limit=8):
@@ -102,7 +117,7 @@ def search(idx, query, limit=8):
 
 
 def contents(md):
-    """Оглавление методички: [{title, n, items: [{title, n, codes}]}]; n — который это заголовок в тексте (D-251).
+    """Оглавление методички: [{title, n, items: [{title, n, codes, parts: [{title, n}]}]}]; n — который это заголовок в тексте (D-251).
 
     Коды и источники из названий статей убраны: в оглавлении они мешают искать глазами.
     """
@@ -115,7 +130,9 @@ def contents(md):
         elif level == 3 and out:
             name, coded, tail = title.rpartition("]")
             title = re.sub(r"\s*\[[A-Z0-9 ,\-]+(?:\]|$)", "", name + ("" if tail.startswith(" — ") else tail)) if coded else title
-            out[-1]["items"].append({"title": title.replace("*", ""), "n": n, "codes": _CODE.findall(m.group(2))})
+            out[-1]["items"].append({"title": title.replace("*", ""), "n": n, "codes": _CODE.findall(m.group(2)), "parts": []})
+        elif level == 4 and out and out[-1]["items"]:
+            out[-1]["items"][-1]["parts"].append({"title": title, "n": n})
     return out
 
 

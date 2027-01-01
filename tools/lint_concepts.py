@@ -35,6 +35,8 @@ except ImportError:
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 C = os.path.join(ROOT, "concepts")
+sys.path.insert(0, ROOT)
+from critic import guide as _guide  # noqa: E402
 
 
 def load(name):
@@ -425,6 +427,28 @@ def main():
                     errors.append(f"guide: цитаты нет в рассказах: «{q[:60]}»")
                 elif not set(found) & set(named):
                     errors.append(f"guide: цитата не из названного рассказа: «{q[:60]}»")
+    # --- подстатьи (D-280): у каждой свой шаг в списке главной статьи, все части на месте, похожие шаги названы с обеих сторон
+    md, similar = "\n".join(guide), {}
+    arts = {a["title"]: a for a in _guide.articles(md)}
+    for p in _guide.parts(md):
+        name, main = f"guide: подстатья «{p['owner']}: {p['title']}»", arts.get(p["owner"])
+        if not main:
+            errors.append(f"{name}: главная статья без кода")
+            continue
+        if f"- **{p['title']}.**" not in main["text"]:
+            errors.append(f"{name}: нет такого пункта в списке главной статьи")
+        for part in ("Зачем читателю", "Пример", "Частая ошибка", "Вопрос к своему тексту"):
+            if f"\n**{part}.**" not in p["text"]:
+                errors.append(f"{name}: нет части «{part}»")
+        if len(p["text"]) > 1300:
+            errors.append(f"{name}: {len(p['text'])} знаков, предел 1300")
+        alike = _re.search(r"\*\*Похожие шаги\.\*\* (.*)", p["text"])
+        similar.setdefault(main["codes"][0], set()).update(_re.findall(r"\[([A-Z]{2,4}-\d{3})\]", alike[1]) if alike else [])
+    for cid, others in similar.items():
+        for o in others & set(similar):
+            if cid not in similar[o]:
+                errors.append(f"guide:{o}: в подстатьях нет ответной ссылки на похожий шаг из {cid}")
+
     owner = {}
     for cid, terms in (load("guide_terms.txt").get("terms") or {}).items():
         if cid not in articles:

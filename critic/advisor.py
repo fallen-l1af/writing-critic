@@ -75,7 +75,7 @@ NEWS = ("Автор поправил тебя насчёт задумки, и р
 
 def _guide_text():
     try:
-        return GUIDE.read_text(encoding="utf-8")
+        return guide.brief(GUIDE.read_text(encoding="utf-8"))
     except Exception:
         return ""
 

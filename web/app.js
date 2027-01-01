@@ -548,7 +548,7 @@ addEventListener("beforeunload", (e) => { if (busy) e.preventDefault(); });
 // ------------------------------------------------------------ методичка
 function inline(s, refs) {
   return s.split(/(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`|\[[A-Z]{2,4}-\d{3}\])/).map((p) =>
-    refs?.[p.slice(1, -1)] ? refs[p.slice(1, -1)]() : p.length > 4 && p.startsWith("**") ? el("b", "", p.slice(2, -2))
+    refs?.[p] ? refs[p]() : refs?.[p.slice(1, -1)] ? refs[p.slice(1, -1)]() : p.length > 4 && p.startsWith("**") ? el("b", "", p.slice(2, -2))
       : p.length > 2 && p[0] === "*" ? el("i", "", p.slice(1, -1))
         : p.length > 2 && p[0] === "`" ? el("code", "", p.slice(1, -1)) : p);
 }
@@ -561,23 +561,30 @@ function goTo(e) {
   e.scrollIntoView({ block: "start" });
 }
 
-// Оглавление: разделы раскрываются, статья открывается по щелчку. n — который это заголовок в тексте.
+// Оглавление: разделы и статьи с подстатьями раскрываются, статья открывается по щелчку. n — который это заголовок в тексте.
 function contentsOf(list, heads) {
   const go = ({ title, n }) => button(title, () => goTo(heads[n]), "ref");
+  const item = (i) => (i.parts.length ? el("details", "parts", el("summary", "", go(i)), ...i.parts.map(go)) : go(i));
   const part = (s) => (s.items.length
-    ? el("details", "", el("summary", "", s.title), go({ title: "Весь раздел", n: s.n }), ...s.items.map(go)) : el("p", "", go(s)));
+    ? el("details", "", el("summary", "", s.title), go({ title: "Весь раздел", n: s.n }), ...s.items.map(item)) : el("p", "", go(s)));
   return el("nav", "", el("h4", "", "Оглавление"), ...list.map(part));
 }
 
 function renderGuide(md, contents) {
-  const out = [], refs = {};
-  for (const { title, n, codes } of (contents || []).flatMap((s) => s.items))         // код статьи в тексте — ссылка с её названием
-    for (const c of codes) refs[c] = () => link(title, () => goTo(headings()[n]));
+  const out = [], refs = {}, owner = {}, to = (title, n) => () => link(title, () => goTo(headings()[n]));
+  for (const i of (contents || []).flatMap((s) => s.items)) {
+    for (const c of i.codes) refs[c] = to(i.title, i.n);                                // код статьи в тексте — ссылка с её названием
+    for (const k of [i, ...i.parts]) owner[k.n] = i;
+  }
+  let head = -1, steps = {};                                                            // «**Порог.**» в списке статьи — ссылка на подстатью
   for (const ln of md.split("\n").map((s) => s.trimEnd()).filter((s) => s && s !== "---")) {
-    const h = ln.match(/^(#{1,6})\s+(.*)$/);
-    out.push(h ? el(`h${Math.min(h[1].length, 3) + 2}`, "", ...inline(h[2]))
+    const h = ln.match(/^(#{1,6})\s+(.*)$/), level = h ? Math.min(h[1].length, 4) : 0;
+    const art = h && owner[++head];
+    if (h) steps = art && level === 3 ? Object.fromEntries(art.parts.map((p) => [`**${p.title}.**`, to(`${p.title}.`, p.n)])) : {};
+    out.push(h ? el(`h${level + 2}`, "", ...inline(h[2]))
       : ln.startsWith("> ") ? el("blockquote", "", ...inline(ln.slice(2)))
-        : el("p", ln.startsWith("**") ? "part" : "", ...inline(ln.replace(/^- /, "• "), refs)));
+        : el("p", ln.startsWith("**") ? "part" : "", ...inline(ln.replace(/^- /, "• "), { ...refs, ...steps })));
+    if (art && level === 4) out.push(el("p", "part", "↑ ", refs[art.codes[0]]()));
   }
   if (contents) {
     const heads = out.filter((e) => /^H\d$/.test(e.tagName));

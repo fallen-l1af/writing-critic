@@ -285,6 +285,25 @@ class TestInterface(unittest.TestCase):
         self.assertEqual(first("как это сделать"), [])                       # одни служебные слова
         self.assertEqual(first("ывапро"), [])
 
+    def test_guide_parts(self):
+        md = (ROOT / "docs" / "WRITING_GUIDE.md").read_text(encoding="utf-8")
+        heads = [ln for ln in md.split("\n") if ln.startswith("#")]
+        hero = next(i for s in guide.contents(md) for i in s["items"] if "STR-004" in i["codes"])
+        self.assertEqual(len(hero["parts"]), 12)
+        for p in hero["parts"]:
+            self.assertEqual(heads[p["n"]], "#### " + p["title"])
+        found = guide.search(guide.index(md), "порог")[0]
+        self.assertEqual((found["title"], heads[found["n"]]), ("Путь героя: порог", "#### Порог"))
+        self.assertEqual(guide.search(guide.index(md), "путь героя")[0]["title"], "Путь героя")
+        self.assertEqual(guide.search(guide.index(md), "наставник")[0]["title"], "Наставник")       # статья раньше шага
+
+    def test_guide_parts_hidden_from_models(self):
+        """Критик и голос подстатей пока не видят (D-280)."""
+        self.assertNotIn("\n#### ", advisor._guide_text())
+        self.assertNotIn("\n#### ", advisor._pick_sections(["Структура: модели героя", "STR-004"]))
+        self.assertIn("### Путь героя", advisor._guide_context("расскажи про порог в пути героя"))
+        self.assertNotIn("Порог", guide.titles().values())
+
     def test_guide_by_query(self):
         self.assertIn("Подтекст", advisor._guide_context("как написать подтекст?")[:60])
         self.assertTrue(advisor._pick_sections(["§DIA-005"]).startswith("### У каждого своя речь"))
