@@ -315,6 +315,10 @@ class TestInterface(unittest.TestCase):
         self.assertEqual(steps("что делать с концом в трёх актах?"), ["Трёхактная структура: Конец"])
         self.assertEqual(steps("расскажи про прозрение"), [])                                     # есть такая статья
         self.assertEqual(steps("прозрение в семи шагах"), ["Семь шагов истории: Прозрение"])
+        self.assertEqual(steps("расскажи про замок"), ["Хронотоп: Замок"])
+        self.assertEqual(steps("даритель у Проппа"), ["Как устроена волшебная сказка: Даритель"])
+        self.assertEqual(steps("у меня в рассказе есть замок, бой и трагедия"), [])                  # слова, а не вопрос о шаге
+        self.assertEqual(steps("отступление в вехах любовной истории"), ["Вехи любовной истории: Отступление"])
         self.assertEqual(steps("как зовут героя"), [])                                            # «зовут» — не «зов»
         got = advisor._guide_context("расскажи про порог в пути героя", 4000)
         self.assertTrue(got.startswith("### Путь героя\nШаг «Порог»"))

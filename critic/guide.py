@@ -96,11 +96,15 @@ def _named(title, words):
     return bool(need) and all(any(same(t, w) for w in words) for t in need)
 
 
+_ASKED = re.compile(r"(?i)\bпро\b|что так|чем .*отлича|объясн|расскаж|поясн|подробн|\bшаг|\bэтап|методич|стать[яюие]\b|как (?:с?делать|на?писать|показать)|как устро")
+
+
 def steps(md, query, talk=(), limit=2):
     """Подстатьи о шагах, которые названы в реплике (D-281).
 
     Шаг с таким названием бывает в нескольких схемах: берём ту, что названа в реплике, потом ту, о которой шла речь в `talk` (реплики, последние
-    в конце). Схемы нет — только шаг, чьё название ни с чем не спутать: «порог», но не «середина» и не «прозрение».
+    в конце). Схемы нет — только шаг, чьё название ни с чем не спутать: «порог», но не «середина» и не «прозрение». Название из одного слова бывает
+    и просто словом («он едет по дороге»), поэтому без схемы о таком шаге должны именно спросить: «расскажи про дорогу».
     """
     words = re.findall(r"[а-я]{3,}", (query or "").lower().replace("ё", "е"))
     code = {a["title"]: a["codes"][0] for a in articles(md)}
@@ -114,7 +118,8 @@ def steps(md, query, talk=(), limit=2):
             return mine[:limit]
     heads = [re.findall(r"[а-я]{3,}", h.lower().replace("ё", "е")) for h in [*code, *re.findall(r"(?m)^### (.+)$", md.split("\n## ")[1])]]
     alone = [p for p in found if sum(q["title"] == p["title"] for q in found) == 1          # не название статьи и не тема «Быстрой помощи»
-             and not any(_named(p["title"], h) for h in heads)]
+             and not any(_named(p["title"], h) for h in heads)
+             and (len(re.findall(r"[а-яё]{3,}", p["title"].lower())) > 1 or len(words) < 3 or _ASKED.search(query))]
     return alone[:limit]
 
 
