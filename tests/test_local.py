@@ -298,11 +298,29 @@ class TestInterface(unittest.TestCase):
         self.assertEqual(guide.search(guide.index(md), "наставник")[0]["title"], "Наставник")       # статья раньше шага
 
     def test_guide_parts_hidden_from_models(self):
-        """Критик и голос подстатей пока не видят (D-280)."""
+        """Целиком методичка идёт без подстатей, а ссылки — только на главные статьи (D-280)."""
         self.assertNotIn("\n#### ", advisor._guide_text())
         self.assertNotIn("\n#### ", advisor._pick_sections(["Структура: модели героя", "STR-004"]))
-        self.assertIn("### Путь героя", advisor._guide_context("расскажи про порог в пути героя"))
         self.assertNotIn("Порог", guide.titles().values())
+        self.assertEqual(guide.uncoded("В методичке: «Путь героя: порог»."), "В методичке: «Путь героя».")
+
+    def test_guide_step_in_talk(self):
+        """Спросили о шаге — в разговор идёт его подстатья вместо главной статьи (D-281)."""
+        def steps(query, talk=()):
+            return [f"{p['owner']}: {p['title']}" for p in guide.steps(advisor._guide_full(), query, talk)]
+        self.assertEqual(steps("расскажи про порог"), ["Путь героя: Порог"])
+        self.assertEqual(steps("чем порог отличается от первого поворота?"), ["Трёхактная структура: Первый поворот", "Путь героя: Порог"])
+        self.assertEqual(steps("что должно быть в середине?"), [])                                # схема не названа
+        self.assertEqual(steps("а в середине?", ["Критик: возьми трёхактную структуру", "Пользователь: хорошо"]), ["Трёхактная структура: Середина"])
+        self.assertEqual(steps("что делать с концом в трёх актах?"), ["Трёхактная структура: Конец"])
+        self.assertEqual(steps("расскажи про прозрение"), [])                                     # есть такая статья
+        self.assertEqual(steps("прозрение в семи шагах"), ["Семь шагов истории: Прозрение"])
+        self.assertEqual(steps("как зовут героя"), [])                                            # «зовут» — не «зов»
+        got = advisor._guide_context("расскажи про порог в пути героя", 4000)
+        self.assertTrue(got.startswith("### Путь героя\nШаг «Порог»"))
+        self.assertNotIn("[STR-004] —", got)                                                      # главная статья не нужна
+        self.assertIn("Шаг «Порог»", advisor._pick_sections(["«Путь героя: порог»"]))
+        self.assertTrue(advisor._pick_sections(["Наставник"]).startswith("### Наставник [CHR-015]"))
 
     def test_guide_by_query(self):
         self.assertIn("Подтекст", advisor._guide_context("как написать подтекст?")[:60])

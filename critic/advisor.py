@@ -73,11 +73,20 @@ NEWS = ("Автор поправил тебя насчёт задумки, и р
         "правку не зовёшь, даже если оно стоит ниже: скажи, как эту же сцену сделать ещё сильнее при его задумке.")
 
 
-def _guide_text():
+def _guide_full():
     try:
-        return guide.brief(GUIDE.read_text(encoding="utf-8"))
+        return GUIDE.read_text(encoding="utf-8")
     except Exception:
         return ""
+
+
+def _guide_text():
+    return guide.brief(_guide_full())
+
+
+def _step(p):
+    """Подстатья для модели. Ссылка в ответе ведёт на главную статью: подстатьи кода не имеют (D-281)."""
+    return f"### {p['owner']}\nШаг «{p['title']}» из этой статьи. В ответе называй статью «{p['owner']}».\n" + p["text"].split("\n", 1)[1].strip()
 
 
 def _guide_sections():
@@ -93,14 +102,17 @@ def _guide_toc():
 
 
 def _pick_sections(names, limit=3):
-    """Текст запрошенных моделью статей (по коду или названию) либо разделов методички."""
-    arts, secs = guide.articles(_guide_text()), _guide_sections()
+    """Текст запрошенных моделью статей (по коду или названию), шагов («Путь героя: порог») либо разделов методички."""
+    arts, secs, steps = guide.articles(_guide_text()), _guide_sections(), guide.parts(_guide_full())
     got = []
     for want in (names or [])[:limit]:
         w = str(want).lower().strip().lstrip("#§ ").rstrip(". ")
         if not w:
             continue
-        hit = next((a["text"] for a in arts if w.upper() in a["codes"] or w == a["title"].lower()), None) or next(
+        owner, _, step = w.replace("«", "").replace("»", "").rpartition(": ")
+        mine = [p for p in steps if p["title"].lower() == step and (not owner or owner == p["owner"].lower())]
+        hit = next((a["text"] for a in arts if w.upper() in a["codes"] or w == a["title"].lower()), None) or (
+            _step(mine[0]) if len(mine) == 1 else None) or next(
             ("## " + s for s in secs if w in s.split("\n", 1)[0].lower()), None) or next(
             (a["text"] for a in arts if w in a["title"].lower()), None)
         if hit and hit not in got:
@@ -108,15 +120,19 @@ def _pick_sections(names, limit=3):
     return "\n\n".join(got)
 
 
-def _guide_context(query, budget=8000):
-    """Статьи методички под реплику автора: сначала названные своим термином, потом найденные по словам."""
-    md = _guide_text()
+def _guide_context(query, budget=8000, talk=()):
+    """Статьи методички под реплику автора: шаги, о которых он спросил, потом статьи, названные своим термином, потом найденные по словам.
+
+    Спросили о шаге — вместо всей главной статьи идёт его подстатья: точнее и короче (D-281).
+    """
+    md, steps = _guide_text(), guide.steps(_guide_full(), query, talk)
+    owners = {p["owner"] for p in steps}
     arts = guide.articles(md)
     by, at = {c: a for a in arts for c in a["codes"]}, {a["n"]: a for a in arts}
     named = [by[c] for _, _, c in guide.links(query) + guide.refs(query) if c in by]
     out = []
-    for a in named + [at[f["n"]] for f in guide.search(guide.index(md), query)]:
-        if a["text"] not in out and sum(map(len, out)) + len(a["text"]) <= budget:
+    for a in [{"title": "", "text": _step(p)} for p in steps] + named + [at[f["n"]] for f in guide.search(guide.index(md), query)]:
+        if a["title"] not in owners and a["text"] not in out and sum(map(len, out)) + len(a["text"]) <= budget:
             out.append(a["text"])
     return "\n\n".join(out)
 
@@ -166,7 +182,7 @@ def chat(provider, model, concepts, query, persona_text="", limit=5, temperature
     ctx = "\n".join(f"- {c['id']} {c['name']}: {c['essence']}" for c in hits)
     limit_ = getattr(provider, "request_max", None)
     about = not case or set(guide.stems(query)) - set(guide.stems(case_mod.COMMON))          # «расскажи ещё»: статьи нашлись бы наугад
-    found = _guide_context(query, 8000) if about and not (case and limit_) else ""
+    found = _guide_context(query, 8000, history) if about and not (case and limit_) else ""
     system = SYSTEM + ("\n\n---\nПРАВИЛА ПЕРСОНАЖА:\n" + persona_text if persona_text else "")
     if motifs and not (case and sum(ln.startswith("Критик:") for ln in history or []) % 3):       # одна и та же шутка в каждом ответе надоедает
         from .motifs import prompt_block
@@ -190,7 +206,7 @@ def chat(provider, model, concepts, query, persona_text="", limit=5, temperature
     def after(found):
         return (f"{talk}РЕПЛИКА ПОЛЬЗОВАТЕЛЯ: {query}\n\n"
                 + (f"ЧАСТИ ЗАДУМКИ (для поля intent):\n{case_mod.menu()}\n\n" if case else "")
-                + f"ОГЛАВЛЕНИЕ МЕТОДИЧКИ (можно запросить раздел или статью по названию):\n{_guide_toc()}\n\n"
+                + f"ОГЛАВЛЕНИЕ МЕТОДИЧКИ (можно запросить раздел, статью или шаг схемы, например «Путь героя: порог»):\n{_guide_toc()}\n\n"
                 + (f"РЕЛЕВАНТНЫЕ СТАТЬИ:\n{found}\n\n" if found else "")
                 + (f"КОНЦЕПЦИИ (подсказка, если уместны):\n{ctx}\n\n" if ctx else "")
                 + "Ответь JSON по схеме (при необходимости — с полем read_sections).")
@@ -202,7 +218,7 @@ def chat(provider, model, concepts, query, persona_text="", limit=5, temperature
         more = case_mod.fit(case_mod.rest(case, full=not limit_), room)
         pre += more
         if about and limit_:
-            found = _guide_context(query, max(0, min(4000, room - len(more))))
+            found = _guide_context(query, max(0, min(4000, room - len(more))), history)
     tail = after(found)
     was, d = case, ask(system + (TALK if case else ""), pre, tail)
     d = d if isinstance(d, dict) else {}
@@ -226,7 +242,7 @@ def chat(provider, model, concepts, query, persona_text="", limit=5, temperature
             case = case_mod.tell(case, [int(n) for n in told if str(n).isdigit()])
         ids = case_mod.articles(was, case)
         d["reply"] = guide.uncoded(d.get("reply"))
-        d["reply"] = voice.tidy(str(d.get("reply") or ""), case["story"], user, "\n".join([query, _guide_text(), *(history or [])]))
+        d["reply"] = voice.tidy(str(d.get("reply") or ""), case["story"], user, "\n".join([query, _guide_full(), *(history or [])]))
 
     emo = d.get("emotion") if d.get("emotion") in EMOTIONS else "внимательна"
     try:

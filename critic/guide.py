@@ -73,7 +73,7 @@ def articles(md):
 
 
 def brief(md):
-    """Методичка без подстатей (`####`): критик и голос их пока не видят (D-280)."""
+    """Методичка без подстатей (`####`): критик и отзыв их не видят, разговор берёт по одной через `steps` (D-280, D-281)."""
     return re.sub(r"(?ms)^#### .*?(?=^#{1,3} |^---\s*$|\Z)", "", md)
 
 
@@ -82,6 +82,40 @@ def parts(md):
     at = [m.start() for m in re.finditer(r"(?m)^#{1,6}\s+.*\S", md)] + [len(md)]
     return [{**p, "owner": i["title"], "section": s["title"], "text": re.sub(r"\n+---\s*$", "", md[at[p["n"]]:at[p["n"] + 1]]).strip()}
             for s in contents(md) for i in s["items"] for p in i["parts"]]
+
+
+_ENDS = re.compile(r"(?:[аеиоуыэюяйь]|ам|ами|ах|ям|ями|ях|ом|ем|ей|ой|ою|ью|ов|ев|ии|ию|ия|ие|ий|ый|ым|ых|ые|им|их|ая|ую|ое|его|ого|ему|ому|ими|ыми)?")
+
+
+def _named(title, words):
+    """Есть ли в реплике все слова названия, в любом падеже: «порога», «первым поворотом»; «зовут» — не «зов»."""
+    def same(t, w):
+        base = re.sub(r"(?:ый|ий|ой|ая|[аеиоуыюяйь])$", "", t) if len(t) > 3 else t
+        return any(w.startswith(b) and _ENDS.fullmatch(w[len(b):]) for b in {base, re.sub(r"ец$", "ц", base)})
+    need = re.findall(r"[а-я]{3,}", title.lower().replace("ё", "е"))
+    return bool(need) and all(any(same(t, w) for w in words) for t in need)
+
+
+def steps(md, query, talk=(), limit=2):
+    """Подстатьи о шагах, которые названы в реплике (D-281).
+
+    Шаг с таким названием бывает в нескольких схемах: берём ту, что названа в реплике, потом ту, о которой шла речь в `talk` (реплики, последние
+    в конце). Схемы нет — только шаг, чьё название ни с чем не спутать: «порог», но не «середина» и не «прозрение».
+    """
+    words = re.findall(r"[а-я]{3,}", (query or "").lower().replace("ё", "е"))
+    code = {a["title"]: a["codes"][0] for a in articles(md)}
+    found = [p for p in parts(md) if _named(p["title"], words)]
+    if not found:
+        return []
+    for said in [query, *reversed(talk or [])]:
+        about = {c for _, _, c in links(said) + refs(said)}
+        mine = [p for p in found if code[p["owner"]] in about]
+        if mine:
+            return mine[:limit]
+    heads = [re.findall(r"[а-я]{3,}", h.lower().replace("ё", "е")) for h in [*code, *re.findall(r"(?m)^### (.+)$", md.split("\n## ")[1])]]
+    alone = [p for p in found if sum(q["title"] == p["title"] for q in found) == 1          # не название статьи и не тема «Быстрой помощи»
+             and not any(_named(p["title"], h) for h in heads)]
+    return alone[:limit]
 
 
 def index(md):
@@ -158,6 +192,7 @@ def named(codes, gap="\n\n"):
 def uncoded(text):
     """Коды статей в ответе модели → названия, по которым `refs` найдёт статью: «§DIA-005 «У каждого своя речь»», [END-010]."""
     text, names = str(text or ""), titles()
+    text = re.sub(r"«([^«»:]+): [^«»]+»", lambda m: f"«{m.group(1)}»" if m.group(1) in names.values() else m.group(0), text)      # шаг → его статья
     for c in dict.fromkeys(_CODE.findall(text)):
         name, any_code = names.get(c), rf"[\[(]?§?\s*{c}[\])]?"
         if name:
