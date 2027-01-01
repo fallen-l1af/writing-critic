@@ -137,6 +137,12 @@ class TestPlaces(unittest.TestCase):
             self.assertEqual(len(told), 1, level)
         self.assertFalse(focus.same_lines("дед сел", "дед встал"))
 
+    def test_one_scene_is_scolded_once(self):
+        line = "Письмо осталось на столе нераспечатанным"
+        p = plan([bad("stakes", "flat", evidence=line), bad("event_density", "sparse", level="minor", evidence=line)], guess=[])
+        told = [e for b in p["paragraphs"] if b["kind"] in ("weak", "edits", "keep") for x in b["places"] for e in x["found"][:1] if focus.same_lines(e["evidence"], line)]
+        self.assertEqual(len(told), 1)
+
     def test_short_is_under_two_hundred_words(self):
         size = lambda n: len(plan([bad("stakes", "flat")], story="слово " * n)["paragraphs"])      # noqa: E731
         self.assertLessEqual(size(199), 4)

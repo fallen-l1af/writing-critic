@@ -224,7 +224,7 @@ def main():
         for ax, vs in a["found"].items():
             if not flat(vs) <= flat((axes.get(ax) or {}).get("values") or []):
                 errors.append(f"voice: against — в меню нет {ax}={vs}")
-    for kind in ("intent", "strong", "weak", "edits", "keep", "other"):
+    for kind in ("task", "intent", "strong", "weak", "edits", "keep", "other"):
         if len(set(voice["openers"].get(kind) or [])) < 3:
             errors.append(f"voice: openers.{kind} — нужно хотя бы три разных начала")
     facts = voice["facts"]

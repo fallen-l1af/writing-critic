@@ -211,7 +211,7 @@ def plan(script, guess, form, table, story=""):
         pool = pool[WINS:]
 
     praised = {p["theme"] for b in strong for p in b["places"]}
-    liked = [_main(p)["evidence"] for b in strong for p in b["places"]]
+    liked = [_main(p).get("evidence") for b in strong for p in b["places"]] + [_main(p).get("evidence") for p in main]      # и дважды не ругаем
     calm = lambda ps: [p for p in ps if not any(same_lines(_main(p).get("evidence"), q) for q in liked)]      # noqa: E731
     fixes = (rest + calm(light) + calm(p for p in careful if p["theme"] not in praised))[:0 if tiny and main else EDITS]
     trouble = bool(main) and (_main(main[0])["axis"] in table["urgent"] or len(heavy) >= len(wins))

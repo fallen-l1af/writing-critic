@@ -170,7 +170,8 @@ def _brief_rows(case, full):
 def rest(case, full=False):
     """Остальное из разбора, по строке: сначала просто факты о рассказе, потом места, которым не хватило подробного списка."""
     table = load_voice()
-    facts = [f"- {w}{_quote(e, case['story'])}" for e in case.get("neutral") or [] if (w := fact(e, table))]
+    facts = [f"- {w}{_quote(e, case['story'])}" for e in case.get("neutral") or [] if e["axis"] != "genre" and (w := fact(e, table))]
+    facts = list({f.split(" — «")[0]: f for f in reversed(facts)}.values())[::-1]              # жанр уже назван в задумке, одно и то же — один раз
     tail = _brief_rows(case, full)[1]
     return (["ФАКТЫ О РАССКАЗЕ (не хорошо и не плохо; пригодятся, если автор спросит):", *facts] if facts else []) + (
         ["ОСТАЛЬНОЕ ИЗ РАЗБОРА, коротко (номера те же):", *tail] if tail else [])
