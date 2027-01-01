@@ -123,6 +123,10 @@ def whole(quote, story):
     text, quote = " ".join((story or "").split()), " ".join(str(quote or "").split()).strip(" —–-«»„“\"")
     flat = lambda s: s.lower().replace("ё", "е")      # noqa: E731
     at = flat(text).find(flat(quote)) if quote else -1
+    if at < 0 and text and re.search(r"\.{3}|…", quote):                     # критик склеил два места многоточием: берём то, что длиннее
+        parts = [p.strip(" ,;:—–-") for p in re.split(r"\.{3}|…", quote)]
+        real = [p for p in parts if len(p.split()) > 1 and flat(p) in flat(text)]
+        return whole(max(real, key=len), story) if real else quote
     if at < 0 or re.search(r"[.!?…]$", quote):
         return quote
     end = at + len(quote)
@@ -246,10 +250,10 @@ def brief(plan, table, story=""):
             first = [next((x for x in body[1:-1] if x["kind"] == k and x["places"]), None) for k in ("strong", "weak")]
             hint = lambda e, k: "win" in e and table["words"][e["axis"]].get("tell") or _what(k, table, 1)      # noqa: E731 — «герой живой» ничего не говорит, а «чем он удивил» ведёт к сцене
             ahead = [f"{say}: «{piece(x['places'][0]['found'][0].get('evidence'), story)}» (мысль, а не готовая фраза: {hint(x['places'][0]['found'][0], x['places'][0])})"
-                     for x, say in zip(first, ("«меня обрадовало»", "«мне не даёт покоя»")) if x]
+                     for x, say in zip(first, ("«меня обрадовало, что…»", "«мне не даёт покоя, что…»")) if x]
             if ahead and not tiny:
                 lines.append("Намекни, о чём пойдёт речь дальше, одной фразой и без цитат: что сделал герой и чем это тебя обрадовало; какая сцена не даёт тебе покоя и что именно в ней не так. "
-                             "Автор должен сразу понять, о чём речь; подробности — в своих абзацах, другими словами:")
+                             "После «что» доскажи мысль до конца: «сцена с письмом не даёт мне покоя» ничего не говорит. Подробности — в своих абзацах, другими словами:")
                 lines += [f"  • {a}" for a in ahead]
             lines.append("Закончи короткой просьбой к автору, прямо к нему: сказать тебе, если ты промахнулась, — и ты пересмотришь разбор.")
         elif kind == "strong":

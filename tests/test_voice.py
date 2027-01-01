@@ -56,11 +56,16 @@ class TestBrief(unittest.TestCase):
         for fine in ("Вот «на его старом окне краснела» герань.", "Там «Дед сидел».", "«Он запер» и всё."):
             self.assertEqual(voice._unbroken(fine, story), fine)
 
+    def test_glued_quote_gives_its_longer_part(self):
+        story = "В кресле сидит сам дед, старый и седой. У ног его лежит на ковре рыжий пёс."
+        self.assertEqual(voice.piece("сидит сам дед... лежит на ковре рыжий пёс", story), "лежит на ковре рыжий пёс")
+        self.assertEqual(voice.piece("нет такого... и такого нет", story), "нет такого... и такого нет")
+
     def test_hint_says_what_worries(self):
         p = focus.plan({"praise_significant": [], "praise_minor": [], "critique_minor": [], "otherwise": [], "critique_significant": [
             {"facet": "f", "axis": "stakes", "value": "flat", "severity": 1.0, "level": "significant", "evidence": "Дед махнул рукой"}]}, [], {}, TABLE, "Дед махнул рукой. " * 80)
         intent = voice.brief(p, TABLE, "Дед махнул рукой. " * 80).split("АБЗАЦ 2")[0]
-        self.assertRegex(intent, "«мне не даёт покоя»: «Дед махнул рукой» .*" + TABLE["words"]["stakes"]["bad"]["flat"])
+        self.assertRegex(intent, "«мне не даёт покоя, что…»: «Дед махнул рукой» .*" + TABLE["words"]["stakes"]["bad"]["flat"])
 
     def test_invented_line_keeps_other_quotes(self):
         got = voice._own_words("Пусть она скажет: «Море сегодня дышит», и он вспомнит «что-то своё». Вот тут: «Дед махнул ногой сердито».", "Дед махнул рукой.")

@@ -111,7 +111,8 @@ def changes(raw):
 
 
 def _quote(e, story):
-    q = voice.piece(e.get("evidence"))
+    said = str(e.get("evidence") or "")
+    q = voice.piece(said, story if re.search(r"\.{3}|…", said) else "")           # склеенную цитату сверяем с рассказом, остальные не удлиняем: место в памяти дорого
     return f" — «{q}»" if q else ""
 
 
