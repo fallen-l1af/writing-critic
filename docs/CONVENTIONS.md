@@ -483,9 +483,6 @@ advisor= "<id модели советника>"
 temperature = 0.0
 n_runs_min = 2               # n_runs_* записывает и окно (D-251)
 n_runs_max = 5
-
-[output]
-soft_target_sentences = [10, 30]
 ```
 
 Личное — **файл `./user.toml`** (в `.gitignore`, D-209): создаётся окном «Как к тебе обращаться»;
