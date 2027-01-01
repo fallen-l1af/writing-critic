@@ -227,6 +227,16 @@ def main():
     for kind in ("task", "intent", "strong", "weak", "edits", "keep", "other"):
         if len(set(voice["openers"].get(kind) or [])) < 3:
             errors.append(f"voice: openers.{kind} — нужно хотя бы три разных начала")
+    for r in voice["grow"]:
+        bad, ok = menu.get(r["axis"], (set(), set()))
+        if r["value"] not in flat((({**axes, **scales}).get(r["axis"]) or {}).get("values") or []) - bad - ok:
+            errors.append(f"voice: grow — у «{r['axis']}» нет нейтрального ответа «{r['value']}»")
+        said = (voice["words"].get(r["axis"]) or {})
+        if not said.get("ask") or not (said["bad"].get(r["value"]) if isinstance(said.get("bad"), dict) else said.get("bad")) or r["article"] not in allids:
+            errors.append(f"voice: grow — {r['axis']}: нужны слова, ask и существующая статья")
+    for group in voice["once"]:
+        for ax in sorted(set(group) - set(menu)):
+            errors.append(f"voice: once — нет оси «{ax}»")
     facts = voice["facts"]
     for ax in sorted(set(facts) - set(axes) - set(scales) - {"like"}):
         errors.append(f"voice: facts — нет оси «{ax}»")
