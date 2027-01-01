@@ -11,7 +11,7 @@
 
 meta:
   schema: 1
-  updated: 2026-12-24
+  updated: 2027-01-01
   note: >
     Регистр «автор → произведение → путь → покрываемые концепции». Нужен, чтобы
     не дублировать тексты и понимать, чего не хватает. Примеров на концепцию:
@@ -23,18 +23,18 @@ authors:
     folder: sources/pd/chekhov
     works:
       - {file: ru-PD_chekhov-hameleon.txt, covers: [THM-002, dialogue, CHR-001, CHR-006, PAC-001, EDT-003, END-003, IMM-002, SAT-001]}
-      - {file: ru-PD_chekhov-smert-chinovnika.txt, covers: [TEN-008, END-002, HUM-006, NAR-002, STR-001, STR-008, TRG-003, EDT-006, END-009, PRS-012, PRS-017]}
+      - {file: ru-PD_chekhov-smert-chinovnika.txt, covers: [TEN-008, END-002, HUM-006, NAR-002, STR-001, STR-008, TRG-003, EDT-006, END-009, PRS-012, PRS-017, FRY-001]}
       - {file: ru-PD_chekhov-tolsty-i-tonkiy.txt, covers: [THM-002, THM-003, CHR-001, HUM-003, HUM-005, THM-004]}
       - {file: ru-PD_chekhov-loshadinaya-familiya.txt, covers: [HUM-001, END-002, TEN-007, STR-009]}
       - {file: ru-PD_chekhov-hirurgiya.txt, covers: [TEN-004, TEN-002, CHR-003, CHR-002, EDT-001, EDT-004, HUM-004, STR-013, PRS-004]}
       - {file: ru-PD_chekhov-toska.txt, covers: [theme, HOK-001, PRS-009, PRS-010, CHI-001, CHR-003, IMM-005, NAR-005, PRS-014]}
-      - {file: ru-PD_chekhov-pari.txt, covers: [TEN-012, HOK-001, NAR-003, PAR-001, TEN-011, THM-005]}
-      - {file: ru-PD_chekhov-dama-s-sobachkoy.txt, covers: [CHR-001, CHR-003, ROM-002, WLD-002, TEN-004, THM-006, DIA-001, END-008, END-009, IMM-006, NAR-011, PRS-001, ROM-001, STR-005]}
-      - {file: ru-PD_chekhov-chyornyy-monah.txt, covers: [CHR-002, TEN-010, HOR-003, CHR-011, THM-005, DIA-005, EDT-001, FAN-002, THM-006]}
-      - {file: ru-PD_chekhov-palata-6.txt, covers: [TRG-001, TRG-002, HOR-002, STR-006, THM-003, CHR-002, CHR-008, NAR-012]}
+      - {file: ru-PD_chekhov-pari.txt, covers: [TEN-012, HOK-001, NAR-003, PAR-001, TEN-011, THM-005, STR-007]}
+      - {file: ru-PD_chekhov-dama-s-sobachkoy.txt, covers: [CHR-001, CHR-003, ROM-002, WLD-002, TEN-004, THM-006, DIA-001, END-008, END-009, IMM-006, NAR-011, PRS-001, ROM-001, GEN-001]}
+      - {file: ru-PD_chekhov-chyornyy-monah.txt, covers: [CHR-002, TEN-010, HOR-003, CHR-011, THM-005, DIA-005, EDT-001, FAN-002, THM-006, MYT-001]}
+      - {file: ru-PD_chekhov-palata-6.txt, covers: [TRG-001, TRG-002, HOR-002, STR-006, THM-003, CHR-002, CHR-008, NAR-012, STR-003]}
       - {file: ru-PD_chekhov-shvedskaya-spichka.txt, covers: [MYS-001, MYS-002, WLD-001, STR-009, END-010, HIS-001, TEN-004]}
       - {file: ru-PD_chekhov-spat-hochetsya.txt, covers: [HOR-001, PRS-001, END-001, PRS-003, PRS-013]}
-      - {file: ru-PD_chekhov-skuchnaya-istoriya.txt, covers: [NAR-004, PRS-017]}
+      - {file: ru-PD_chekhov-skuchnaya-istoriya.txt, covers: [NAR-004, PRS-017, CHR-001]}
       - {file: ru-PD_chekhov-pripadok.txt, covers: [PRS-004]}
       - {file: ru-PD_chekhov-neschastie.txt, covers: [IMM-002, ROM-005, TEN-010]}
       - {file: ru-PD_chekhov-posle-teatra.txt, covers: [GEN-005, NAR-007, COA-001, IMM-004, NAR-008, PRS-002]}
@@ -49,7 +49,7 @@ authors:
   - name: Александр Куприн
     folder: sources/pd/kuprin
     works:
-      - {file: ru-PD_kuprin-kust-sireni.txt, covers: [theme, ROM-003, ROM-001, CHR-009, GEN-001, RCO-001, ROM-004, STR-010]}
+      - {file: ru-PD_kuprin-kust-sireni.txt, covers: [theme, ROM-003, ROM-001, CHR-009, RCO-001, ROM-004, STR-010, STR-005]}
 
   - name: Николай Гоголь
     folder: sources/pd/gogol
@@ -60,7 +60,7 @@ authors:
   - name: Александр Пушкин
     folder: sources/pd/pushkin
     works:
-      - {file: ru-PD_pushkin-mocart-i-salieri.txt, covers: [TRG-001, TRG-003, TON-001, CHR-014, POL-001]}
+      - {file: ru-PD_pushkin-mocart-i-salieri.txt, covers: [TRG-001, TRG-003, TON-001, CHR-014, POL-001, CHR-001]}
       - {file: ru-PD_pushkin-skupoy-rycar.txt, covers: [TRG-002, TRG-001, CHR-012]}
 
   - name: Иван Бунин
@@ -83,14 +83,14 @@ authors:
     preferred: true
     note: "PD-перевод (Беляев)"
     works:
-      - {file: ru-PD_verne-v-2889-godu.txt, covers: [SFR-001, WLD-002, WLD-001, SFR-002, DIA-004, HUM-004, SPO-001, THM-003]}
+      - {file: ru-PD_verne-v-2889-godu.txt, covers: [SFR-001, WLD-002, WLD-001, SFR-002, DIA-004, HUM-004, SPO-001]}
 
   - name: Эдгар Аллан По
     folder: sources/pd/poe
     preferred: true
     note: "PD-перевод (Михаловский)"
     works:
-      - {file: ru-PD_poe-serdce-oblichitel.txt, covers: [NAR-001, HOR-001, HOR-002, GEN-003, IMM-004, CHR-006, HIS-001, HOK-001, NAR-002, STR-014, TEN-009, TEN-014, TON-001]}
+      - {file: ru-PD_poe-serdce-oblichitel.txt, covers: [NAR-001, HOR-001, HOR-002, GEN-003, IMM-004, CHR-006, HOK-001, NAR-002, STR-014, TEN-009, TEN-014, TON-001]}
 
   - name: Говард Филлипс Лавкрафт
     folder: sources/local/lovecraft
@@ -105,9 +105,9 @@ authors:
     preferred: true
     note: "PD-переводы (Богораз, Носович, Азов)"
     works:
-      - {file: ru-PD_wells-ostrov-epiornisa.txt, covers: [SFR-001, WLD-001, WLD-002, FAN-001, HUM-006, PAC-003, STR-013, SUR-001, TIM-001]}
-      - {file: ru-PD_wells-babochka.txt, covers: [HOR-003, TON-001, CHR-011, PAC-001, STR-007, TON-003]}
-      - {file: ru-PD_wells-katastrofa.txt, covers: [SFR-001, CHR-001, PRS-005]}
+      - {file: ru-PD_wells-ostrov-epiornisa.txt, covers: [SFR-001, WLD-001, WLD-002, FAN-001, HUM-006, PAC-003, STR-013, SUR-001, TIM-001, BOO-001]}
+      - {file: ru-PD_wells-babochka.txt, covers: [HOR-003, TON-001, CHR-011, PAC-001, TON-003, CHR-001]}
+      - {file: ru-PD_wells-katastrofa.txt, covers: [SFR-001, CHR-001, PRS-005, STR-006]}
       - {file: ru-PD_wells-krasnaya-komnata.txt, covers: [HOR-001, GOT-001, STR-011, THR-001, WEI-001]}
       - {file: ru-PD_wells-neopytnoe-prividenie.txt, covers: [HOR-003, HUM-006, NAR-009, CHR-013, FRY-001, GEN-004, MAG-001]}
 
@@ -115,7 +115,7 @@ authors:
     folder: sources/pd/lermontov
     note: "«Маскарад» (пьеса, собрана из действий I–IV)"
     works:
-      - {file: ru-PD_lermontov-maskarad.txt, covers: [TRG-001, TRG-002, IMG-001, MEL-001, NOI-001, STR-003, TEN-013]}
+      - {file: ru-PD_lermontov-maskarad.txt, covers: [TRG-001, TRG-002, IMG-001, MEL-001, NOI-001, TEN-013, BOO-001]}
 
   - name: Марк Твен
     folder: sources/pd/twain
@@ -128,9 +128,9 @@ authors:
     folder: sources/pd/london
     note: "PD-переводы (Львовский, Заяицкий, Оречкина, Коваленская)"
     works:
-      - {file: ru-PD_london-tam-gde-rashhodyatsya-dorogi.txt, covers: [ROM-005, IMM-003, ROM-002, STR-015, WES-001]}
+      - {file: ru-PD_london-tam-gde-rashhodyatsya-dorogi.txt, covers: [ROM-005, IMM-003, ROM-002, STR-015, WES-001, CHR-001]}
       - {file: ru-PD_london-sila-silnyh.txt, covers: [END-007, NAR-009, THM-002, DYS-001, THM-007, WAR-001]}
-      - {file: ru-PD_london-vkus-myasa.txt, covers: [END-003, STR-004, ADV-001, CHR-015, HDF-001]}
+      - {file: ru-PD_london-vkus-myasa.txt, covers: [END-003, STR-004, ADV-001, CHR-015, HDF-001, CHR-001]}
       - {file: ru-PD_london-yaichnaya-afera.txt, covers: [HUM-002, CHR-004, HEI-001, TEN-006]}
       - {file: ru-PD_london-shutniki-na-novom-gibbona.txt, covers: [SAT-002]}
       - {file: ru-PD_london-syn-solntsa.txt, covers: [CHR-009, HOK-001, IMM-001]}
@@ -157,7 +157,7 @@ authors:
     folder: sources/pd/reid
     note: "PD-перевод"
     works:
-      - {file: ru-PD_reid-legenda-o-belom-kone.txt, covers: [ADV-001, AUD-001, MYT-001]}
+      - {file: ru-PD_reid-legenda-o-belom-kone.txt, covers: [ADV-001, AUD-001]}
 
   - name: Амброз Бирс
     folder: sources/pd/bierce

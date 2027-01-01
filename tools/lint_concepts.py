@@ -42,6 +42,13 @@ def load(name):
         return yaml.safe_load(f)
 
 
+def _same_title(said, title):
+    """Названия совпадают с точностью до окончаний: «Вкусе мяса» — это «Вкус мяса»."""
+    a, b = said.split(), title.split()
+    return len(a) == len(b) and all(
+        x[:max(2, min(len(x), len(y)) - 2)] == y[:max(2, min(len(x), len(y)) - 2)] for x, y in zip(a, b))
+
+
 def main():
     errors, warnings = [], []
     concepts = load("concepts.txt")
@@ -400,15 +407,24 @@ def main():
     # --- цитаты в строках «Пример» есть в рассказах дословно (D-254)
     def flat(t):
         return _re.sub(r"[^а-яѣіѳѵa-z0-9]+", " ", t.lower().replace("ё", "е")).strip()
-    texts = " ".join(flat(open(os.path.join(ROOT, "concepts", "fixtures", fx), encoding="utf-8").read())
-                     for fx in fixtures if os.path.exists(os.path.join(ROOT, "concepts", "fixtures", fx)))
-    texts += " " + flat(" ".join(str(f.get("title")) for f in yaml.safe_load(
-        open(os.path.join(C, "fixtures", "manifest.txt"), encoding="utf-8")).get("fixtures", [])))
+    titles = {str(f["file"]): flat(str(f.get("title"))) for f in yaml.safe_load(
+        open(os.path.join(C, "fixtures", "manifest.txt"), encoding="utf-8")).get("fixtures", [])}
+    stories = {fx: flat(open(os.path.join(ROOT, "concepts", "fixtures", fx), encoding="utf-8").read())
+               for fx in titles if os.path.exists(os.path.join(ROOT, "concepts", "fixtures", fx))}
     for ln in guide:
         if ln.startswith("**Пример.**"):
+            # цитата обязана быть из рассказа, который назван в этой же строке (D-279)
+            quoted = [flat(q) for q in _re.findall(r"«([^»]+)»", ln)]
+            named = [fx for fx, t in titles.items() if fx in stories and any(_same_title(q, t) for q in quoted)]
             for q in _re.findall(r"«([^»]{30,})»", ln):
-                if not all(flat(part) in texts for part in q.split(" … ")):
+                if flat(q) in titles.values():
+                    continue
+                parts = [flat(part) for part in q.split(" … ")]
+                found = [fx for fx, t in stories.items() if all(part in t for part in parts)]
+                if not found:
                     errors.append(f"guide: цитаты нет в рассказах: «{q[:60]}»")
+                elif not set(found) & set(named):
+                    errors.append(f"guide: цитата не из названного рассказа: «{q[:60]}»")
     owner = {}
     for cid, terms in (load("guide_terms.txt").get("terms") or {}).items():
         if cid not in articles:

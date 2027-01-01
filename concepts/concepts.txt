@@ -798,7 +798,7 @@ concepts:
     source: Story Circle (по мотивам Кэмпбелла)
     tags: "facet=architecture; kind=model; family=story-circle; scale=short,novella,feature,tv; genre=universal; fit=recommended; detect=llm; transfer=high; evidence=helpful; origin=screenwriting"
     essence: >
-      Восемь шагов: комфорт → желание → вход в новое → поиск → подстройка → цена →
+      Восемь шагов: комфорт → желание → вход в новое → поиск и подстройка → находка → цена →
       возврат → изменение. Компактная и «человеческая» версия мономифа.
     apply: >
       - Есть ли зона комфорта и явное желание?
