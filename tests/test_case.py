@@ -68,6 +68,7 @@ class TestCase(unittest.TestCase):
         self.assertNotIn("[задумчива]", text)
         for part in ("ТВОЙ ОТЗЫВ", "ЗАДУМКА", "С ЧЕГО НАЧАТЬ ПРАВКУ", "ЕЩЁ НЕ СКАЗАНО", "НА МЕСТЕ", "почему важно:", "что сделать:"):
             self.assertIn(part, text)
+        self.assertRegex(case.brief(make()), r"ГЛАВНЫЕ МЕСТА ДЛЯ ПРАВКИ.*\n1\. .+Придумать: ")      # и то, о чём уже сказано в отзыве
         bad, good = text.split("ЧТО УДАЛОСЬ")
         self.assertIn("не становится страшнее", bad)
         self.assertNotIn("первая строка сразу цепляет", bad)
@@ -238,6 +239,7 @@ class TestTalk(unittest.TestCase):
         self.assertEqual(reply, "Есть «У каждого своя речь», и ещё (в методичке: «Мелодрама»). Или «Подтекст». Круто, что уточнил(а)! Ты прав(а), решай сам(а).")
         self.assertEqual([c for _, _, c in advisor.guide.refs(reply)], ["DIA-005", "MEL-001", "DIA-001"])
         self.assertEqual(advisor.guide.uncoded("В §Тема говорится"), "В разделе «Тема» говорится")
+        self.assertEqual(advisor.guide.uncoded("А в §Решающем выборе герой сам"), "А в статье «Решающий выбор» герой сам")
 
     def test_old_chat_and_no_story(self):
         m = Model({"reply": "Привет!"}, {"reply": "Помню."})

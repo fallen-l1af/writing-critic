@@ -76,12 +76,21 @@ const pause = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
 const size = (messages) => messages.reduce((n, m) => n + m.content.length, 0);      // как size в critic/provider.py
 
+// «Ответь по своим раздумьям», как finishing в critic/provider.py: длиннее предела сервиса — без рассказа и без повторов в конце раздумий.
+function closing(question, thoughts, { words, must, most, spare, spareWords }) {
+  const ask = (messages, notes, say) => [...messages, { role: "assistant", content: notes }, { role: "user", content: say }];
+  const full = ask(question.messages, thoughts, words);
+  if (!most || size(full) <= most) return full;
+  const notes = thoughts.slice(0, Math.max(0, most - size(spare) - spareWords.length));
+  return decided(must, notes) ? ask(spare, notes, spareWords) : null;
+}
+
 // tell: что сейчас с этим запросом — видно в строке ожидания.
-async function ask({ url, headers, body: question, timeout, retries, finish: words, must, longer, most }, tell) {
+async function ask({ url, headers, body: question, timeout, retries, finish: words, must, longer, most, spare, spareWords }, tell) {
   const waits = retries ? [10, 20, 30, 30, 60, 60, 60] : [];     // как BUSY_WAITS в critic/provider.py
   const finishWaits = retries ? [20, 40] : [];                    // как FINISH_WAITS
   const same = url + JSON.stringify(question);
-  let body = cured.get(same) || question, heat = body.temperature, circles = 0, finish = null, lucky = false;
+  let body = cured.get(same) || question, heat = body.temperature, circles = 0, finish = null, lucky = false, notes = null;
   for (let attempt = 0; ; attempt++) {
     const res = await post(url, headers, body, timeout, tell);
     const pauses = body === finish && heat !== undefined ? finishWaits : waits;
@@ -100,13 +109,12 @@ async function ask({ url, headers, body: question, timeout, retries, finish: wor
     if (body === finish && (res.data ? !complete(res.data) : /^HTTP 4(00|29)/.test(res.error)))     // не умеет отвечать без раздумий или не принял их
       Object.assign(res, { data: null, error: "модель ходит по кругу в раздумьях", again: true, circle: true });
     if ((res.circle || res.cut || res.broken && must.length) && !finish && res.thoughts && decided(must, res.thoughts)
-        && (!most || size(question.messages) + res.thoughts.length + words.length <= most)) {      // длиннее сервис не примет: сразу спрашиваем заново
+        && (notes = closing(question, res.thoughts, { words, must, most, spare, spareWords }))) {
       tell(res.circle ? "модель пошла по кругу, прошу ответить по её раздумьям"
         : res.cut ? "ответ оборвался, прошу дописать его по готовым раздумьям"
         : "связь оборвалась, прошу ответить по готовым раздумьям");
       lucky = !res.circle;                            // после обрыва это случай, а не лекарство от круга: не запоминаем
-      body = finish = { ...question, reasoning_effort: "none", messages: [...question.messages,
-        { role: "assistant", content: res.thoughts }, { role: "user", content: words }] };
+      body = finish = { ...question, reasoning_effort: "none", messages: notes };
       await pause(1500);
       attempt--;
       continue;

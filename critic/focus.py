@@ -187,6 +187,11 @@ def _order(strong, weak, trouble):
     return strong + weak
 
 
+def _keep(pool, chosen, liked, story):
+    """Что просить беречь: удача, которую ещё не хвалили; нет такой — главная."""
+    return next((p for p in pool if not any(one_place(_main(p).get("evidence"), q, story) for q in liked)), None) or next(iter(chosen), None)
+
+
 def _growth(neutral, table, themes, fill):
     """Что можно сделать сильнее: нейтральные ответы критика из таблицы `grow`, важные сверху; мелочи — только с fill."""
     have = {(i["axis"], str(i["value"])): i for i in neutral if (i.get("evidence") or "").strip()}
@@ -254,8 +259,8 @@ def plan(script, guess, form, table, story="", neutral=()):
     if any(p not in careful for p in fixes):
         body.append({"kind": "edits", "places": fixes})
     elif not (tiny and main):                                                      # править почти нечего: беречь лучшее
-        body.append({"kind": "keep", "places": (fixes + counted)[:1], "keep": next(iter(chosen), None), "defend": _defend(script, other, table, mute)})
-    used = {id(p) for b in body for p in b["places"]}
+        body.append({"kind": "keep", "places": (fixes + counted)[:1], "keep": _keep(pool, chosen, liked, story), "defend": _defend(script, other, table, mute)})
+    used = {id(p) for b in body for p in [*b["places"], b.get("keep")]}
     left = [p for p in heavy + light + careful + growth + counted + serving + others if id(p) not in used]
     spoken = {p["theme"] for b in body for p in b["places"]}
     unsaid = [p for p in left if p in rest]

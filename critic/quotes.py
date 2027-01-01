@@ -10,7 +10,7 @@ import random
 import re
 
 from .knowledge import (author_folder, load_examples, load_examples_local, load_labels,
-                        load_literature, load_manifest, load_quotes, preferred_folders)
+                        load_literature, load_manifest, load_quotes, load_voice, preferred_folders)
 
 QUOTES_MAX = 3           # на отзыв
 LEN_MIN, LEN_MAX = 20, 220
@@ -82,18 +82,21 @@ def for_bubble(quotes, preferred=None, rng=None):
 def attach(plan, quotes, preferred=None, story="", seed=""):
     """Прикрепить цитаты к абзацам плана (critic/focus.py): слабые места, потом правки (если там нет совета), и к похвале, если цитат меньше двух.
 
-    Не больше QUOTES_MAX на отзыв (автор, 2026-12-25), одной на абзац и одной на крошечный рассказ. Подходящей по оси нет — цитат меньше.
+    Не больше QUOTES_MAX на отзыв (автор, 2026-12-25), одной на абзац и двух на крошечный рассказ. Подходящей по оси нет — цитат меньше. К похвале — только
+    приём, который виден в одной фразе (`visible` в voice.txt): «герой живой» одной строкой не покажешь, и цитата ложилась ни к чему (D-277).
     Порядок: приоритетные авторы → не звучавший автор → сила находки → quotes.txt раньше примеров; равные разводит хеш текста (I1)."""
     preferred = set(preferred if preferred is not None else preferred_folders())
-    story, body = _norm(story), plan["paragraphs"]
+    story, body, visible = _norm(story), plan["paragraphs"], load_voice()["visible"]
     of = lambda kind: [b for b in body if b["kind"] == kind]      # noqa: E731
-    picked, most = [], 1 if plan.get("tiny") else QUOTES_MAX
+    picked, most = [], 2 if plan.get("tiny") else QUOTES_MAX
     for b in of("weak") + (of("edits") if not plan.get("advice") else []) + of("strong")[:2]:      # к похвале цитата ложится хуже всего
         if b["kind"] == "strong" and len(picked) > 1:
             break
         used = {q["author"] for _, _, q in picked}
         joy = b["kind"] == "strong"                                    # для похвалы годится любая удача абзаца: иначе у всех рассказов одна и та же цитата
         said = [(0 if joy else i, e) for i, e in enumerate(e for p in b["places"] for e in p["found"][:2 if joy else None])]
+        if joy:
+            said = [(i, e) for i, e in said if e["axis"] in visible]
         fit = [(i, e, q) for i, e in said for q in quotes
                if (e["facet"], e["axis"]) in q["axes"] and q["text"] not in story and all(q is not p[2] for p in picked)]
         if fit and len(picked) < most:

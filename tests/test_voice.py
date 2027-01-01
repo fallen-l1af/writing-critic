@@ -60,11 +60,24 @@ class TestBrief(unittest.TestCase):
         p = focus.plan({"praise_significant": [], "praise_minor": [], "critique_minor": [], "otherwise": [], "critique_significant": [
             {"facet": "f", "axis": "stakes", "value": "flat", "severity": 1.0, "level": "significant", "evidence": "Дед махнул рукой"}]}, [], {}, TABLE, "Дед махнул рукой. " * 80)
         intent = voice.brief(p, TABLE, "Дед махнул рукой. " * 80).split("АБЗАЦ 2")[0]
-        self.assertIn("«мне не даёт покоя»: " + TABLE["words"]["stakes"]["bad"]["flat"], intent)
+        self.assertRegex(intent, "«мне не даёт покоя»: «Дед махнул рукой» .*" + TABLE["words"]["stakes"]["bad"]["flat"])
 
     def test_invented_line_keeps_other_quotes(self):
         got = voice._own_words("Пусть она скажет: «Море сегодня дышит», и он вспомнит «что-то своё». Вот тут: «Дед махнул ногой сердито».", "Дед махнул рукой.")
         self.assertEqual(got, "Пусть она скажет: „Море сегодня дышит“, и он вспомнит что-то своё. Вот тут: Дед махнул ногой сердито.")
+
+    def test_gender_of_unknown_author(self):
+        for said, want in (("Готов к безумной идее?", "Готов(а) к безумной идее?"), ("Ну что, ты готов услышать её?", "Ну что, ты готов(а) услышать её?"),
+                           ("Всё, что обещала в начале, сбылось.", "Всё, что обещал(а) в начале, сбылось."), ("Дед был готов к буре. Он ждал.", "Дед был готов к буре. Он ждал."),
+                           ("Всё, что обещал в начале рассказ, сбылось.", "Всё, что обещал в начале рассказ, сбылось.")):
+            self.assertEqual(voice.no_gender(said, {"gender": "n"}), want)
+            self.assertEqual(voice.no_gender(said, {"gender": "f"}), said)
+
+    def test_openers_do_not_address_the_author(self):
+        """Начало абзаца не знает ни пола автора, ни «ты» или «вы»: «готов ли автор» выходило мужским родом."""
+        for kind, ways in TABLE["openers"].items():
+            for w in ways:
+                self.assertNotRegex(w, r"(?i)\bготов\b|\bавтор(?! возьмётся)", kind)
 
     def test_whole_scene_is_not_a_quote(self):
         scene = "Дед сидел у окна. Чайник давно остыл, а он всё смотрел на дорогу. По ней никто не шёл, и снег на ней лежал ровный, как скатерть."
@@ -80,7 +93,7 @@ class TestBrief(unittest.TestCase):
         ask = p.seen[0][1]["content"]
         self.assertEqual(len(re.findall(r"(?m)^АБЗАЦ \d", ask)), len(pl["paragraphs"]))
         for part in ("Старик сидел на причале.", "с героем всё случается", "какое решение герой примет сам", "ЗАДАНИЕМ", "нажать кнопку «Поболтать»",
-                     "если промахнулась", "Не цитируй писателей по памяти"):
+                     "если ты промахнулась", "Не цитируй писателей по памяти"):
             self.assertIn(part, ask)
         self.assertNotRegex(re.sub("«[^»]*»", "", ask.split("ПЛАН ОТЗЫВА")[1]), r"[a-z]+_[a-z]+|\b[A-Z]{3}-\d")           # коды голос повторил бы в отзыве
 

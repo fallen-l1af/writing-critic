@@ -111,7 +111,11 @@ class TestPlaces(unittest.TestCase):
     def test_no_flaws_means_keep_the_best(self):
         p = plan()
         self.assertIsNone(p["task"])
-        self.assertEqual(p["paragraphs"][-2]["keep"], p["paragraphs"][1]["places"][0])
+        kept, praised = p["paragraphs"][-2]["keep"], [x for b in p["paragraphs"] if b["kind"] == "strong" for x in b["places"]]
+        self.assertNotIn(kept, praised)                                       # беречь просим то, что ещё не хвалили
+        self.assertNotIn(kept, p["left"])
+        few = plan(praise=PRAISE[:3])
+        self.assertEqual(few["paragraphs"][-2]["keep"], few["paragraphs"][1]["places"][0])      # хвалить больше нечего — главное
 
     def test_what_the_intent_explains_is_defended(self):
         off = [{**bad("crisis_choice", "none"), "excuse": ["hero=fixed"]}, {**bad("roundness", "flat"), "excuse": ["hero=fixed"]},

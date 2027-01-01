@@ -150,6 +150,9 @@ def uncoded(text):
         text = re.sub(rf"§\s*«?{re.escape(name)}»?", f"«{name}»", text)
     for name in sections() if "§" in text else ():                       # «В §Тема говорится» → «В разделе «Тема» говорится»
         text = re.sub(rf"(\b[Вв]\s+)?§\s*«?{re.escape(name)}\b»?", lambda m: (m.group(1) or "") + ("разделе " if m.group(1) else "") + f"«{name}»", text)
+    for name in sorted(set(names.values()), key=len, reverse=True) if "§" in text else ():      # «в §Решающем выборе»: название просклоняли
+        words = r"\s+".join(re.escape(w[:max(4, len(w) - 3)]) + r"\w{0,4}\b" for w in re.findall(r"\w+", name))
+        text = re.sub(rf"(\b[Вв]\s+)?§\s*«?{words}»?", lambda m: (f"{m.group(1)}статье " if m.group(1) else "") + f"«{name}»", text)
     return text
 
 

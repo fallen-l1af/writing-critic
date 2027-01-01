@@ -40,6 +40,9 @@ CIRCLE_TAIL, CIRCLE_TIMES, CIRCLE_STEP, CIRCLE_TRIES = 200, 4, 0.1, 5
 FINISH = ("Обдумывание закончено, твои заметки — выше. Больше ничего не обдумывай и не проверяй: сразу напиши по ним "
           "окончательный ответ, полностью и в том виде, о котором тебя просили. Если нужны цитаты, приведи их дословно "
           "из исходного текста, даже когда в заметках их нет.")
+FINISH_SPARE = ("Обдумывание закончено, твои заметки — выше. Больше ничего не обдумывай и не проверяй: сразу напиши по ним "
+                "окончательный ответ, полностью и в том виде, о котором тебя просили. Цитаты бери дословно из заметок.")
+_STORY = re.compile(r'ТЕКСТ:\n"""\n.*\n"""', re.S)
 _thinkers, _cured = set(), {}
 _limits = {}             # (адрес, модель) → сколько знаков примет сервис: просьбу длиннее он всё равно отвергнет
 # Разбор сорвался, а часть ответов судьи пришла: повтор возьмёт их готовыми и спросит только сорвавшееся (D-264).
@@ -109,16 +112,22 @@ def limit_of(url, body):
     return _limits.get((url, body.get("model")))
 
 
-def fits(url, body):
-    """Примет ли сервис такой длинный запрос: рассказ вместе с раздумьями бывает больше предела (D-276)."""
-    most = limit_of(url, body)
-    return not most or size(body["messages"]) <= most
+def without_story(messages):
+    """Вопрос критику без текста рассказа: цитаты уже выписаны в раздумьях (D-277)."""
+    return [{**m, "content": _STORY.sub("ТЕКСТ убран, нужные места — в заметках.", str(m.get("content") or ""))} for m in messages]
 
 
-def finishing(body, thoughts):
-    """Запрос «ответь по своим раздумьям»."""
-    return {**body, "reasoning_effort": "none", "messages": [
-        *body["messages"], {"role": "assistant", "content": thoughts}, {"role": "user", "content": FINISH}]}
+def finishing(url, body, thoughts):
+    """Запрос «ответь по своим раздумьям». Длиннее предела сервиса — без рассказа и без повторов в конце раздумий; всё равно не влез или
+    решённое потерялось — None: спрашиваем заново."""
+    ask = lambda messages, notes, words: {**body, "reasoning_effort": "none", "messages": [      # noqa: E731
+        *messages, {"role": "assistant", "content": notes}, {"role": "user", "content": words}]}
+    full, most = ask(body["messages"], thoughts, FINISH), limit_of(url, body)
+    if not most or size(full["messages"]) <= most:
+        return full
+    spare = without_story(body["messages"])
+    notes = thoughts[:max(0, most - size(spare) - len(FINISH_SPARE))]
+    return ask(spare, notes, FINISH_SPARE) if decided(body, notes) else None
 
 
 def _complete(data):
@@ -168,9 +177,9 @@ def _post(url, headers, body, timeout, retries):
             note = "модель пошла по кругу" if circled else note
         except Circle as e:
             last, circled, note = ProviderError(str(e)), True, "модель пошла по кругу"
-            if finish is None and e.thoughts and decided(question, e.thoughts) and fits(url, finishing(question, e.thoughts)):
+            if finish is None and e.thoughts and decided(question, e.thoughts) and (more := finishing(url, question, e.thoughts)):
                 tell("модель пошла по кругу, прошу ответить по её раздумьям")
-                body = finish = finishing(question, e.thoughts)
+                body = finish = more
                 time.sleep(1.5)
                 continue
         except Cut as e:
@@ -178,9 +187,9 @@ def _post(url, headers, body, timeout, retries):
                 tell("готово")
                 return e.data
             last, circled, note = ProviderError(str(e)), True, "ответ оборвался"
-            if finish is None and decided(question, e.thoughts) and fits(url, finishing(question, e.thoughts)):
+            if finish is None and decided(question, e.thoughts) and (more := finishing(url, question, e.thoughts)):
                 tell("ответ оборвался, прошу дописать его по готовым раздумьям")
-                body = finish = finishing(question, e.thoughts)
+                body = finish = more
                 lucky = True
                 time.sleep(1.5)
                 continue
@@ -191,9 +200,9 @@ def _post(url, headers, body, timeout, retries):
                 continue
         except Broken as e:
             last = ProviderError(f"Сбой запроса: {e}")
-            if finish is None and judged and decided(question, e.thoughts) and fits(url, finishing(question, e.thoughts)):
+            if finish is None and judged and decided(question, e.thoughts) and (more := finishing(url, question, e.thoughts)):
                 tell("связь оборвалась, прошу ответить по готовым раздумьям")
-                body = finish = finishing(question, e.thoughts)
+                body = finish = more
                 lucky = True
                 time.sleep(1.5)
                 continue

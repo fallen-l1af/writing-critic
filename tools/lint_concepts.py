@@ -237,6 +237,8 @@ def main():
     for group in voice["once"]:
         for ax in sorted(set(group) - set(menu)):
             errors.append(f"voice: once — нет оси «{ax}»")
+    for ax in sorted(set(voice["visible"]) - set(menu)):
+        errors.append(f"voice: visible — нет оси «{ax}»")
     facts = voice["facts"]
     for ax in sorted(set(facts) - set(axes) - set(scales) - {"like"}):
         errors.append(f"voice: facts — нет оси «{ax}»")

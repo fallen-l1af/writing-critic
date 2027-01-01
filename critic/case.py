@@ -42,7 +42,7 @@ def make(script, guess, form, story, plan, review, notes, items):
             if k in KEEP:
                 out[k] = " ".join(str((v.get(str(e["value"])) if isinstance(v, dict) else v) or "").split())
         return out
-    said = [e["axis"] for b in plan["paragraphs"] for p in b["places"] for e in p["found"][:2]] if review else []
+    said = [e["axis"] for b in plan["paragraphs"] for p in [*b["places"], b.get("keep")] if p for e in p["found"][:2]] if review else []
     told = {(e["axis"], str(e["value"])) for k in script for e in (script[k] if isinstance(script[k], list) else ()) if isinstance(e, dict) and "axis" in e}
     return {"story": story, "review": review, "form": {k: form.get(k) for k in ("scale", "genre")}, "guess": guess, "said": said,
             "facts": [{**{k: i[k] for k in ("axis", "value", "evidence")}, "concepts": [(notes.get(i["axis"]) or {}).get("article", "")]} for i in items if i["axis"] in watch],
@@ -232,7 +232,13 @@ def brief(case, full=False):
     gaps = _against(case)
     if gaps:
         out.append("ЗАДУМАНО ОДНО, А В ТЕКСТЕ ДРУГОЕ (важнее всего остального):\n" + "\n".join(f"- {a['words']}{_quote(f, case['story'])}" for a, f in gaps))
-    task = _plan(case, script)["task"]
+    plan = _plan(case, script)
+    task, main = plan["task"], [p for kind in ("weak", "edits") for b in plan["paragraphs"] if b["kind"] == kind for p in b["places"] if p["found"][0]["axis"] not in focus.COUNTED]
+    if task in main:
+        main = [task] + [p for p in main if p is not task]
+    if main:                                                              # о сказанном в отзыве Поли молчала, когда спрашивали о самых слабых местах
+        out.append("ГЛАВНЫЕ МЕСТА ДЛЯ ПРАВКИ, важное сверху (и те, о которых ты уже говорила):\n" + "\n".join(
+            f"{n}. {voice._what(p, table, 1)}{_quote(p['found'][0], case['story'])}. Придумать: {table['words'][p['found'][0]['axis']]['ask']}" for n, p in enumerate(main, 1)))
     start = f"придумать {gaps[0][0]['ask']}" if gaps else task and focus.words(task["found"][0], table) + _quote(task["found"][0], case["story"])
     if start:
         out.append("С ЧЕГО НАЧАТЬ ПРАВКУ (если спросят, что главное или что исправить первым): " + start)

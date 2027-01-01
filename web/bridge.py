@@ -41,7 +41,7 @@ class Job:
         if cid not in self.got:
             raise Pending([{"id": cid, "url": url, "headers": headers, "body": body,
                             "timeout": timeout, "retries": retries, "finish": provider.FINISH, "must": provider.must_name(body), "longer": provider.LONGER,
-                            "most": provider.limit_of(url, body)}])
+                            "most": provider.limit_of(url, body), "spare": provider.without_story(body["messages"]), "spareWords": provider.FINISH_SPARE}])
         ans = self.got[cid]
         if "error" in ans:
             self.failed = {"text": ans["error"], "url": url}

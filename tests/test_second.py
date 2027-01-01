@@ -264,13 +264,18 @@ class TestCutAnswers(unittest.TestCase):
         self._ask(cut, 429, 429, 429, good)
         self.assertEqual(([len(b["messages"]) for b in self.sent], self.sent[-1]["temperature"]), ([2, 4, 4, 4, 2], 0.1))
 
-    def test_too_long_request_to_finish_is_not_sent(self):
-        cut, good = [self._part("length", reasoning=self.ALL)], [self._part("stop", content="{}")]
-        most = provider.size(self.BODY["messages"]) + len(self.ALL) + len(provider.FINISH)
-        for limit, sent in ((most, [2, 4]), (most - 1, [2, 2])):
-            with mock.patch.object(provider, "_limits", {("https://b/v1", self.BODY.get("model")): limit}):
-                self._ask(cut, good)
-            self.assertEqual([len(b["messages"]) for b in self.sent], sent)
+    def test_too_long_request_to_finish_goes_without_story(self):
+        cut, good = [self._part("length", reasoning=self.ALL + " Ещё раз: " * 9)], [self._part("stop", content="{}")]
+        first, last = self.BODY["messages"]
+        body = {**self.BODY, "messages": [first, {**last, "content": last["content"] + '\n\nТЕКСТ:\n"""\n' + "Дождь шёл. " * 40 + '\n"""\n\nОтветь.'}]}
+        full = provider.size(body["messages"]) + len(self.ALL) + 90 + len(provider.FINISH)
+        for limit, sent, told in ((full, [2, 4], True), (full - 1, [2, 4], False), (len(self.ALL), [2, 2], True)):
+            with mock.patch.object(provider, "_limits", {("https://b/v1", body.get("model")): limit}):
+                self._ask(cut, good, body=body)
+            self.assertEqual(([len(b["messages"]) for b in self.sent], "Дождь" in self.sent[-1]["messages"][1]["content"]), (sent, told))
+            if not told:
+                self.assertIn("Ответь.", self.sent[-1]["messages"][1]["content"])
+                self.assertLessEqual(provider.size(self.sent[-1]["messages"]), limit)
 
     def test_cut_voice_is_left_as_is(self):
         body = {"model": "m", "temperature": 0.0, "messages": [{"role": "user", "content": "напиши отзыв"}]}
