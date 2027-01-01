@@ -276,6 +276,8 @@ class TestCutAnswers(unittest.TestCase):
             if not told:
                 self.assertIn("Ответь.", self.sent[-1]["messages"][1]["content"])
                 self.assertLessEqual(provider.size(self.sent[-1]["messages"]), limit)
+        talk = [{"role": "user", "content": "РАССКАЗ:\n<<<\nДождь шёл.\n>>>\n\nРЕПЛИКА"}]
+        self.assertEqual(provider.without_story(talk)[0]["content"], "РАССКАЗ:\nТЕКСТ убран, нужные места — в заметках.\n\nРЕПЛИКА")
 
     def test_cut_voice_is_left_as_is(self):
         body = {"model": "m", "temperature": 0.0, "messages": [{"role": "user", "content": "напиши отзыв"}]}
