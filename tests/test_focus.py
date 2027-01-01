@@ -137,6 +137,11 @@ class TestPlaces(unittest.TestCase):
             self.assertEqual(len(told), 1, level)
         self.assertFalse(focus.same_lines("дед сел", "дед встал"))
 
+    def test_one_sentence_is_one_scene(self):
+        story = "Когда за окном погас фонарь, он не встал. Потом пришёл сосед."
+        self.assertTrue(focus.one_place("Когда за окном погас фонарь", "он не встал", story))
+        self.assertFalse(focus.one_place("он не встал", "пришёл сосед", story))
+
     def test_one_scene_is_scolded_once(self):
         line = "Письмо осталось на столе нераспечатанным"
         p = plan([bad("stakes", "flat", evidence=line), bad("event_density", "sparse", level="minor", evidence=line)], guess=[])

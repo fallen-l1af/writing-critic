@@ -74,6 +74,14 @@ def same_lines(a, b):
     return any(tuple(b[i:i + n]) in runs for i in range(len(b) - n + 1))
 
 
+def one_place(a, b, story):
+    """Одни и те же строки или одно предложение рассказа: «свет погас» и «он не встал» из одной фразы — одна сцена."""
+    if same_lines(a, b):
+        return True
+    a, b = _norm(a), _norm(b)
+    return bool(a and b) and any(a in s and b in s for s in map(_norm, re.split(r"(?<=[.!?…])\s+", story or "")))
+
+
 def _places(entries, serve, themes, table):
     """Находки → места: первая находка главная, остальные того же места при ней. Важные раньше. Упрёки об одном (`once`) — тоже одно место."""
     once = lambda e: next((i for i, axes in enumerate(table["once"]) if "win" not in e and e["axis"] in axes), None)      # noqa: E731
@@ -211,7 +219,7 @@ def plan(script, guess, form, table, story="", neutral=()):
     # удача на той же теме, что и главное слабое место, путает: «держит в напряжении» и рядом «не страшно»
     mute = {p["theme"] for p in heavy} | {t for p in heavy for t in table["cancels"].get(_main(p)["axis"]) or []}
     scolded = [_main(p).get("evidence") for p in heavy]                            # одни и те же строки в одном отзыве не хвалим и не ругаем
-    wins = _places([e for e in praise if themes.get(e["axis"], ("",))[0] not in mute and not any(same_lines(e["evidence"], q) for q in scolded)], serve, themes, table)
+    wins = _places([e for e in praise if themes.get(e["axis"], ("",))[0] not in mute and not any(one_place(e["evidence"], q, story) for q in scolded)], serve, themes, table)
     n_strong = 1 if tiny else 3 - bool(main)
     serving, others = [p for p in wins if p["serves"]], [p for p in wins if not p["serves"]]
     chosen = (serving + others)[:WINS]
@@ -225,7 +233,7 @@ def plan(script, guess, form, table, story="", neutral=()):
 
     praised = {p["theme"] for b in strong for p in b["places"]}
     liked = [_main(p).get("evidence") for b in strong for p in b["places"]] + [_main(p).get("evidence") for p in main]      # и дважды не ругаем
-    calm = lambda ps: [p for p in ps if not any(same_lines(_main(p).get("evidence"), q) for q in liked)]      # noqa: E731
+    calm = lambda ps: [p for p in ps if not any(one_place(_main(p).get("evidence"), q, story) for q in liked)]      # noqa: E731
     fixes = (rest + calm(light) + calm(p for p in careful if p["theme"] not in praised))[:0 if tiny and main else EDITS]
     growth = _growth(neutral, table, themes, fill=bool(main or fixes))
     if not tiny:                                                                   # важных мест для правки — до трёх вместе со слабыми

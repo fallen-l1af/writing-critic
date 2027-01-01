@@ -43,7 +43,7 @@ quotes:
   - id: QT-004
     fixture: sources/pd/poe/ru-PD_poe-serdce-oblichitel.txt
     quote: "Цели здесь не было никакой, страсти — никакой. Я любил этого старика."
-    shows: [character-appeal.roundness, character-appeal.flaw]
+    shows: [character-appeal.flaw]
     why: "в герое сталкиваются любовь и злодейство, поэтому он не плоский"
 
   - id: QT-005
