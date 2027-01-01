@@ -56,6 +56,13 @@ class TestBrief(unittest.TestCase):
         for fine in ("Вот «на его старом окне краснела» герань.", "Там «Дед сидел».", "«Он запер» и всё."):
             self.assertEqual(voice._unbroken(fine, story), fine)
 
+    def test_whole_scene_is_not_a_quote(self):
+        scene = "Дед сидел у окна. Чайник давно остыл, а он всё смотрел на дорогу. По ней никто не шёл, и снег на ней лежал ровный, как скатерть."
+        asked = ["Чайник давно остыл", "снег на ней лежал ровный"]
+        self.assertEqual(voice._short(f"Вот: «{scene}» Да.", asked), "Вот: «снег на ней лежал ровный» Да.")
+        for fine in ("Вот: «Чайник давно остыл, а он всё смотрел на дорогу».", f"«{scene}»"):
+            self.assertEqual(voice._short(fine, asked if fine.startswith("Вот") else ["другое"]), fine)
+
     def test_every_paragraph_tells_what_to_say(self):
         pl = plan([bad("agency", "low", evidence="сидел на причале")], otherwise=[{**bad("roundness", "flat"), "excuse": ["hero=fixed"]}])
         p = P(answer(pl))

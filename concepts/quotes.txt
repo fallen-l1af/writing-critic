@@ -793,7 +793,7 @@ quotes:
   - id: QT-129
     fixture: sources/pd/doyle/ru-PD_doyle-novoe-delo-sherloka-holmsa.txt
     quote: "— Надеюсь, вам сидеть удобно, насколько это возможно, когда связаны руки и ноги?"
-    shows: [humor.humor_type, character-appeal.competence]
+    shows: [humor.humor_type]
     why: "безупречная вежливость победителя"
 
   - id: QT-130
