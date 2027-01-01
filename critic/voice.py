@@ -261,7 +261,7 @@ def brief(plan, table, story=""):
             around = [_what(x, table, 1) for w in body if w["kind"] == "weak" for x in w["places"]]
             if len(b["places"]) + len(around) > 1:
                 lines.append("  Подумай, не поможет ли одна выдумка сразу нескольким местам" + (f" и тому, о чём ты сказала раньше ({'; '.join(around)})" if around else "")
-                             + ". Поможет — предложи её и скажи, что она даёт каждому месту: «письмо отца объяснит находку, и герою будет ради чего решиться». Не поможет — промолчи.")
+                             + ". Поможет — предложи её и скажи, что она даёт каждому месту. Связывай людьми и вещами, которые в рассказе уже есть, новых не вводи. Не поможет — промолчи.")
             lines += _task(plan, table)
         elif kind == "keep":
             lines.append("Одного этого места для начала хватит." if heavy else "Больших бед нет: скажи это прямо, без оговорок.")
@@ -320,7 +320,10 @@ def _own_words(text, story, also=""):
         if q.strip(" .!") == BUTTON or _norm(q) in _norm(story) or also and _norm(q) in also or judge.quote_in_text(q, plain):
             return m.group(0)
         real = judge.real_quote(q, story, plain)
-        return f"«{real}»" if real != q else q
+        if real != q:
+            return f"«{real}»"
+        said = len(q.split()) > 2 and re.search(r"(?i)\b(?:скаж|фраз|реплик|спрос|ответ|шепч|шепн|крикн)[^.!?«»]{0,40}[:—–] ?$", m.string[:m.start()])      # реплика для примера
+        return f"„{q}“" if said else q
     return re.sub(r"«([^«»]+)»", sub, text)
 
 

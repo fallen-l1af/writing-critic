@@ -62,6 +62,10 @@ class TestBrief(unittest.TestCase):
         intent = voice.brief(p, TABLE, "Дед махнул рукой. " * 80).split("АБЗАЦ 2")[0]
         self.assertIn("«мне не даёт покоя»: " + TABLE["words"]["stakes"]["bad"]["flat"], intent)
 
+    def test_invented_line_keeps_other_quotes(self):
+        got = voice._own_words("Пусть она скажет: «Море сегодня дышит», и он вспомнит «что-то своё». Вот тут: «Дед махнул ногой сердито».", "Дед махнул рукой.")
+        self.assertEqual(got, "Пусть она скажет: „Море сегодня дышит“, и он вспомнит что-то своё. Вот тут: Дед махнул ногой сердито.")
+
     def test_whole_scene_is_not_a_quote(self):
         scene = "Дед сидел у окна. Чайник давно остыл, а он всё смотрел на дорогу. По ней никто не шёл, и снег на ней лежал ровный, как скатерть."
         asked = ["Чайник давно остыл", "снег на ней лежал ровный"]
