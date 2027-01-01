@@ -61,6 +61,15 @@ class TestBrief(unittest.TestCase):
         self.assertEqual(voice.piece("сидит сам дед... лежит на ковре рыжий пёс", story), "лежит на ковре рыжий пёс")
         self.assertEqual(voice.piece("нет такого... и такого нет", story), "нет такого... и такого нет")
 
+    def test_two_wild_ideas(self):
+        for scale in ("short", "micro-fiction"):
+            pl = plan(scale=scale)
+            last = voice.brief(pl, TABLE, "Дед.").split("АБЗАЦ ")[-1]
+            self.assertEqual((last.count("ПЕРВАЯ ИДЕЯ"), last.count("ВТОРАЯ ИДЕЯ")), (1, 1))
+            pl["other"] = None                              # другой догадки нет — идеи всё равно две
+            last = voice.brief(pl, TABLE, "Дед.").split("АБЗАЦ ")[-1]
+            self.assertEqual((last.count("ПЕРВАЯ ИДЕЯ"), last.count("ВТОРАЯ ИДЕЯ"), last.count(voice.BUTTON)), (1, 1, 1))
+
     def test_first_word_of_quote_is_not_doubled(self):
         self.assertEqual(voice._once("Он ушёл, когда «Когда погас свет в доме», и всё."), "Он ушёл, когда «погас свет в доме», и всё.")
         self.assertEqual(voice._once("Вот «Когда погас свет», и ещё: он «Он»."), "Вот «Когда погас свет», и ещё: он «Он».")

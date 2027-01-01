@@ -110,11 +110,14 @@ PIECE = 12               # слов: цитату длиннее голос вс
 MOODS = {"intent": ["задумчива"], "strong": ["восторг", "умилена"], "weak": ["придирчива", "скептична"],      # у соседних абзацев разные: split_emotions
          "edits": ["внимательна"], "keep": ["внимательна"], "other": ["озорство"]}                             # склеит одинаковые
 TITLES = {"intent": "ЗАДУМКА", "strong": "СИЛЬНАЯ СТОРОНА", "weak": "ЧТО МЕШАЕТ", "edits": "ЧТО МОЖНО УЛУЧШИТЬ", "keep": "КАРАНДАШ УБЕРИ",
-          "other": "НЕОБЫЧНАЯ ИДЕЯ"}
-LONG = {"intent": 100, "strong": 100, "weak": 120, "edits": 130, "keep": 65, "other": 100}                        # слов
-WILD = ("Вырасти из этого одну смелую идею: что в рассказе можно перевернуть. Она годится только этому рассказу: возьми его человека или вещь и дай им другую роль. "
-        "Сон, видение, смерть и «он сам призрак» подошли бы любому рассказу — таких не бери. Покажи одной сценой: кто, что делает. Это игра, а не замечание: сюжет решает автор.")
-TINY_LONG = 90                                                                                             # абзац о крошечном рассказе
+          "other": "ДВЕ НЕОБЫЧНЫЕ ИДЕИ"}
+LONG = {"intent": 100, "strong": 100, "weak": 120, "edits": 130, "keep": 65, "other": 170}                        # слов
+WILD = ("ПЕРВАЯ ИДЕЯ, большая: пойми главную мысль этого рассказа (ту, что в ЗАДУМКЕ) совсем по-другому. Перевернуть можно что угодно, даже судьбу героя и финал. Обязательно доскажи, о чём тогда станет рассказ: "
+        "одного «герой умер» или «ему приснилось» мало.")
+TWIST = ("ВТОРАЯ ИДЕЯ, маленькая, веселее первой и не о том же: обычная вещь или второстепенный человек из рассказа неожиданно оказывается очень важным. Назови, кто или что это, какая у него тайная роль и что в рассказе случилось из-за него. "
+         "Судьба героя и финал остаются как были.")
+PLAY = "На каждую идею — два-три предложения и одна сцена: кто, что делает. Это игра, а не замечания: сюжет решает автор."
+TINY_LONG, TINY_OTHER = 90, 130                                                                                             # абзац о крошечном рассказе и последний, с двумя идеями
 
 
 def whole(quote, story):
@@ -289,18 +292,21 @@ def brief(plan, table, story=""):
                 lines.append(f"  • а если задумано другое: {table['guess'][o['part']][o['value']]} — «{piece(o['evidence'], story)}». " + WILD)
             elif o:
                 lines.append(f"  • признайся, в чём не уверена: точно ли {table['guess'][o['part']][o['main']]}? " + WILD)
+            else:
+                lines.append("  • " + WILD)
+            lines += ["  • " + TWIST, "  " + PLAY]
             if plan["topics"]:
                 lines.append("  • тебе есть ещё много всего, что обсудить. Назови темы одной фразой: " + "; ".join(plan["topics"]) + ".")
             lines.append("  • позови автора: набрать вопрос или комментарий в поле внизу, а потом нажать кнопку «Поболтать». Легко и коротко, без сравнений: скажи, что именно в этом рассказе тебе не терпится обсудить.")
         if b.get("quote"):
             shows = focus.words({"axis": b["quote"]["axis"].split(".", 1)[-1], "value": "", "win": ""}, table)
             lines.append(f"  литературный пример{' к совету' if kind != 'strong' else ''}: [Ц{b['quote']['n']}]" + (f" — вот о чём он: {shows}. Веди к нему от этой мысли" if shows else ""))
-        size = TINY_LONG if tiny else LONG[kind] + 20 * (kind == "edits" and len(b["places"]) > 1)
+        size = _size(b, tiny)
         way, title = ("task", TITLES["edits"]) if kind == "keep" and heavy else (kind, TITLES[kind])      # слабое место уже названо: карандаш не без дела
         lines.insert(0, f"Начни {_opener(table, way, seen.get(kind, 0), story)}.")
         out.append(f"АБЗАЦ {n}. {title}. Эмоция [{mood(b, seen)}]. До {size} слов.\n" + "\n".join(lines))
     if plan.get("needed") and any(b["kind"] in ("weak", "edits") for b in body):
-        out.append("РЕШАЮЩИЕ СЦЕНЫ. Ни один твой пример не должен им мешать и отнимать у героя то, что ему тут понадобится:\n"
+        out.append("РЕШАЮЩИЕ СЦЕНЫ. Ни один твой совет и пример (кроме двух необычных идей) не должен им мешать и отнимать у героя то, что ему тут понадобится:\n"
                    + "\n".join(f"  • «{place(q, story) or q}»" for q in plan["needed"]))
     return "\n\n".join(out)
 
@@ -417,8 +423,15 @@ def problems(blocks, plan, quotes):
     return out
 
 
+def _size(b, tiny):
+    """Сколько слов дать абзацу."""
+    if tiny:
+        return TINY_OTHER if b["kind"] == "other" else TINY_LONG
+    return LONG[b["kind"]] + 20 * (b["kind"] == "edits" and len(b["places"]) > 1)
+
+
 def _total(plan):
-    return sum(TINY_LONG if plan.get("tiny") else LONG[b["kind"]] + 20 * (b["kind"] == "edits" and len(b["places"]) > 1) for b in plan["paragraphs"]) // 10 * 10 + 10
+    return sum(_size(b, plan.get("tiny")) for b in plan["paragraphs"]) // 10 * 10 + 10
 
 
 def tastes(motifs):
