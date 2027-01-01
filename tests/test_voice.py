@@ -61,6 +61,11 @@ class TestBrief(unittest.TestCase):
         self.assertEqual(voice.piece("сидит сам дед... лежит на ковре рыжий пёс", story), "лежит на ковре рыжий пёс")
         self.assertEqual(voice.piece("нет такого... и такого нет", story), "нет такого... и такого нет")
 
+    def test_first_word_of_quote_is_not_doubled(self):
+        self.assertEqual(voice._once("Он ушёл, когда «Когда погас свет в доме», и всё."), "Он ушёл, когда «погас свет в доме», и всё.")
+        self.assertEqual(voice._once("Вот «Когда погас свет», и ещё: он «Он»."), "Вот «Когда погас свет», и ещё: он «Он».")
+        self.assertEqual(voice._own_words("Она могла бы сказать: «Смотри, море дышит!», и он вспомнит.", "Дед."), "Она могла бы сказать: „Смотри, море дышит!“, и он вспомнит.")
+
     def test_hint_says_what_worries(self):
         p = focus.plan({"praise_significant": [], "praise_minor": [], "critique_minor": [], "otherwise": [], "critique_significant": [
             {"facet": "f", "axis": "stakes", "value": "flat", "severity": 1.0, "level": "significant", "evidence": "Дед махнул рукой"}]}, [], {}, TABLE, "Дед махнул рукой. " * 80)

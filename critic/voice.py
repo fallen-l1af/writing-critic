@@ -332,7 +332,7 @@ def _own_words(text, story, also=""):
         real = judge.real_quote(q, story, plain)
         if real != q:
             return f"«{real}»"
-        said = len(q.split()) > 2 and re.search(r"(?i)\b(?:скаж|фраз|реплик|спрос|ответ|шепч|шепн|крикн)[^.!?«»]{0,40}[:—–] ?$", m.string[:m.start()])      # реплика для примера
+        said = len(q.split()) > 2 and re.search(r"(?i)\b(?:скаж|сказа|фраз|реплик|спрос|ответ|шепч|шепн|крикн)[^.!?«»]{0,40}[:—–] ?$", m.string[:m.start()])      # реплика для примера
         return f"„{q}“" if said else q
     return re.sub(r"«([^«»]+)»", sub, text)
 
@@ -347,6 +347,11 @@ def _short(text, wanted):
             return m.group(0)
         return next((f"«{w}»" for w in sorted(wanted, key=len, reverse=True) if f" {judge._plain(w)} " in f" {judge._plain(q)} "), m.group(0))
     return re.sub(r"«([^«»]+)»", sub, text)
+
+
+def _once(text):
+    """«когда «Когда погас свет»» → «когда «погас свет»»: первое слово цитаты голос уже сказал сам."""
+    return re.sub(r"(?i)\b([а-яё]+) «\1 (?=[^«»]+ )", r"\1 «", text)
 
 
 def _unbroken(text, story):
@@ -393,7 +398,7 @@ def no_gender(text, user):
 
 def tidy(reply, story, user, also=""):
     """Ответ в разговоре: в кавычках — только слова рассказа или `also` (реплика автора, методичка), без звёздочек."""
-    return no_gender(_own_words(reply, story, _norm(also)).replace("*", ""), user)
+    return no_gender(_once(_own_words(reply, story, _norm(also))).replace("*", ""), user)
 
 
 def problems(blocks, plan, quotes):
@@ -466,7 +471,7 @@ def compose(provider, model, plan, story="", table=None, motifs=None, user=None,
     if len(blocks) != n:                                   # лишние абзацы — с последней эмоции по порядку
         moods = [moods[min(i, n - 2)] if i < len(blocks) - 1 else moods[-1] for i in range(len(blocks))]
     blocks = [no_gender(b, user) for b in blocks]
-    blocks = [_CODE.sub("", _unbroken(_own_words(_short(b, asked), story), story)).replace("*", "") for b in blocks]
+    blocks = [_CODE.sub("", _once(_unbroken(_own_words(_short(b, asked), story), story))).replace("*", "") for b in blocks]
     if len(blocks) == n:
         blocks = [b + guide.named(codes, " ") for b, codes in zip(blocks, _articles(plan, table))]
     return quotes_mod.render("\n\n".join(f"[{m}] {b}" for m, b in zip(moods, blocks)), quotes)
