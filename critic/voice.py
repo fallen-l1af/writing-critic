@@ -188,7 +188,8 @@ def _bad(p, table, story, most=2):
         return [f"  − {what}: {focus.counted(e)} — одной фразой, {table['words'][e['axis']]['ask']}"]
     quote = piece(e.get("evidence"), story)
     near = place(e.get("evidence"), story) or place(quote, story)
-    return ([f"  − {what}" + (f" — «{quote}»" if quote else "")] + ([f"    место: {near}"] if near else [])
+    sign = "↑" if focus.grows(p) else "−"
+    return ([f"  {sign} {what}" + (f" — «{quote}»" if quote else "")] + ([f"    место: {near}"] if near else [])
             + [f"    придумай пример: {table['words'][e['axis']]['ask']}"])
 
 
@@ -198,7 +199,7 @@ def _task(plan, table):
     out = []
     if t:                                                      # из одного названия беды выходило «начни с того, что о поступке только сообщено»
         e = t["found"][0]
-        out = [f"  Закончи одним ЗАДАНИЕМ, с чего начать правку. Беда: {focus.words(e, table)}. Скажи, что автору сделать, а не что плохо; подскажет "
+        out = [f"  Закончи одним ЗАДАНИЕМ, с чего начать правку. {'Что усилить' if focus.grows(t) else 'Беда'}: {focus.words(e, table)}. Скажи, что автору сделать, а не что плохо; подскажет "
                f"вопрос: {table['words'][e['axis']]['ask']}."]
     return out + ([f"  К месту упомяни совет: {adv['words']}."] if adv else [])
 
@@ -254,9 +255,16 @@ def brief(plan, table, story=""):
                 lines += _task(plan, table)
         elif kind == "edits":
             lines.append("Каждое место — в двух-трёх предложениях: какая это сцена, чего тебе в ней не хватило и что сделать.")
-            lines += sum((_bad(p, table, story, 1) for p in b["places"]), []) + _task(plan, table)
+            lines += sum((_bad(p, table, story, 1) for p in b["places"]), [])
+            if any(map(focus.grows, b["places"])):
+                lines.append("  Строки «↑» — не ошибки, а то, что можно сделать ещё сильнее: так и скажи, даже если саму сцену ты уже похвалила.")
+            around = [_what(x, table, 1) for w in body if w["kind"] == "weak" for x in w["places"]]
+            if len(b["places"]) + len(around) > 1:
+                lines.append("  Подумай, не поможет ли одна выдумка сразу нескольким местам" + (f" и тому, о чём ты сказала раньше ({'; '.join(around)})" if around else "")
+                             + ". Поможет — предложи её и скажи, что она даёт каждому месту: «письмо отца объяснит находку, и герою будет ради чего решиться». Не поможет — промолчи.")
+            lines += _task(plan, table)
         elif kind == "keep":
-            lines.append("Других важных мест для правки ты не нашла: скажи это прямо." if heavy else "Больших бед нет: скажи это прямо, без оговорок.")
+            lines.append("Одного этого места для начала хватит." if heavy else "Больших бед нет: скажи это прямо, без оговорок.")
             if b.get("keep"):
                 e = b["keep"]["found"][0]
                 lines.append(f"  • что беречь и какой правкой это легко испортить: {focus.words(e, table)} — «{piece(e['evidence'], story)}»")
@@ -277,7 +285,7 @@ def brief(plan, table, story=""):
             lines.append("  • позови автора: набрать вопрос или комментарий в поле внизу, а потом нажать кнопку «Поболтать». Легко и коротко; пошутить можно о том, как тебе не терпится обсудить именно этот рассказ.")
         if b.get("quote"):
             lines.append(f"  литературный пример{' к совету' if kind != 'strong' else ''}: [Ц{b['quote']['n']}]")
-        size = TINY_LONG if tiny else LONG[kind]
+        size = TINY_LONG if tiny else LONG[kind] + 20 * (kind == "edits" and len(b["places"]) > 1)
         way, title = ("task", TITLES["edits"]) if kind == "keep" and heavy else (kind, TITLES[kind])      # слабое место уже названо: карандаш не без дела
         lines.insert(0, f"Начни {_opener(table, way, seen.get(kind, 0), story)}.")
         out.append(f"АБЗАЦ {n}. {title}. Эмоция [{mood(b, seen)}]. До {size} слов.\n" + "\n".join(lines))
@@ -379,7 +387,7 @@ def problems(blocks, plan, quotes):
 
 
 def _total(plan):
-    return sum(TINY_LONG if plan.get("tiny") else LONG[b["kind"]] for b in plan["paragraphs"]) // 10 * 10 + 10
+    return sum(TINY_LONG if plan.get("tiny") else LONG[b["kind"]] + 20 * (b["kind"] == "edits" and len(b["places"]) > 1) for b in plan["paragraphs"]) // 10 * 10 + 10
 
 
 def tastes(motifs):

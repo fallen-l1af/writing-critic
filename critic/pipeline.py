@@ -136,7 +136,7 @@ def review(text, cfg=None, use_llm=True, temperature=0.0, judge_fn=None,
     out["guess"] = guess
     # о чём говорить в отзыве и в каком порядке, решает код (docs/VOICE_PLAN.md)
     table = load_voice()
-    plan = out["plan"] = focus.plan(script, guess, ctx["form"], table, ctx["norm"])
+    plan = out["plan"] = focus.plan(script, guess, ctx["form"], table, ctx["norm"], items)
     try:
         out["quotes"] = quotes.attach(plan, quotes.pool(ctx["labels"]), preferred=pref,
                                       story=ctx["norm"], seed=ctx["hash"])

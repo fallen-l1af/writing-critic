@@ -143,6 +143,16 @@ class TestPlaces(unittest.TestCase):
         told = [e for b in p["paragraphs"] if b["kind"] in ("weak", "edits", "keep") for x in b["places"] for e in x["found"][:1] if focus.same_lines(e["evidence"], line)]
         self.assertEqual(len(told), 1)
 
+    def test_neutral_answers_fill_up_to_three_places(self):
+        calm = [{"facet": "arc", "axis": a, "value": v, "evidence": f"цитата {a}"} for a, v in (("specificity", "thin"), ("wonder_root", "sudden"), ("close_one", "sketched"), ("tense", "past"))]
+        told = lambda p: [x["found"][0]["axis"] for b in p["paragraphs"] if b["kind"] == "edits" for x in b["places"]]      # noqa: E731
+        make = lambda crit, **k: focus.plan({"praise_significant": list(PRAISE), "praise_minor": [], "critique_significant": crit, "critique_minor": []}, GUESS, {"scale": "short"}, TABLE, neutral=calm, **k)      # noqa: E731
+        self.assertEqual(told(make([bad("stakes", "flat")])), ["close_one", "wonder_root"])            # третье место — слабое, своим абзацем
+        self.assertEqual(told(make([])), ["close_one", "wonder_root"])                                 # мелочь без слабых мест не предлагаем
+        self.assertEqual(told(make([bad("stakes", "flat")], story="слово " * 100)), [])                # крошечному рассказу хватит одного
+        left = make([])["left"]
+        self.assertNotIn("specificity", [p["found"][0]["axis"] for p in left if p["found"][0].get("level") == focus.GROW])
+
     def test_short_is_under_two_hundred_words(self):
         size = lambda n: len(plan([bad("stakes", "flat")], story="слово " * n)["paragraphs"])      # noqa: E731
         self.assertLessEqual(size(199), 4)

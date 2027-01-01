@@ -11,10 +11,10 @@ themes:
   climax: {level: 1, topic: "что решается в самой напряжённой сцене", axes: [climax, crisis_choice, ten_change, peak_matches_target, midpoint_turn, STR-003, HEI-001]}
   stakes: {level: 1, topic: "чем герой рискует", axes: [stakes, act_stakes, wave, TEN-012, TEN-014, CHR-016, ADV-001, SUR-001, THR-001, HOR-001, HOR-002, dread_vs_shock, knowledge]}
   tries: {level: 1, topic: "как герой справляется с помехами", axes: [scene_goal_outcome, scene_sequel, TEN-005, TEN-007, MYS-005]}
-  payoff: {level: 1, topic: "что было обещано в начале и чем это кончилось", axes: [promise_payoff, setup_payoff, STR-007, HOK-004, MYS-001, MYS-002, fairplay]}
+  payoff: {level: 1, topic: "что было обещано в начале и чем это кончилось", axes: [promise_payoff, setup_payoff, wonder_root, STR-007, HOK-004, MYS-001, MYS-002, fairplay]}
   ending: {level: 1, topic: "с чем остаёшься после финала", axes: [ending_type, emotional_landing, final_image, finished, END-005, END-006, END-007, END-010, TRG-003, MYS-003]}
   change: {level: 1, topic: "меняется ли герой", axes: [arc_type, change_evidence, turn_reframe, want_need_gap, lie_believed, COA-001, END-009]}
-  hero: {level: 1, topic: "что за человек твой герой", axes: [gmc, agency, roundness, flaw, competence, likeability_hook, TRG-001, FAN-002, CHR-005, CHR-012, CHR-013, CHR-014, CHR-015]}
+  hero: {level: 1, topic: "что за человек твой герой", axes: [gmc, agency, roundness, flaw, competence, likeability_hook, TRG-001, FAN-002, CHR-005, CHR-012, CHR-013, CHR-014, CHR-015, close_one]}
   love: {level: 1, topic: "что происходит между двоими", axes: [ROM-001, ROM-002, ROM-003, ROM-004, ROM-005, RCO-001, romance_conventions]}
   theme: {level: 1, topic: "о чём рассказ на самом деле", axes: [theme_delivery, controlling_idea, position_opposition, on_the_nose, THM-006, FAB-001, PAR-001, TRG-002, NOI-001, DYS-001, WAR-001, NAR-012]}
   shape: {level: 1, topic: "как рассказ построен", axes: [act_five, freytag_pyramid, kisho_parts, circle_beats, journey_stages, mice_quota, STR-016, chronology]}
@@ -65,6 +65,13 @@ serve:
   support=idea: [theme, climax]
   support=mood: [images, senses, style]
   support=joke: [humor, payoff]
+
+# Нейтральные ответы критика, из которых выходит совет «можно сильнее» (D-276), важные сверху. fill — мелочь: только рядом с настоящим слабым местом.
+grow:
+  - {axis: close_one, value: sketched, article: CHR-005}
+  - {axis: wonder_root, value: sudden, article: TEN-011}
+  - {axis: world_specificity, value: thin, article: IMM-003, fill: true}
+  - {axis: specificity, value: thin, article: IMM-003, fill: true}
 
 # Ответы критика, которые не хвалят и не ругают: для разговора (D-275). Чего тут нет, говорится словами удачи: ok — «в порядке», остальное — «отчасти».
 facts:
@@ -284,6 +291,8 @@ words:
   CHR-005: {good: "прошлое героя объясняет его поступки", tell: "что из прошлого толкает его теперь", bad: "прошлое героя вывалено разом или ничего не объясняет", ask: "какую одну вещь из прошлого упомянуть и когда"}
   CHR-012: {good: "герой неприятный, а оторваться нельзя", bad: "герой неприятный, и держаться за него не за что", ask: "какое правило или слабость сделает его интересным"}
   CHR-013: {good: "у каждого из главных героев своё желание", bad: "одного из главных героев можно убрать", ask: "чего хочет этот герой и кому это мешает"}
+  close_one: {good: "того, кто герою дорог, успеваешь полюбить, и главный поступок героя отвечает ему", tell: "что этот человек сказал или сделал и как герой потом на это ответил", bad: {sketched: "того, кто герою дороже всех, не успеваешь узнать, и не видно, что важный поступок героя связан с ним"}, ask: "какую одну фразу скажет этот человек и как герой вспомнит её в самый важный момент"}
+  wonder_root: {good: "чудо подготовлено: о нём знаешь или догадываешься заранее", tell: "где впервые намекнули на чудо", bad: {sudden: "чудо приходит из ниоткуда: раньше о нём ни слова, и с героем его ничто не связывает"}, ask: "что связывает героя с этим чудом: видел раньше, ему рассказывали, он его ждал"}
   CHR-014: {good: "рядом с героем есть человек, на фоне которого он виднее", tell: "чем эти двое не похожи", bad: "герой и тот, кто рядом, ничем друг друга не оттеняют", ask: "что второй сделал бы на месте героя"}
   CHR-015: {good: "наставник помогает, но не решает за героя", bad: "наставник решает за героя его задачу", ask: "что наставник не скажет или не сможет"}
   ROM-001: {good: "первая встреча запоминается", bad: "первую встречу можно заменить любой другой", ask: "какая мелочь есть только в этой встрече"}

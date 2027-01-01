@@ -13,6 +13,7 @@ MANY = {"repeats": 5, "crutch": 4}        # реже — и упоминать �
 WINS, WEAK, EDITS, TOPICS = 2, 2, 3, 2    # удач в абзаце, абзацев о слабом, мест для правки, тем для разговора
 COUNTED = ("repeats", "crutch", "cliche", "filters", "adverbs", "nominals")      # считает код: цитаты у них нет
 LOCAL = {"repeats": "EDT-001", "crutch": "EDT-002", "cliche": "PRS-011", "filters": "PRS-003", "adverbs": "PRS-005", "nominals": "PRS-006"}      # их статьи
+GROW = "grow"                            # level находки, которая не ошибка, а «можно сильнее»
 TINY = "micro-fiction"
 SHORT = 200                              # слов: короче — отзыв в 3–4 абзаца (автор, 2027-01-01); критик считает крошечным до 300
 SAY = ("support", "hero", "feeling")      # какие части замысла назвать вслух
@@ -95,6 +96,10 @@ def _places(entries, serve, themes, table):
     return out
 
 
+def grows(place):
+    return _main(place).get("level") == GROW
+
+
 def _main(place):
     return place["found"][0]
 
@@ -174,7 +179,15 @@ def _order(strong, weak, trouble):
     return strong + weak
 
 
-def plan(script, guess, form, table, story=""):
+def _growth(neutral, table, themes, fill):
+    """Что можно сделать сильнее: нейтральные ответы критика из таблицы `grow`, важные сверху; мелочи — только с fill."""
+    have = {(i["axis"], str(i["value"])): i for i in neutral if (i.get("evidence") or "").strip()}
+    rows = [(r, have[r["axis"], r["value"]]) for r in table["grow"] if (r["axis"], r["value"]) in have and (fill or not r.get("fill"))]
+    return [{"theme": themes[r["axis"]][0], "level": themes[r["axis"]][1], "serves": False, "found": [
+        {**{k: i.get(k) for k in ("facet", "axis", "value", "evidence")}, "severity": 0.1, "level": GROW, "concepts": [r["article"]]}]} for r, i in rows]
+
+
+def plan(script, guess, form, table, story="", neutral=()):
     """Разбор → {paragraphs, task, advice, other, topics, ahead, left, moot, tiny, needed}.
 
     paragraphs: [{kind, places}] — intent, strong, weak, edits (или keep, когда править почти нечего), other; left — места, о которых Поли промолчала: их обсуждают в разговоре."""
@@ -214,6 +227,16 @@ def plan(script, guess, form, table, story=""):
     liked = [_main(p).get("evidence") for b in strong for p in b["places"]] + [_main(p).get("evidence") for p in main]      # и дважды не ругаем
     calm = lambda ps: [p for p in ps if not any(same_lines(_main(p).get("evidence"), q) for q in liked)]      # noqa: E731
     fixes = (rest + calm(light) + calm(p for p in careful if p["theme"] not in praised))[:0 if tiny and main else EDITS]
+    growth = _growth(neutral, table, themes, fill=bool(main or fixes))
+    if not tiny:                                                                   # важных мест для правки — до трёх вместе со слабыми
+        firm = [p for p in fixes if p not in careful]
+        room = max(0, EDITS - len(main) - len(firm))
+        seen_, more = set(), []
+        for p in growth:                                                           # одна тема — один совет
+            if p["theme"] not in seen_:
+                seen_.add(p["theme"])
+                more.append(p)
+        fixes = (firm + more[:room] + [p for p in fixes if p in careful])[:EDITS]
     trouble = bool(main) and (_main(main[0])["axis"] in table["urgent"] or len(heavy) >= len(wins))
     body = _order(strong, [{"kind": "weak", "places": [p]} for p in main], trouble)
     first = main if main and _main(main[0])["axis"] in table["urgent"] else []      # недописанное сначала дописать
@@ -224,7 +247,7 @@ def plan(script, guess, form, table, story=""):
     elif not (tiny and main):                                                      # править почти нечего: беречь лучшее
         body.append({"kind": "keep", "places": (fixes + counted)[:1], "keep": next(iter(chosen), None), "defend": _defend(script, other, table, mute)})
     used = {id(p) for b in body for p in b["places"]}
-    left = [p for p in heavy + light + careful + counted + serving + others if id(p) not in used]
+    left = [p for p in heavy + light + careful + growth + counted + serving + others if id(p) not in used]
     spoken = {p["theme"] for b in body for p in b["places"]}
     unsaid = [p for p in left if p in rest]
     fresh = [p for p in left if p not in unsaid and p["theme"] not in spoken]

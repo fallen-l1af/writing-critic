@@ -65,7 +65,7 @@ def _script(case):
 
 
 def _plan(case, script):
-    return focus.plan(script, case["guess"], case["form"], load_voice(), case["story"])
+    return focus.plan(script, case["guess"], case["form"], load_voice(), case["story"], case.get("neutral") or [])
 
 
 def unsaid(case):
@@ -156,7 +156,7 @@ def fact(e, table):
 def _brief_rows(case, full):
     """Несказанное с номерами → ({вид: подробные строки}, [остальное — по строке на место]). full — подробно всё."""
     table, rows, tail = load_voice(), {"bad": [], "good": [], "maybe": [], "dull": []}, []
-    kind = lambda e: "good" if "win" in e else "dull" if e["axis"] in focus.COUNTED else "maybe" if e["axis"] in table["careful"] and e["value"] == "none" else "bad"      # noqa: E731
+    kind = lambda e: "good" if "win" in e else "dull" if e["axis"] in focus.COUNTED else "maybe" if e.get("level") == focus.GROW or e["axis"] in table["careful"] and e["value"] == "none" else "bad"      # noqa: E731
     for i, p in enumerate(unsaid(case), 1):
         k = kind(p["found"][0])
         if full or k == "dull" or len(rows[k]) < (WINS if k == "good" else WEAK):
