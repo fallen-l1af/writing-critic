@@ -41,6 +41,7 @@ FINISH = ("Обдумывание закончено, твои заметки �
           "окончательный ответ, полностью и в том виде, о котором тебя просили. Если нужны цитаты, приведи их дословно "
           "из исходного текста, даже когда в заметках их нет.")
 _thinkers, _cured = set(), {}
+_limits = {}             # (адрес, модель) → сколько знаков примет сервис: просьбу длиннее он всё равно отвергнет
 # Разбор сорвался, а часть ответов судьи пришла: повтор возьмёт их готовыми и спросит только сорвавшееся (D-264).
 # На странице это делает web/bridge.py: он помнит все ответы задачи.
 _fresh, _ready = {}, {}
@@ -104,6 +105,16 @@ def decided(question, thoughts):
     return all(letters(a) in seen for a in must_name(question))
 
 
+def limit_of(url, body):
+    return _limits.get((url, body.get("model")))
+
+
+def fits(url, body):
+    """Примет ли сервис такой длинный запрос: рассказ вместе с раздумьями бывает больше предела (D-276)."""
+    most = limit_of(url, body)
+    return not most or size(body["messages"]) <= most
+
+
 def finishing(body, thoughts):
     """Запрос «ответь по своим раздумьям»."""
     return {**body, "reasoning_effort": "none", "messages": [
@@ -157,7 +168,7 @@ def _post(url, headers, body, timeout, retries):
             note = "модель пошла по кругу" if circled else note
         except Circle as e:
             last, circled, note = ProviderError(str(e)), True, "модель пошла по кругу"
-            if finish is None and e.thoughts and decided(question, e.thoughts):
+            if finish is None and e.thoughts and decided(question, e.thoughts) and fits(url, finishing(question, e.thoughts)):
                 tell("модель пошла по кругу, прошу ответить по её раздумьям")
                 body = finish = finishing(question, e.thoughts)
                 time.sleep(1.5)
@@ -167,7 +178,7 @@ def _post(url, headers, body, timeout, retries):
                 tell("готово")
                 return e.data
             last, circled, note = ProviderError(str(e)), True, "ответ оборвался"
-            if finish is None and decided(question, e.thoughts):
+            if finish is None and decided(question, e.thoughts) and fits(url, finishing(question, e.thoughts)):
                 tell("ответ оборвался, прошу дописать его по готовым раздумьям")
                 body = finish = finishing(question, e.thoughts)
                 lucky = True
@@ -180,7 +191,7 @@ def _post(url, headers, body, timeout, retries):
                 continue
         except Broken as e:
             last = ProviderError(f"Сбой запроса: {e}")
-            if finish is None and judged and decided(question, e.thoughts):
+            if finish is None and judged and decided(question, e.thoughts) and fits(url, finishing(question, e.thoughts)):
                 tell("связь оборвалась, прошу ответить по готовым раздумьям")
                 body = finish = finishing(question, e.thoughts)
                 lucky = True
@@ -324,6 +335,7 @@ class OpenAIProvider:
         if self.request_max and size(messages) > self.request_max:
             raise ProviderError("Текст слишком длинный для бесплатной модели: ей по силам рассказы примерно до 20 000 знаков. "
                                 "[Сократи|Сократите] его или [выбери|выберите] другую модель в «Модели и провайдеры».")
+        _limits[(self.url, model)] = self.request_max
         body = {"model": model, "messages": messages, "temperature": temperature}
         if json_mode:
             body["response_format"] = {"type": "json_object"}

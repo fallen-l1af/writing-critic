@@ -74,8 +74,10 @@ async function run(job, id, again) {
 
 const pause = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
+const size = (messages) => messages.reduce((n, m) => n + m.content.length, 0);      // как size в critic/provider.py
+
 // tell: что сейчас с этим запросом — видно в строке ожидания.
-async function ask({ url, headers, body: question, timeout, retries, finish: words, must, longer }, tell) {
+async function ask({ url, headers, body: question, timeout, retries, finish: words, must, longer, most }, tell) {
   const waits = retries ? [10, 20, 30, 30, 60, 60, 60] : [];     // как BUSY_WAITS в critic/provider.py
   const finishWaits = retries ? [20, 40] : [];                    // как FINISH_WAITS
   const same = url + JSON.stringify(question);
@@ -97,7 +99,8 @@ async function ask({ url, headers, body: question, timeout, retries, finish: wor
     else res.cut = false;
     if (body === finish && (res.data ? !complete(res.data) : /^HTTP 4(00|29)/.test(res.error)))     // не умеет отвечать без раздумий или не принял их
       Object.assign(res, { data: null, error: "модель ходит по кругу в раздумьях", again: true, circle: true });
-    if ((res.circle || res.cut || res.broken && must.length) && !finish && res.thoughts && decided(must, res.thoughts)) {
+    if ((res.circle || res.cut || res.broken && must.length) && !finish && res.thoughts && decided(must, res.thoughts)
+        && (!most || size(question.messages) + res.thoughts.length + words.length <= most)) {      // длиннее сервис не примет: сразу спрашиваем заново
       tell(res.circle ? "модель пошла по кругу, прошу ответить по её раздумьям"
         : res.cut ? "ответ оборвался, прошу дописать его по готовым раздумьям"
         : "связь оборвалась, прошу ответить по готовым раздумьям");

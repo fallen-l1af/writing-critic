@@ -264,6 +264,14 @@ class TestCutAnswers(unittest.TestCase):
         self._ask(cut, 429, 429, 429, good)
         self.assertEqual(([len(b["messages"]) for b in self.sent], self.sent[-1]["temperature"]), ([2, 4, 4, 4, 2], 0.1))
 
+    def test_too_long_request_to_finish_is_not_sent(self):
+        cut, good = [self._part("length", reasoning=self.ALL)], [self._part("stop", content="{}")]
+        most = provider.size(self.BODY["messages"]) + len(self.ALL) + len(provider.FINISH)
+        for limit, sent in ((most, [2, 4]), (most - 1, [2, 2])):
+            with mock.patch.object(provider, "_limits", {("https://b/v1", self.BODY.get("model")): limit}):
+                self._ask(cut, good)
+            self.assertEqual([len(b["messages"]) for b in self.sent], sent)
+
     def test_cut_voice_is_left_as_is(self):
         body = {"model": "m", "temperature": 0.0, "messages": [{"role": "user", "content": "напиши отзыв"}]}
         got = self._ask([self._part("length", content="Ой, как")], body=body)
