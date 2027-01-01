@@ -238,13 +238,14 @@ def plan(script, guess, form, table, story="", neutral=()):
     growth = _growth(neutral, table, themes, fill=bool(main or fixes))
     if not tiny:                                                                   # важных мест для правки — до трёх вместе со слабыми
         firm = [p for p in fixes if p not in careful]
-        room = max(0, EDITS - len(main) - len(firm))
+        big = {r["axis"] for r in table["grow"] if not r.get("fill")}
         seen_, more = set(), []
         for p in growth:                                                           # одна тема — один совет
             if p["theme"] not in seen_:
                 seen_.add(p["theme"])
                 more.append(p)
-        fixes = (firm + more[:room] + [p for p in fixes if p in careful])[:EDITS]
+        rank = lambda p: 0 if p in rest else 1 if grows(p) and _main(p)["axis"] in big else 2 if p in firm else 3 if grows(p) else 4      # noqa: E731
+        fixes = sorted(firm + more + [p for p in fixes if p in careful], key=rank)[:max(1, EDITS - len(main))]                       # мелкая ошибка уступает важному совету
     trouble = bool(main) and (_main(main[0])["axis"] in table["urgent"] or len(heavy) >= len(wins))
     body = _order(strong, [{"kind": "weak", "places": [p]} for p in main], trouble)
     first = main if main and _main(main[0])["axis"] in table["urgent"] else []      # недописанное сначала дописать

@@ -155,6 +155,7 @@ class TestPlaces(unittest.TestCase):
         self.assertEqual(told(make([bad("stakes", "flat")])), ["close_one", "wonder_root"])            # третье место — слабое, своим абзацем
         self.assertEqual(told(make([])), ["close_one", "wonder_root"])                                 # мелочь без слабых мест не предлагаем
         self.assertEqual(told(make([bad("stakes", "flat")], story="слово " * 100)), [])                # крошечному рассказу хватит одного
+        self.assertEqual(told(make([bad("stakes", "flat"), bad("event_density", "sparse", level="minor")])), ["close_one", "wonder_root"])      # мелочь уступает
         left = make([])["left"]
         self.assertNotIn("specificity", [p["found"][0]["axis"] for p in left if p["found"][0].get("level") == focus.GROW])
 
