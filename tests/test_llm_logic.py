@@ -782,7 +782,7 @@ class TestInventedEvidence(unittest.TestCase):
         seen = []
 
         def compose(_p, _m, plan, **k):
-            seen.append(json.dumps([plan, k["otherwise"]], ensure_ascii=False, default=str))
+            seen.append(json.dumps(plan, ensure_ascii=False, default=str))
             return "отзыв"
 
         cfg = pipeline.config.load_config()

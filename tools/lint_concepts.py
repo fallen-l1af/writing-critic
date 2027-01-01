@@ -227,6 +227,19 @@ def main():
     for kind in ("intent", "strong", "weak", "edits", "keep", "other"):
         if len(set(voice["openers"].get(kind) or [])) < 3:
             errors.append(f"voice: openers.{kind} — нужно хотя бы три разных начала")
+    facts = voice["facts"]
+    for ax in sorted(set(facts) - set(axes) - set(scales) - {"like"}):
+        errors.append(f"voice: facts — нет оси «{ax}»")
+    for ax, d in {**axes, **scales}.items():                                  # нейтральный ответ тоже надо назвать: его обсуждают в разговоре
+        bad, ok = menu.get(ax, (set(), set()))
+        calm = flat(d.get("values") or []) - bad - ok - {"unclear", "n/a"}
+        known, good = facts.get(ax), (voice["words"].get(ax) or {}).get("good")
+        if isinstance(known, dict) and not good:
+            calm -= set(known)
+        elif known or isinstance(good, str) and good:
+            calm = set()
+        if calm - {"standard", "universal"}:
+            errors.append(f"voice: facts — {ax}: нечем назвать {', '.join(sorted(calm))}")
     for ax in sorted(set(homes) - set(menu)):
         errors.append(f"voice: нет оси «{ax}»")
     named = {"careful": voice["careful"], "usual": voice["usual"], "defend": voice["defend"], "needed": voice["needed"], "urgent": voice["urgent"], "cancels": voice["cancels"],

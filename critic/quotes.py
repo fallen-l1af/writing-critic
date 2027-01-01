@@ -88,7 +88,7 @@ def attach(plan, quotes, preferred=None, story="", seed=""):
     story, body = _norm(story), plan["paragraphs"]
     of = lambda kind: [b for b in body if b["kind"] == kind]      # noqa: E731
     picked, most = [], 1 if plan.get("tiny") else QUOTES_MAX
-    for b in of("weak") + (of("edits") if not plan.get("advice") else []) + of("strong")[:1]:      # к похвале цитата ложится хуже всего
+    for b in of("weak") + (of("edits") if not plan.get("advice") else []) + of("strong")[:2]:      # к похвале цитата ложится хуже всего
         if b["kind"] == "strong" and len(picked) > 1:
             break
         used = {q["author"] for _, _, q in picked}

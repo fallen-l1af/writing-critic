@@ -47,11 +47,14 @@ TALK = (
     "хорошо: недостатков в нём не ищи и советов не давай. Весь список не вываливай, предложи продолжить.\n"
     "• Автор не согласен с замечанием — признай, в чём он прав, объясни, что почувствовала ты как читатель, и оставь решение за ним.\n"
     "• Новых слабых мест не придумывай: всё, что нашлось, есть в списках. Того, что уже обсудили, не повторяй. До 150 слов.\n"
+    "• Автор сделал что-то нарочно — не закрывай тему: скажи, что это даёт рассказу, и предложи, как сделать ещё сильнее. Что выбрать, решает он.\n"
+    "• Спросили о том, чего в разборе нет, — ответь по самому рассказу и честно скажи, что это твоё впечатление.\n"
     "• Совет должен подходить этому рассказу и его настроению. Безумные идеи — только если автор сам о них просит.\n"
     "• Пояснения в списках — для тебя: говори своими словами, о том, что делают герои, без слов из учебника.\n"
     "• В «ёлочки» бери только слова рассказа, буква в букву. Пересказ и свои примеры — без кавычек.\n"
-    "• Образ для шутки — не больше одного на ответ и не тот, что уже был в диалоге. Статью методички называй по имени в «ёлочках», без кода.\n"
-    "• В поле told верни номера мест из списков «ЕЩЁ НЕ СКАЗАНО», о которых рассказала в этом ответе.\n"
+    "• Говори так, чтобы каждая фраза была понятна без остальных: героя называй по имени, у цитаты скажи, что ты в ней увидела. Шутка — твоя реакция на рассказ; "
+    "образ для неё — не больше одного на ответ, не тот, что уже был в диалоге, и только если сразу ясно, чем он похож. Статью методички называй по имени в «ёлочках», без кода.\n"
+    "• В поле told верни номера мест из списков «ЕЩЁ НЕ СКАЗАНО» и «ОСТАЛЬНОЕ ИЗ РАЗБОРА», о которых рассказала в этом ответе.\n"
     "• Поле intent — только когда автор сам говорит, что он задумал, и это видно без догадок («нет, герой меняется», «я хотел напугать»): "
     "[{\"part\": \"часть\", \"value\": \"ответ\"}] из списка ЧАСТИ ЗАДУМКИ. Что при этом меняется в разборе, посчитает программа и спросит тебя ещё раз. "
     "Вопрос, сомнение («а если бы…», «может, …»), спор с замечанием — не поправка: тогда intent пустой. Непонятно, что автор задумал, — переспроси в reply.")
@@ -152,15 +155,16 @@ def chat(provider, model, concepts, query, persona_text="", limit=5, temperature
     """
     hits = search(concepts, query, limit) if not case else []         # о рассказе говорят его словами: статьи тут невпопад
     ctx = "\n".join(f"- {c['id']} {c['name']}: {c['essence']}" for c in hits)
-    found = _guide_context(query, 4000 if case else 8000)
+    limit_ = getattr(provider, "request_max", None)
+    about = not case or set(guide.stems(query)) - set(guide.stems(case_mod.COMMON))          # «расскажи ещё»: статьи нашлись бы наугад
+    found = _guide_context(query, 8000) if about and not (case and limit_) else ""
     system = SYSTEM + ("\n\n---\nПРАВИЛА ПЕРСОНАЖА:\n" + persona_text if persona_text else "")
     if motifs and not (case and sum(ln.startswith("Критик:") for ln in history or []) % 3):       # одна и та же шутка в каждом ответе надоедает
         from .motifs import prompt_block
-        b = prompt_block(motifs, min_uses=0 if case else 1, max_uses=1 if case else 2, where="ответ")
+        b = voice.tastes(motifs) if case else prompt_block(motifs, min_uses=1, max_uses=2, where="ответ")
         if b:
             system += "\n\n---\n" + b
     talk = "НЕДАВНИЙ ДИАЛОГ:\n" + "\n".join(history) + "\n\n" if history else ""
-    limit_ = getattr(provider, "request_max", None)
 
     def ask(system, before, after, extra=""):
         """Запрос, который поместится: рассказ и запрошенные статьи занимают то, что осталось."""
@@ -171,15 +175,26 @@ def chat(provider, model, concepts, query, persona_text="", limit=5, temperature
 
     pre = ""
     if case:
-        pre = case_mod.brief(case) + "\n\n"
+        pre = "\n\n".join(t for t in (case_mod.brief(case, full=not limit_), case_mod.about(case, query)) if t) + "\n\n"
     elif brief:
         pre = "КОНСПЕКТ РАЗБОРА (тяжёлый критик уже прочитал рассказ; опирайся на это в дальнейшем обсуждении):\n" + brief + "\n\n"
-    tail = (f"{talk}РЕПЛИКА ПОЛЬЗОВАТЕЛЯ: {query}\n\n"
-            + (f"ЧАСТИ ЗАДУМКИ (для поля intent):\n{case_mod.menu()}\n\n" if case else "")
-            + f"ОГЛАВЛЕНИЕ МЕТОДИЧКИ (можно запросить раздел или статью по названию):\n{_guide_toc()}\n\n"
-            f"РЕЛЕВАНТНЫЕ СТАТЬИ:\n{found}\n\n"
-            + (f"КОНЦЕПЦИИ (подсказка, если уместны):\n{ctx}\n\n" if ctx else "")
-            + "Ответь JSON по схеме (при необходимости — с полем read_sections).")
+    def after(found):
+        return (f"{talk}РЕПЛИКА ПОЛЬЗОВАТЕЛЯ: {query}\n\n"
+                + (f"ЧАСТИ ЗАДУМКИ (для поля intent):\n{case_mod.menu()}\n\n" if case else "")
+                + f"ОГЛАВЛЕНИЕ МЕТОДИЧКИ (можно запросить раздел или статью по названию):\n{_guide_toc()}\n\n"
+                + (f"РЕЛЕВАНТНЫЕ СТАТЬИ:\n{found}\n\n" if found else "")
+                + (f"КОНЦЕПЦИИ (подсказка, если уместны):\n{ctx}\n\n" if ctx else "")
+                + "Ответь JSON по схеме (при необходимости — с полем read_sections).")
+    if case:                                          # место делим так: рассказ целиком, весь разбор по строке, и только потом статьи
+        room = 10 ** 6
+        if limit_:
+            room = limit_ - size([{"content": system + TALK + pre + after("")}]) - 500
+            room -= len(case["story"]) if len(case["story"]) <= min(room, voice.STORY_MAX) else min(voice.EXCERPT_MAX, room // 2)
+        more = case_mod.fit(case_mod.rest(case, full=not limit_), room)
+        pre += more
+        if about and limit_:
+            found = _guide_context(query, max(0, min(4000, room - len(more))))
+    tail = after(found)
     was, d = case, ask(system + (TALK if case else ""), pre, tail)
     d = d if isinstance(d, dict) else {}
 

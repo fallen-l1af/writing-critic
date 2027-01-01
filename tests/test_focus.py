@@ -123,6 +123,25 @@ class TestPlaces(unittest.TestCase):
         self.assertIsNone(focus.plan(script, doubt, {}, TABLE)["paragraphs"][-2]["defend"])
         self.assertIsNone(focus.plan({**script, "hidden": off[2:]}, GUESS, {}, TABLE)["paragraphs"][-2]["defend"])
 
+    def test_one_reproach_is_one_place(self):
+        p = plan([bad("agency", "low"), bad("crisis_choice", "none"), bad("competence", "no"), bad("stakes", "flat", 0.9)])
+        told = [e["axis"] for b in p["paragraphs"] if b["kind"] in ("weak", "edits") for x in b["places"] for e in x["found"][:1]]
+        self.assertEqual(len([a for a in told if a in ("agency", "crisis_choice", "competence")]), 1)
+
+    def test_same_lines_are_not_praised_and_scolded(self):
+        line = "Письмо осталось на столе нераспечатанным"
+        praise = [{**good("arc_type", "positive", severity=3.0), "evidence": line}, *PRAISE]
+        for level in ("significant", "minor"):
+            p = plan([bad("scene_goal_outcome", "pointless", level=level, evidence=line + " до весны")], praise, guess=[])
+            told = [e for b in p["paragraphs"] for x in b["places"] for e in x["found"][:1] if focus.same_lines(e["evidence"], line)]
+            self.assertEqual(len(told), 1, level)
+        self.assertFalse(focus.same_lines("дед сел", "дед встал"))
+
+    def test_short_is_under_two_hundred_words(self):
+        size = lambda n: len(plan([bad("stakes", "flat")], story="слово " * n)["paragraphs"])      # noqa: E731
+        self.assertLessEqual(size(199), 4)
+        self.assertGreater(size(200), 4)
+
     def test_does_not_defend_what_it_scolds(self):
         """«Обрывается на пике» и тут же «не слушай, если скажут, что обрывается» — так было с «Красной комнатой»."""
         fine = [{**bad("ending_type", "abrupt"), "excuse": ["support=mood"]}, {**bad("roundness", "flat"), "excuse": ["hero=fixed"]}]

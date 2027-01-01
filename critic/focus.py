@@ -14,6 +14,7 @@ WINS, WEAK, EDITS, TOPICS = 2, 2, 3, 2    # удач в абзаце, абзац
 COUNTED = ("repeats", "crutch", "cliche", "filters", "adverbs", "nominals")      # считает код: цитаты у них нет
 LOCAL = {"repeats": "EDT-001", "crutch": "EDT-002", "cliche": "PRS-011", "filters": "PRS-003", "adverbs": "PRS-005", "nominals": "PRS-006"}      # их статьи
 TINY = "micro-fiction"
+SHORT = 200                              # слов: короче — отзыв в 3–4 абзаца (автор, 2027-01-01); критик считает крошечным до 300
 SAY = ("support", "hero", "feeling")      # какие части замысла назвать вслух
 SPARE = ("idea", "ending", "world")       # и чем заменить те, что критик не понял
 
@@ -62,8 +63,20 @@ def split_disputes(praise, guess, table):
     return keep, [{**e, "instead": clear.get(e["part"], e["instead"])} if e["vague"] else e for e in moot]
 
 
+def same_lines(a, b):
+    """Одно ли место рассказа: одна цитата внутри другой или четыре слова подряд общие."""
+    a, b = _norm(a).split(), _norm(b).split()
+    if not a or not b:
+        return False
+    n = min(4, len(a), len(b))
+    runs = {tuple(a[i:i + n]) for i in range(len(a) - n + 1)}
+    return any(tuple(b[i:i + n]) in runs for i in range(len(b) - n + 1))
+
+
 def _places(entries, serve, themes, table):
-    """Находки → места: первая находка главная, остальные того же места при ней. Важные раньше."""
+    """Находки → места: первая находка главная, остальные того же места при ней. Важные раньше. Упрёки об одном (`once`) — тоже одно место."""
+    once = lambda e: next((i for i, axes in enumerate(table["once"]) if "win" not in e and e["axis"] in axes), None)      # noqa: E731
+
     def force(e):
         size = WIN.get(e.get("win"), 0) * (USUAL if e["axis"] in table["usual"] else 1) if "win" in e else 1.0
         theme, _ = themes.get(e["axis"], ("", 3))
@@ -73,7 +86,8 @@ def _places(entries, serve, themes, table):
     for e in sorted(entries, key=lambda e: (e["axis"] not in table["urgent"], -force(e), themes.get(e["axis"], ("", 3))[1], e["axis"])):
         theme, level = themes.get(e["axis"], ("", 3))
         quote = _norm(e.get("evidence"))
-        home = next((p for p in out if theme and p["theme"] == theme or quote and quote == _norm(p["found"][0].get("evidence"))), None)
+        home = next((p for p in out if theme and p["theme"] == theme or quote and quote == _norm(p["found"][0].get("evidence"))
+                     or once(e) is not None and once(e) == once(p["found"][0])), None)
         if home:
             home["found"].append(e)
         else:
@@ -164,7 +178,7 @@ def plan(script, guess, form, table, story=""):
     """Разбор → {paragraphs, task, advice, other, topics, ahead, left, moot, tiny, needed}.
 
     paragraphs: [{kind, places}] — intent, strong, weak, edits (или keep, когда править почти нечего), other; left — места, о которых Поли промолчала: их обсуждают в разговоре."""
-    themes, tiny = _themes(table), (form or {}).get("scale") == TINY
+    themes, tiny = _themes(table), len(story.split()) < SHORT if story else (form or {}).get("scale") == TINY
     bad_parts = set(table["urgent"])
     guess = [g for g in guess if g["axis"] not in bad_parts and g["value"] != "unclear"]
     said = {g["axis"]: g for g in guess}
@@ -183,7 +197,8 @@ def plan(script, guess, form, table, story=""):
     main, rest = heavy[:n_weak], heavy[n_weak:]
     # удача на той же теме, что и главное слабое место, путает: «держит в напряжении» и рядом «не страшно»
     mute = {p["theme"] for p in heavy} | {t for p in heavy for t in table["cancels"].get(_main(p)["axis"]) or []}
-    wins = _places([e for e in praise if themes.get(e["axis"], ("",))[0] not in mute], serve, themes, table)
+    scolded = [_main(p).get("evidence") for p in heavy]                            # одни и те же строки в одном отзыве не хвалим и не ругаем
+    wins = _places([e for e in praise if themes.get(e["axis"], ("",))[0] not in mute and not any(same_lines(e["evidence"], q) for q in scolded)], serve, themes, table)
     n_strong = 1 if tiny else 3 - bool(main)
     serving, others = [p for p in wins if p["serves"]], [p for p in wins if not p["serves"]]
     chosen = (serving + others)[:WINS]
@@ -196,7 +211,9 @@ def plan(script, guess, form, table, story=""):
         pool = pool[WINS:]
 
     praised = {p["theme"] for b in strong for p in b["places"]}
-    fixes = (rest + light + [p for p in careful if p["theme"] not in praised])[:0 if tiny and main else EDITS]
+    liked = [_main(p)["evidence"] for b in strong for p in b["places"]]
+    calm = lambda ps: [p for p in ps if not any(same_lines(_main(p).get("evidence"), q) for q in liked)]      # noqa: E731
+    fixes = (rest + calm(light) + calm(p for p in careful if p["theme"] not in praised))[:0 if tiny and main else EDITS]
     trouble = bool(main) and (_main(main[0])["axis"] in table["urgent"] or len(heavy) >= len(wins))
     body = _order(strong, [{"kind": "weak", "places": [p]} for p in main], trouble)
     first = main if main and _main(main[0])["axis"] in table["urgent"] else []      # недописанное сначала дописать

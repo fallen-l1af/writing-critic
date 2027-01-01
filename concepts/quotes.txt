@@ -847,7 +847,7 @@ quotes:
   - id: QT-138
     fixture: sources/pd/doyle/ru-PD_doyle-v-pustom-dome.txt
     quote: "Из этого уединенного места мы будем караулить караульных и преследовать преследователей."
-    shows: [arc.agency, architecture.ten_change]
+    shows: [architecture.ten_change]
     why: "роли поменялись одной игрой слов"
 
   - id: QT-139

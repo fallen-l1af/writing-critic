@@ -26,18 +26,21 @@ RULES = (
     "КАК ПИСАТЬ\n"
     "• Ровно {n} абзацев в этом порядке, между ними пустая строка. В начале абзаца — его эмоция в квадратных скобках, названия абзаца не пиши.\n"
     "• Абзац — связное рассуждение, а не перечень: одна мысль ведёт к другой. Длина указана у каждого абзаца, весь отзыв — до {total} слов. Каждую находку "
-    "показывай на её цитате и объясняй, как она помогает задумке или мешает ей.\n"
+    "показывай на её цитате и объясняй, как она помогает задумке или мешает ей. Цитата сама за себя не говорит: рядом скажи, что ты в ней увидела.\n"
+    "• Каждая фраза понятна без остальных. В первом предложении абзаца назови героя по имени или словом («старик», «генерал»), а не «он»; дальше чередуй имя и "
+    "«он». Говоришь о себе — «меня обрадовало», «мне не даёт покоя». Вместо «это», «до неё», «тут» назови вещь или место, если его можно спутать.\n"
     "• Фразы плана не повторяй, они для тебя, а не для автора. Говори о том, что делают герои, а не о том, как устроен рассказ.\n"
     "• К слабому месту придумай пример по строке «придумай пример»: кто, что делает, в какой сцене. Автор должен увидеть эту сцену и понять, что писать. Это "
     "подсказка, одна-две фразы. Сначала вспомни, какие вещи и люди понадобятся герою дальше: пример их не отнимает и не спорит с тем, что случится. К удачам "
     "советов не придумывай.\n"
     "{lit}"
-    "• В кавычки бери только слова рассказа, буква в букву, и лишь те, что ложатся в твою фразу. Цитата — не длиннее восьми слов, такая, как в плане; строка «место» — только чтобы ты поняла сцену. Пересказ и свои примеры — без кавычек. Слов из учебника не "
+    "• В кавычки бери только слова рассказа, буква в букву, и лишь те, что ложатся в твою фразу. Цитату бери целиком, как в плане, и не обрывай: без последнего слова она теряет смысл; строка «место» — только чтобы ты поняла сцену. Пересказ и свои примеры — без кавычек. Слов из учебника не "
     "нужно: говори так, чтобы понял тот, кто его не открывал.\n"
-    "• Начинай абзац так, как сказано в плане, своими словами. Не начинай со «Слушай», «Ой», «Зато», «Мне кажется» и «Но есть один момент». Живых реакций одна-две на абзац. Звёздочек и других значков не ставь. Шуток на весь отзыв две-три, они вырастают из того, что происходит в рассказе. {img}\n"
+    "• Начинай абзац так, как сказано в плане, своими словами. Не начинай со «Слушай», «Ой», «Зато», «Мне кажется» и «Но есть один момент». Живых реакций одна-две на абзац. Звёздочек и других значков не ставь. Шуток на весь отзыв две-три. Шутка — это твоя реакция на рассказ: сначала что ты почувствовала в этом месте, потом на что это похоже. {img}\n"
     "Только текст отзыва.")
 RULE_LIT = ("• Метка классика стоит внутри абзаца, в той же строке. На её месте появится целая фраза с подписью, поэтому перед меткой заканчивай подводку "
-            "двоеточием, а после неё начинай новое предложение: что тут можно подсмотреть. Не пиши «в [Ц1]» и «как [Ц1]», автора и название не называй.\n")
+            "двоеточием. После неё — две фразы: что делает эта цитата и как сделать такое же в том месте рассказа, о котором ты говоришь. «Так и здесь» и «вот бы и тут» "
+            "ничего не объясняют. Не пиши «в [Ц1]» и «как [Ц1]», автора и название не называй.\n")
 RULE_NO_LIT = "• Не цитируй писателей по памяти и не приписывай им слов.\n"
 
 
@@ -100,17 +103,36 @@ def split_emotions(text, default="внимательна", allowed=None):
 
 STORY_MAX = 20000        # знаков: рассказ длиннее голосу не передаём, хватит отрывков
 EXCERPT_MAX = 10000      # столько от рассказа, который не помещается: начало, конец и абзацы вокруг выбранных мест
-PIECE = 8                # слов: цитату длиннее голос вставляет целиком, и фраза ломается
+PIECE = 12               # слов: цитату длиннее голос вставляет целиком, и фраза ломается
 MOODS = {"intent": ["задумчива"], "strong": ["восторг", "умилена"], "weak": ["придирчива", "скептична"],      # у соседних абзацев разные: split_emotions
          "edits": ["внимательна"], "keep": ["внимательна"], "other": ["озорство"]}                             # склеит одинаковые
-TITLES = {"intent": "ЗАДУМКА", "strong": "СИЛЬНАЯ СТОРОНА", "weak": "ЧТО МЕШАЕТ", "edits": "КУДА ЛЕЗТЬ С КАРАНДАШОМ", "keep": "КАРАНДАШ УБЕРИ",
-          "other": "А ВДРУГ ВСЁ НЕ ТАК"}
-LONG = {"intent": 90, "strong": 95, "weak": 100, "edits": 125, "keep": 60, "other": 80}                        # слов
+TITLES = {"intent": "ЗАДУМКА", "strong": "СИЛЬНАЯ СТОРОНА", "weak": "ЧТО МЕШАЕТ", "edits": "ЧТО МОЖНО УЛУЧШИТЬ", "keep": "КАРАНДАШ УБЕРИ",
+          "other": "НЕОБЫЧНАЯ ИДЕЯ"}
+LONG = {"intent": 100, "strong": 100, "weak": 120, "edits": 130, "keep": 65, "other": 100}                        # слов
 TINY_LONG = 60                                                                                             # абзац о крошечном рассказе
 
 
-def piece(quote):
+def whole(quote, story):
+    """Цитата до конца мысли: критик и голос обрывают её на главном слове («на окне краснела»). Дописываем по рассказу до ближайшего
+    знака, если выходит не длиннее PIECE слов; иначе отрезаем повисшее начало следующей части («молчал, пока за»)."""
+    text, quote = " ".join((story or "").split()), " ".join(str(quote or "").split()).strip(" —–-«»„“\"")
+    flat = lambda s: s.lower().replace("ё", "е")      # noqa: E731
+    at = flat(text).find(flat(quote)) if quote else -1
+    if at < 0 or re.search(r"[.!?…]$", quote):
+        return quote
+    end = at + len(quote)
+    tail = re.match(r"[^.,;:!?…—–«»()]*", text[end:]).group(0)
+    if not tail.strip():
+        return quote
+    if len((quote + tail).split()) <= PIECE:
+        return text[at:end + len(tail)].strip()
+    cut = re.match(r"(.+)[,;:—–]\s", quote)
+    return cut.group(1).strip() if cut and len(cut.group(1).split()) > 2 else quote
+
+
+def piece(quote, story=""):
     """Дословный кусок цитаты, который ложится в фразу: самая длинная часть между знаками не длиннее PIECE слов, иначе первые слова."""
+    quote = whole(quote, story)
     quote = " ".join(str(quote or "").split()).strip(" —–-«»„“\"")
     if len(quote.split()) <= PIECE:
         return quote.rstrip(".,;:")
@@ -154,8 +176,8 @@ def _what(p, table, most=2):
 
 def _good(p, table, story):
     e = p["found"][0]
-    near = place(e["evidence"], story) or place(piece(e["evidence"]), story)
-    return ([f"  + «{piece(e['evidence'])}»"] + ([f"    место: {near}"] if near else [])
+    near = place(e["evidence"], story) or place(piece(e["evidence"], story), story)
+    return ([f"  + «{piece(e['evidence'], story)}»"] + ([f"    место: {near}"] if near else [])
             + [f"    расскажи: {table['words'][e['axis']].get('tell') or 'что тут происходит'}", f"    чем это хорошо (мысль, а не готовая фраза): {_what(p, table)}"])
 
 
@@ -164,7 +186,7 @@ def _bad(p, table, story, most=2):
     what = _what(p, table, most)
     if e["axis"] in focus.COUNTED:
         return [f"  − {what}: {focus.counted(e)} — одной фразой, {table['words'][e['axis']]['ask']}"]
-    quote = piece(e.get("evidence"))
+    quote = piece(e.get("evidence"), story)
     near = place(e.get("evidence"), story) or place(quote, story)
     return ([f"  − {what}" + (f" — «{quote}»" if quote else "")] + ([f"    место: {near}"] if near else [])
             + [f"    придумай пример: {table['words'][e['axis']]['ask']}"])
@@ -205,17 +227,17 @@ def _articles(plan, table):
     return out
 
 
-def brief(plan, table, story="", otherwise=()):
+def brief(plan, table, story=""):
     """План отзыва для голоса: что сказать в каждом абзаце."""
     tiny, seen, out = plan.get("tiny"), {}, []
     body = plan["paragraphs"]
     for n, b in enumerate(body, 1):
         kind, lines = b["kind"], []
         if kind == "intent":
-            lines.append("Расскажи, каким, по-твоему, задуман этот рассказ. Свяжи догадки в одну мысль, каждую подтверди её цитатой:")
-            lines += [f"  • {table['guess'][g['axis']][g['value']]} — «{piece(g['evidence'])}»" for g in b["guess"]]
-            ahead = [(x["kind"], piece(x["places"][0]["found"][0].get("evidence"))) for x in body[1:-1] if x["kind"] in ("strong", "weak") and x["places"]]
-            ahead = [f"{'что тебя обрадовало' if k == 'strong' else 'что не даёт тебе покоя'} («{q}»)" for k, q in
+            lines.append("Расскажи, каким, по-твоему, задуман этот рассказ. Свяжи догадки в одну мысль, каждую подтверди её цитатой и скажи, что в этой цитате тебя на неё навело:")
+            lines += [f"  • {table['guess'][g['axis']][g['value']]} — «{piece(g['evidence'], story)}»" for g in b["guess"]]
+            ahead = [(x["kind"], piece(x["places"][0]["found"][0].get("evidence"), story)) for x in body[1:-1] if x["kind"] in ("strong", "weak") and x["places"]]
+            ahead = [f"{'что тебя обрадовало (скажи «меня обрадовало»)' if k == 'strong' else 'что тебе не даёт покоя (скажи «мне не даёт покоя»)'} («{q}»)" for k, q in
                      [next((a for a in ahead if a[0] == kind_), ("", "")) for kind_ in dict.fromkeys(a[0] for a in ahead)] if q]
             if ahead and not tiny:
                 lines.append("Одной живой фразой намекни, о чём пойдёт речь дальше, но цитат не повторяй: " + " и ".join(ahead) + ".")
@@ -225,18 +247,18 @@ def brief(plan, table, story="", otherwise=()):
             lines += sum((_good(p, table, story) for p in b["places"]), [])
         elif kind == "weak":
             lines += sum((_bad(p, table, story) for p in b["places"]), [])
-            lines.append("  Объясни, что из-за этого теряет читатель, если ты верно угадала задуманное.")
+            lines.append("  Объясни на себе: что это за сцена, чего ты в ней ждала и чего тебе не хватило.")
             if tiny:
                 lines += _task(plan, table)
         elif kind == "edits":
-            lines.append("Каждое место — в одном-двух предложениях: где и что сделать.")
+            lines.append("Каждое место — в двух-трёх предложениях: какая это сцена, чего тебе в ней не хватило и что сделать.")
             lines += sum((_bad(p, table, story, 1) for p in b["places"]), []) + _task(plan, table)
         elif kind == "keep":
             heavy = any(x["kind"] == "weak" for x in body)
             lines.append("Других мест для правки нет." if heavy else "Больших бед нет: скажи это прямо, без оговорок.")
             if b.get("keep"):
                 e = b["keep"]["found"][0]
-                lines.append(f"  • что беречь и какой правкой это легко испортить: {focus.words(e, table)} — «{piece(e['evidence'])}»")
+                lines.append(f"  • что беречь и какой правкой это легко испортить: {focus.words(e, table)} — «{piece(e['evidence'], story)}»")
             if b.get("defend"):
                 e, why = b["defend"]
                 lines.append(f"  • защити от чужих советов: кто-нибудь скажет «{focus.words(e, table)}», а это так и надо: {table['because'][why]}")
@@ -244,16 +266,14 @@ def brief(plan, table, story="", otherwise=()):
         else:
             o = plan["other"]
             if o and o["value"]:
-                lines.append(f"  • другая догадка, одна: {table['guess'][o['part']][o['value']]} — «{piece(o['evidence'])}». Скажи, на что в рассказе ты тогда посмотрела бы иначе.")
-                main = next((g["value"] for g in body[0]["guess"] if g["axis"] == o["part"]), "")
-                worse = [w for w in (focus.words(e, table) for e in otherwise if f"{o['part']}={main}" in e["excuse"]) if w]
-                if worse:
-                    lines.append(f"    тогда слабым местом стало бы: {worse[0]}")
+                lines.append(f"  • а если задумано другое: {table['guess'][o['part']][o['value']]} — «{piece(o['evidence'], story)}». Вырасти из этого одну смелую идею: что в рассказе можно перевернуть. "
+                             "Покажи её одной сценой: кто, что делает. Это игра, а не замечание: сюжет решает автор.")
             elif o:
-                lines.append(f"  • признайся, в чём не уверена: точно ли {table['guess'][o['part']][o['main']]}? Вдруг дело совсем в другом.")
+                lines.append(f"  • признайся, в чём не уверена: точно ли {table['guess'][o['part']][o['main']]}? Вырасти из этого одну смелую идею: что в рассказе можно перевернуть. "
+                             "Покажи её одной сценой. Это игра, а не замечание.")
             if plan["topics"]:
-                lines.append("  • тебе есть ещё много всего, что обсудить. Назови темы: " + "; ".join(plan["topics"]) + ".")
-            lines.append("  • позови автора: набрать вопрос или комментарий в поле внизу, а потом нажать кнопку «Поболтать». Легко, с одной шуткой о себе самой, а не об авторе.")
+                lines.append("  • тебе есть ещё много всего, что обсудить. Назови темы одной фразой: " + "; ".join(plan["topics"]) + ".")
+            lines.append("  • позови автора: набрать вопрос или комментарий в поле внизу, а потом нажать кнопку «Поболтать». Легко и коротко; пошутить можно о том, как тебе не терпится обсудить именно этот рассказ.")
         if b.get("quote"):
             lines.append(f"  литературный пример{' к совету' if kind != 'strong' else ''}: [Ц{b['quote']['n']}]")
         size = TINY_LONG if tiny else LONG[kind]
@@ -291,6 +311,20 @@ def _own_words(text, story, also=""):
             return m.group(0)
         real = judge.real_quote(q, story, plain)
         return f"«{real}»" if real != q else q
+    return re.sub(r"«([^«»]+)»", sub, text)
+
+
+def _unbroken(text, story):
+    """Цитату, которую голос оборвал за слово-два до конца мысли, дописываем; если это слово он сказал сам, не трогаем."""
+    flat = " ".join((story or "").split())
+
+    def sub(m):
+        q, after = m.group(1), _norm(m.string[m.end():m.end() + 60])
+        full = whole(q, flat)
+        more = _norm(full)[len(_norm(q)):].split()
+        if len(q.split()) < 3 or _norm(q) not in _norm(full) or not 0 < len(more) <= 2 or more[0][:4] in after:
+            return m.group(0)
+        return f"«{full}»"
     return re.sub(r"«([^«»]+)»", sub, text)
 
 
@@ -334,16 +368,21 @@ def _total(plan):
     return sum(TINY_LONG if plan.get("tiny") else LONG[b["kind"]] for b in plan["paragraphs"]) // 10 * 10 + 10
 
 
-def compose(provider, model, plan, story="", table=None, otherwise=(), motifs=None, user=None,
+def tastes(motifs):
+    """Любимые темы Поли для шуток: сначала чувство, потом похожий на него образ. Просьба «шути на образах дня» давала шутки ни к чему."""
+    names = [motifs.get("main"), *(motifs.get("others") or [])] if isinstance(motifs, dict) and motifs.get("main") else []
+    return (f"Твои любимые темы для сравнений: {'; '.join(motifs_mod.notes(names))}. Бери такую тему, только если у неё и у твоего чувства есть общее, понятное сразу, и назови "
+            "это общее: «сидела над этой страницей, как кот над пустой миской: вдруг ещё насыплют». Общего нет — шути без неё. К кнопке и приглашению её не цепляй.") if names else ""
+
+
+def compose(provider, model, plan, story="", table=None, motifs=None, user=None,
             temperature=0.7, timeout=None, params=None):
     """Отзыв по плану абзацев (critic/focus.py): о чём говорить, решил код, голос рассказывает."""
     quotes = [b["quote"] for b in plan["paragraphs"] if b.get("quote")]
     limit = getattr(provider, "request_max", None)
-    body = brief(plan, table, story, otherwise)
+    body = brief(plan, table, story)
     lit = "".join(f"[Ц{q['n']}] {q['author']}, «{q['title']}»: «{q['text']}» — что в ней работает: {q['why']}\n" for q in quotes)
-    names = [motifs.get("main"), *(motifs.get("others") or [])] if isinstance(motifs, dict) and motifs.get("main") else []
-    img = (f"В последнем абзаце шути на образах дня, в остальных — только если к месту: {'; '.join(motifs_mod.notes(names))}. Называй сам образ." if names else "")
-    rules = RULES.format(n=len(plan["paragraphs"]), total=_total(plan), lit=RULE_LIT if quotes else RULE_NO_LIT, img=img)
+    rules = RULES.format(n=len(plan["paragraphs"]), total=_total(plan), lit=RULE_LIT if quotes else RULE_NO_LIT, img=tastes(motifs))
     wanted = [e.get("evidence") for b in plan["paragraphs"] for p in b["places"] for e in p["found"][:1]] + [g["evidence"] for g in plan["paragraphs"][0]["guess"]]
 
     def messages(tail=()):
@@ -378,7 +417,7 @@ def compose(provider, model, plan, story="", table=None, otherwise=(), motifs=No
     if len(blocks) != n:                                   # лишние абзацы — с последней эмоции по порядку
         moods = [moods[min(i, n - 2)] if i < len(blocks) - 1 else moods[-1] for i in range(len(blocks))]
     blocks = [no_gender(b, user) for b in blocks]
-    blocks = [_CODE.sub("", _own_words(b, story)).replace("*", "") for b in blocks]
+    blocks = [_CODE.sub("", _unbroken(_own_words(b, story), story)).replace("*", "") for b in blocks]
     if len(blocks) == n:
         blocks = [b + guide.named(codes, " ") for b, codes in zip(blocks, _articles(plan, table))]
     return quotes_mod.render("\n\n".join(f"[{m}] {b}" for m, b in zip(moods, blocks)), quotes)

@@ -2,8 +2,10 @@
 """Память чата о разборе и поправка замысла (critic/case.py, critic/advisor.py). Запуск: python -m unittest discover -s tests"""
 
 import json
+import re
 import sys
 import unittest
+from unittest import mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -67,7 +69,7 @@ class TestCase(unittest.TestCase):
         for part in ("ТВОЙ ОТЗЫВ", "ЗАДУМКА", "С ЧЕГО НАЧАТЬ ПРАВКУ", "ЕЩЁ НЕ СКАЗАНО", "НА МЕСТЕ", "почему важно:", "что сделать:"):
             self.assertIn(part, text)
         bad, good = text.split("ЧТО УДАЛОСЬ")
-        self.assertIn("цена неудачи не растёт", bad)
+        self.assertIn("не становится страшнее", bad)
         self.assertNotIn("первая строка сразу цепляет", bad)
         self.assertIn("первая строка сразу цепляет", good)
         counted = {"facet": "repetition", "axis": "repeats", "value": "лодка×9", "evidence": "", "severity": 0.2, "level": "minor"}
@@ -86,6 +88,30 @@ class TestCase(unittest.TestCase):
         self.assertEqual(len(after["said"]), 1)
         self.assertEqual([p["theme"] for p in case.unsaid(after)], [p["theme"] for p in places[1:]])
 
+    def test_talk_knows_the_whole_review(self):
+        calm = [item("knowledge", "reader-more", "Дед махнул рукой"), item("tense", "past", "Дед махнул рукой"), item("reliability", "unclear", "")]
+        guess = [{**GUESS[0], "others": [{"value": "changes", "evidence": "снова взялся за молоток"}]}, GUESS[1]]
+        c = make([*ITEMS, *calm], guess)
+        self.assertEqual({e["axis"] for e in c["neutral"]} & {"knowledge", "tense", "reliability"}, {"knowledge", "tense"})
+        self.assertIn("- читатель знает больше героя — «Дед махнул рукой», ".split(",")[0], "\n".join(case.rest(c)))
+        text = case.brief(c)
+        self.assertIn("а может быть: герой должен стать другим", text)
+        self.assertIn("Жанр: драма", text)
+        self.assertIn("читатель знает больше", case.about(c, "А что знает читатель?"))
+        self.assertEqual(case.about(c, "Расскажи ещё что-нибудь про мой рассказ"), "")
+        old = {k: v for k, v in c.items() if k != "neutral"}
+        self.assertNotIn("ФАКТЫ", "\n".join(case.rest(old)))
+
+    def test_every_place_has_a_number(self):
+        with mock.patch.object(case, "WEAK", 1), mock.patch.object(case, "WINS", 1):
+            c = make(review="")
+            n = len(case.unsaid(c))
+            text = case.brief(c) + "\n" + "\n".join(case.rest(c))
+            self.assertEqual({int(x) for x in re.findall(r"(?m)^(\d+)\. ", text)}, set(range(1, n + 1)))
+            self.assertIn("ОСТАЛЬНОЕ", "\n".join(case.rest(c)))
+            self.assertNotIn("ОСТАЛЬНОЕ", "\n".join(case.rest(c, full=True)))
+        self.assertEqual(case.fit(["ЗАГОЛОВОК:", "- длинная строка"], 15), "")
+
     def test_optional_is_not_a_flaw(self):
         text = case.brief(make([*ITEMS, item("symbolism", "none", "")], review=""))
         bad = focus.words({"axis": "symbolism", "value": "none"}, TABLE)
@@ -102,7 +128,8 @@ class TestCase(unittest.TestCase):
 
     def test_long_story_comes_in_excerpts(self):
         c = {**make(), "story": STORY + "\n\n" + "Шёл дождь. " * 3000}
-        self.assertIn("ОТРЫВКИ РАССКАЗА", case.story(c, 10 ** 6))
+        self.assertIn("ОТРЫВКИ РАССКАЗА", case.story(c, 30000))
+        self.assertIn(c["story"].strip(), case.story(c, 10 ** 6))          # у платной модели предела нет
         self.assertLessEqual(len(case.story(c, 3000)), 3200)
         self.assertEqual(case.story({**c, "story": "Шёл дождь. " * 3000}, 10), "")
 

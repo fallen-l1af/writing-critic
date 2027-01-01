@@ -21,7 +21,7 @@ STORY = "Старик сидел на причале.\n\nОн обняла бы 
 
 def plan(critique=(), scale="short", **kw):
     script = {"praise_significant": PRAISE, "praise_minor": [], "critique_significant": [{**e, "facet": "arc"} for e in critique], "critique_minor": [], **kw}
-    return focus.plan(script, GUESS, {"scale": scale}, TABLE, STORY)
+    return focus.plan(script, GUESS, {"scale": scale}, TABLE, STORY if scale == focus.TINY else STORY + " слово" * focus.SHORT)
 
 
 def answer(p, moods=None, last="Набери вопрос и нажми «Поболтать»!", body="Дед ворчал, и это важно. "):
@@ -47,6 +47,15 @@ def compose(p, pl, **kw):
 
 
 class TestBrief(unittest.TestCase):
+    def test_quotes_are_whole(self):
+        story = "Дед сидел. На его старом окне краснела герань. Старый дед молчал, пока за тонкой стеной очень громко спорили о цене двое подвыпивших соседей. Он запер старый сарай."
+        self.assertEqual(voice.whole("На его старом окне краснела", story), "На его старом окне краснела герань")
+        self.assertEqual(voice.whole("Старый дед молчал, пока за", story), "Старый дед молчал")
+        self.assertEqual(voice.whole("чужие слова", story), "чужие слова")
+        self.assertEqual(voice._unbroken("Вот «на его старом окне краснела» — и хорошо.", story), "Вот «На его старом окне краснела герань» — и хорошо.")
+        for fine in ("Вот «на его старом окне краснела» герань.", "Там «Дед сидел».", "«Он запер» и всё."):
+            self.assertEqual(voice._unbroken(fine, story), fine)
+
     def test_every_paragraph_tells_what_to_say(self):
         pl = plan([bad("agency", "low", evidence="сидел на причале")], otherwise=[{**bad("roundness", "flat"), "excuse": ["hero=fixed"]}])
         p = P(answer(pl))
@@ -196,7 +205,7 @@ class TestQuotes(unittest.TestCase):
         pl = plan()
         got = quotes.attach(pl, self.BANK, preferred=set())
         self.assertEqual({b["kind"] for b in pl["paragraphs"] if b.get("quote")}, {"strong"})
-        self.assertEqual(len(got), 1)
+        self.assertEqual(len(got), 2)                   # слабых мест нет — обе к похвале
         self.assertFalse(any(q["critique"] for q in got))
         self.assertEqual(len(quotes.attach(plan(scale="micro-fiction"), self.BANK, preferred=set())), 1)
 

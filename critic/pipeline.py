@@ -153,7 +153,7 @@ def review(text, cfg=None, use_llm=True, temperature=0.0, judge_fn=None,
         progress("пишу отзыв")
     try:
         text_out = voice.compose(p_voice, vm, plan, story=ctx["norm"], table=table,
-                                 otherwise=script.get("otherwise") or [], motifs=motifs, user=config.load_user(cfg),
+                                 motifs=motifs, user=config.load_user(cfg),
                                  timeout=params.get("voice_timeout", 90), params=params)
         settle(True)
     except Exception as e:                       # голос не ответил — краткая сводка разбора
