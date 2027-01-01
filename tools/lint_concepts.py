@@ -411,10 +411,15 @@ def main():
         return _re.sub(r"[^а-яѣіѳѵa-z0-9]+", " ", t.lower().replace("ё", "е")).strip()
     titles = {str(f["file"]): flat(str(f.get("title"))) for f in yaml.safe_load(
         open(os.path.join(C, "fixtures", "manifest.txt"), encoding="utf-8")).get("fixtures", [])}
+    writers = {str(f.get("author")).split()[-1] for f in yaml.safe_load(
+        open(os.path.join(C, "fixtures", "manifest.txt"), encoding="utf-8")).get("fixtures", [])}
     stories = {fx: flat(open(os.path.join(ROOT, "concepts", "fixtures", fx), encoding="utf-8").read())
                for fx in titles if os.path.exists(os.path.join(ROOT, "concepts", "fixtures", fx))}
     for ln in guide:
         if ln.startswith("**Пример.**"):
+            who = ln[len("**Пример.** "):].split("«")[0].strip(" ,")
+            if who in writers | {"Конан Дойль"}:
+                errors.append(f"guide: у автора примера нет имени: {ln[:60]}")
             # цитата обязана быть из рассказа, который назван в этой же строке (D-279)
             quoted = [flat(q) for q in _re.findall(r"«([^»]+)»", ln)]
             named = [fx for fx, t in titles.items() if fx in stories and any(_same_title(q, t) for q in quoted)]
