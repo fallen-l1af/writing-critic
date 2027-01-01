@@ -56,6 +56,12 @@ class TestBrief(unittest.TestCase):
         for fine in ("Вот «на его старом окне краснела» герань.", "Там «Дед сидел».", "«Он запер» и всё."):
             self.assertEqual(voice._unbroken(fine, story), fine)
 
+    def test_hint_says_what_worries(self):
+        p = focus.plan({"praise_significant": [], "praise_minor": [], "critique_minor": [], "otherwise": [], "critique_significant": [
+            {"facet": "f", "axis": "stakes", "value": "flat", "severity": 1.0, "level": "significant", "evidence": "Дед махнул рукой"}]}, [], {}, TABLE, "Дед махнул рукой. " * 80)
+        intent = voice.brief(p, TABLE, "Дед махнул рукой. " * 80).split("АБЗАЦ 2")[0]
+        self.assertIn("«мне не даёт покоя»: " + TABLE["words"]["stakes"]["bad"]["flat"], intent)
+
     def test_whole_scene_is_not_a_quote(self):
         scene = "Дед сидел у окна. Чайник давно остыл, а он всё смотрел на дорогу. По ней никто не шёл, и снег на ней лежал ровный, как скатерть."
         asked = ["Чайник давно остыл", "снег на ней лежал ровный"]

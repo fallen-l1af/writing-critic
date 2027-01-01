@@ -237,11 +237,12 @@ def brief(plan, table, story=""):
         if kind == "intent":
             lines.append("Расскажи, каким, по-твоему, задуман этот рассказ. Свяжи догадки в одну мысль, каждую подтверди её цитатой и скажи, что в этой цитате тебя на неё навело:")
             lines += [f"  • {table['guess'][g['axis']][g['value']]} — «{piece(g['evidence'], story)}»" for g in b["guess"]]
-            ahead = [(x["kind"], piece(x["places"][0]["found"][0].get("evidence"), story)) for x in body[1:-1] if x["kind"] in ("strong", "weak") and x["places"]]
-            ahead = [f"{'что тебя обрадовало (скажи «меня обрадовало»)' if k == 'strong' else 'что тебе не даёт покоя (скажи «мне не даёт покоя»)'} («{q}»)" for k, q in
-                     [next((a for a in ahead if a[0] == kind_), ("", "")) for kind_ in dict.fromkeys(a[0] for a in ahead)] if q]
+            first = [next((x for x in body[1:-1] if x["kind"] == k and x["places"]), None) for k in ("strong", "weak")]
+            ahead = [f"{say}: {_what(x['places'][0], table, 1)} (место: «{piece(x['places'][0]['found'][0].get('evidence'), story)}»)"
+                     for x, say in zip(first, ("«меня обрадовало»", "«мне не даёт покоя»")) if x]
             if ahead and not tiny:
-                lines.append("Одной живой фразой намекни, о чём пойдёт речь дальше, но цитат не повторяй: " + " и ".join(ahead) + ".")
+                lines.append("Намекни, о чём пойдёт речь дальше: своими словами, без цитат, и так, чтобы было понятно, что именно тебя обрадовало или беспокоит и в какой сцене:")
+                lines += [f"  • {a}" for a in ahead]
             lines.append("Одной короткой фразой добавь: если промахнулась, пусть автор скажет, и ты пересмотришь разбор.")
         elif kind == "strong":
             lines.append("Что удалось лучше всего:" if not seen.get(kind) else "Что ещё удалось, и как одно держит другое:")
