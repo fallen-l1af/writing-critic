@@ -48,7 +48,7 @@
 ## Карта кода
 - `critic/`: `config`, `lang`, `normalize`, `knowledge`, `analyzer`, `forms`, `selector`, `structures`, `provider`,
   `judge`, `checks`, `extracts`, `consensus`, `intent`, `verdict`, `voice`, `advisor`, `genre`, `pipeline`, `motifs`, `case`, `focus`,
-  `persona`, `address`, `petnames`, `quotes`, `waiting`, `guide`, `session`, `reader`, `timing`, `cli`, `__main__`.
+  `persona`, `address`, `gender`, `petnames`, `quotes`, `waiting`, `guide`, `session`, `reader`, `timing`, `cli`, `__main__`.
 - `ui/`: `app.py` (окно tkinter), `face.py`/`face2.py` (лица), `sheets*.py` + `sheets/`, `bubble.py` (облачко ожидания), `backdrop.py` (чат под облачком), `text_size.py` (размеры текста между запусками, D-219), `past.py` (список прошлых чатов, D-249), `session.json` и `chats/` (открытый и прошлые чаты, вне git, D-230), `make_stickers.py`.
 - `web/`: страница для браузера (D-225): `app.js`, `settings.js` (D-228), `store.js` и `sheets.js` (чаты и листы персонажа, D-248), `dom.js`, `worker.js`, `bridge.py`, `build.py`; выкладывает `.github/workflows/pages.yml`.
 - `concepts/`: `concepts.txt` (≈190), `labels.txt` (оси/каркасы/жанры, меню ярлыков), `rubric.txt`
@@ -125,7 +125,7 @@ per-genre критерии — **D-192**; план отзыва и память 
   сроки, признак круга и слова строки ожидания держать одинаковыми.
 - Второй запрос судье (D-264): вопросы — `concepts/checks.txt` и `intent.txt`, ответы становятся обычными ярлыками по меню, к которому
   `checks.extend` добавил оси. Меню первого запроса — `selector.fit_labels`, полное; вердикту и голосу отдавать меню после `extend`.
-- В `openers` (`voice.txt`) к автору не обращайся: пол и «ты» или «вы» начало абзаца не знает. Род исправляет `voice.no_gender` (D-277).
+- В `openers` (`voice.txt`) к автору не обращайся: пол и «ты» или «вы» начало абзаца не знает. Род исправляет `voice.no_gender` (D-277) по формам из `critic/gender.py` (D-284): новый трудный глагол — в `_ODD`.
 - Совет «можно сильнее» (D-276) — нейтральный ответ критика из таблицы `grow` в `voice.txt`: в вердикт он не входит. Новый такой ответ — строка в `grow`, слова и `ask` в `words`.
 - Закончен ли рассказ, спрашивает первый короткий запрос (`genre.read`, D-265): среди вопросов о замысле модель оправдывала обрыв «открытым
   финалом». Не возвращай этот вопрос во второй запрос.

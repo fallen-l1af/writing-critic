@@ -54,6 +54,14 @@ def talk(model, query, c, **k):
 
 
 class TestCase(unittest.TestCase):
+    def test_used_images_are_named(self):
+        """Сравнение из прошлого ответа код называет в запросе: «не повторяй» модель не слушает (D-284)."""
+        m = Model({"reply": "Да."}, {"reply": "Да."})
+        talk(m, "а дальше?", make(), history=["Пользователь: как старый сапог?", "Критик: Середина дряблая, как старый растянутый носок! Я видела, как Вера ушла. Он вредный, как и в первой строчке."])
+        self.assertIn("не повторяй ни их, ни похожие: старый растянутый носок.", m.asked[0])
+        talk(m, "а дальше?", make(), history=["Критик: Мне жалко деда."])
+        self.assertNotIn("СРАВНЕНИЯ УЖЕ БЫЛИ", m.asked[1])
+
     def test_survives_saving_and_does_not_change(self):
         c = make()
         self.assertEqual(json.loads(json.dumps(c, ensure_ascii=False)), c)

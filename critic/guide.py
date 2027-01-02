@@ -99,28 +99,42 @@ def _named(title, words):
 _ASKED = re.compile(r"(?i)\bпро\b|что так|чем .*отлича|объясн|расскаж|поясн|подробн|\bшаг|\bэтап|методич|стать[яюие]\b|как (?:с?делать|на?писать|показать)|как устро")
 
 
-def steps(md, query, talk=(), limit=2):
-    """Подстатьи о шагах, которые названы в реплике (D-281).
+def _words(text):
+    return re.findall(r"[а-я]{3,}", (text or "").lower().replace("ё", "е"))
 
-    Шаг с таким названием бывает в нескольких схемах: берём ту, что названа в реплике, потом ту, о которой шла речь в `talk` (реплики, последние
-    в конце). Схемы нет — только шаг, чьё название ни с чем не спутать: «порог», но не «середина» и не «прозрение». Название из одного слова бывает
-    и просто словом («он едет по дороге»), поэтому без схемы о таком шаге должны именно спросить: «расскажи про дорогу».
+
+def steps(md, query, talk=(), limit=2):
+    """Подстатьи о шагах, которые названы в реплике (D-281, D-284).
+
+    Каждому названному шагу ищем схему отдельно: «чем порог отличается от первого поворота?» — это две схемы. Шаг с таким названием бывает в
+    нескольких: берём ту, что названа в реплике, потом ту, о которой шла речь в `talk` (реплики, последние в конце). Схемы нет — только шаг, чьё
+    название ни с чем не спутать: «порог», но не «середина» и не «прозрение». Название из одного слова бывает и просто словом («он едет по
+    дороге»), поэтому без схемы о таком шаге должны именно спросить: «расскажи про дорогу».
     """
-    words = re.findall(r"[а-я]{3,}", (query or "").lower().replace("ё", "е"))
-    code = {a["title"]: a["codes"][0] for a in articles(md)}
-    found = [p for p in parts(md) if _named(p["title"], words)]
+    every, code = parts(md), {a["title"]: a["codes"][0] for a in articles(md)}
+    found = [p for p in every if _named(p["title"], _words(query))]
     if not found:
         return []
-    for said in [query, *reversed(talk or [])]:
-        about = {c for _, _, c in links(said) + refs(said)}
-        mine = [p for p in found if code[p["owner"]] in about]
-        if mine:
-            return mine[:limit]
-    heads = [re.findall(r"[а-я]{3,}", h.lower().replace("ё", "е")) for h in [*code, *re.findall(r"(?m)^### (.+)$", _help(md))]]
-    alone = [p for p in found if sum(q["title"] == p["title"] for q in found) == 1          # не название статьи и не тема «Быстрой помощи»
-             and not any(_named(p["title"], h) for h in heads)
-             and (len(re.findall(r"[а-яё]{3,}", p["title"].lower())) > 1 or len(words) < 3 or _ASKED.search(query))]
-    return alone[:limit]
+    heads = [_words(h) for h in [*code, *re.findall(r"(?m)^### (.+)$", _help(md))]]
+
+    def alone(said):
+        """Шаги, которые названы в реплике и ни с чем не спутаются: не название статьи и не тема «Быстрой помощи»."""
+        words = _words(said)
+        return [p for p in every if _named(p["title"], words) and sum(q["title"] == p["title"] for q in every) == 1
+                and not any(_named(p["title"], h) for h in heads)
+                and (len(re.findall(r"[а-яё]{3,}", p["title"].lower())) > 1 or len(words) < 3 or _ASKED.search(said))]
+
+    def about(said):
+        """Схемы, о которых говорит реплика. Автор мог назвать только шаг: «первый поворот» — это три акта."""
+        who, _, text = said.partition(": ")
+        return {c for _, _, c in links(said) + refs(said)} | {code[p["owner"]] for p in (alone(text) if who == "Пользователь" else [])}
+
+    sure, schemes = alone(query), [about(said) for said in [query, *reversed(talk or [])]]
+    out = []
+    for title in dict.fromkeys(p["title"] for p in found):
+        same = [p for p in found if p["title"] == title]
+        out += next(filter(None, ([p for p in same if code[p["owner"]] in s] for s in schemes)), [p for p in same if p in sure])
+    return out[:limit]
 
 
 def _help(md):

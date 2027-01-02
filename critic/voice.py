@@ -4,7 +4,7 @@
 import hashlib
 import re
 
-from . import focus, guide, judge
+from . import focus, gender, guide, judge
 from . import motifs as motifs_mod
 from . import persona
 from . import quotes as quotes_mod
@@ -375,12 +375,6 @@ def _unbroken(text, story):
 
 
 BUTTON = "Поболтать"
-_NOUNS = ("финал|идеал|сигнал|материал|журнал|скандал|запал|накал|генерал|адмирал|капрал|нахал|профессионал|интеллектуал|оригинал|провинциал|театрал|зал|бал|квартал|подвал|"
-          "вокзал|кинжал|бокал|карнавал|ритуал|потенциал|сериал|канал|капитал|провал|пол|стол|стул|угол|узел|орёл|осёл|козёл|котёл|ангел|дьявол|символ|идол|смысл")
-_PAST = re.compile(rf"(?i)\b(ты (?:[а-яё]+ ){{0,2}}?)(?!(?:{_NOUNS})\b)([а-яё]+[аеёиоуыя]л)(?![а-яё(])")
-_READY = re.compile(r"(?i)((?:^|[.!?…]\s+|\bты )готов)(?=\s+(?:к|ко|услышать|узнать|послушать|посмотреть)\b[^.!?]*\?|\s*\?)")      # «Готов к безумной идее?»
-_PROMISED = re.compile(r"(?i)\b((?:всё|то|того|тем), что (?:обещ|задум|намеч)ал)(а?)(?= (?:в начале|вначале|сначала)\b)")      # о рассказе так не скажешь: он «обещал»
-_SAID = re.compile(r"(?i)\b(что (?:уточнил|сказал|объяснил|поправил|подсказал|написал|напомнил)|ты прав|решай сам)(?=[,.!?]| —)")      # «круто, что уточнил!»
 _CODE = re.compile(r"[ \t]*[(\[]?§?\s*\b(?:[A-Z]{2,4}-\d{3}|[a-z]+_[a-z_]+|[a-z-]+\.[a-z_-]+)\b[)\]]?")
 
 
@@ -389,17 +383,8 @@ def _norm(s):
 
 
 def no_gender(text, user):
-    """Обращение в роде автора: пол не указан — «ты показал(а)», женщина — «ты показала». Просьбу о роде модель нарушает в каждом втором отзыве.
-    Мужчине исправлять нечего; слова рассказа в «ёлочках» не трогаем."""
-    gender = (user or {}).get("gender")
-    if gender == "m":
-        return text
-    end = "а" if gender == "f" else "(а)"
-
-    def fix(s):
-        s = _READY.sub(rf"\1{end}", _SAID.sub(rf"\1{end}", _PAST.sub(rf"\1\2{end}", s)))
-        return s if gender == "f" else _PROMISED.sub(lambda m: m.group(1) + (end if m.group(2) else ""), s)
-    return "".join(s if s.startswith("«") else fix(s) for s in re.split(r"(«[^«»]*»)", text))
+    """Обращение в роде автора (critic/gender.py): просьбу о роде модель нарушает в каждом втором отзыве."""
+    return gender.agree(text, (user or {}).get("gender"))
 
 
 def tidy(reply, story, user, also=""):
