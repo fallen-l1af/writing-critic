@@ -2405,7 +2405,7 @@ class App(tk.Tk):
         if contents:
             tk.Button(btns, text="Оглавление", command=lambda: t.yview("toc"), bg="#2a2f40",
                       fg=WHITE, relief="flat", padx=12, pady=4).pack(side="left", padx=(14, 0))
-            tk.Button(btns, text="Быстрая помощь", command=lambda: self._guide_go(t, contents[guide.front(contents) - 1]["n"]), bg="#2a2f40",
+            tk.Button(btns, text="Быстрая помощь", command=lambda: self._guide_help(t, contents[guide.front(contents) - 1]["n"]), bg="#2a2f40",
                       fg=WHITE, relief="flat", padx=12, pady=4).pack(side="left", padx=(4, 0))
             self._guide_search(w, guide.index(txt), lambda n: self._guide_go(t, n))
         fr = tk.Frame(w, bg=PANEL); fr.pack(fill="both", expand=True)
@@ -2483,6 +2483,23 @@ class App(tk.Tk):
         t.tag_bind(tag, "<Enter>", lambda _e: t.configure(cursor="hand2"))
         t.tag_bind(tag, "<Leave>", lambda _e: t.configure(cursor=""))
 
+    def _guide_help(self, t, n):
+        """Открыть раздел, который стоит до оглавления, даже если его свернули."""
+        self._fold(t, n, False)
+        self._guide_go(t, n)
+
+    @staticmethod
+    def _fold(t, n, shut=None):
+        """Свернуть или развернуть раздел: строка со стрелкой — sec{n}, его содержимое — items{n}."""
+        shut = not int(t.tag_cget(f"items{n}", "elide") or 0) if shut is None else shut
+        t.tag_configure(f"items{n}", elide=shut)
+        t.configure(state="normal")
+        at = t.index(f"sec{n}.first")
+        t.insert(f"{at}+1c", "▸" if shut else "▾", t.tag_names(at))
+        t.delete(at)
+        t.configure(state="disabled")
+        return shut
+
     def _contents(self, t, contents):
         """Оглавление: разделы раскрываются, статья открывается по щелчку. n — который это заголовок (метка head{n})."""
         def go(n):
@@ -2491,13 +2508,7 @@ class App(tk.Tk):
         inner = {s["n"]: [i["n"] for i in s["items"] if i["parts"]] for s in contents}
 
         def fold(n, shut=None):
-            shut = not int(t.tag_cget(f"items{n}", "elide")) if shut is None else shut
-            t.tag_configure(f"items{n}", elide=shut)
-            t.configure(state="normal")
-            at = t.index(f"sec{n}.first")
-            t.insert(f"{at}+1c", "▸" if shut else "▾", t.tag_names(at))
-            t.delete(at)
-            t.configure(state="disabled")
+            shut = self._fold(t, n, shut)
             for i in inner.get(n, []) if shut else []:      # закрыли раздел — закрыть и подстатьи в нём
                 fold(i, True)
 
@@ -2600,6 +2611,8 @@ class App(tk.Tk):
         gt.configure(font=("Sans", s))
         gt.tag_configure("h1", font=("Sans", s + 4, "bold"), spacing1=8, spacing3=4)
         gt.tag_configure("h2", font=("Sans", s + 2, "bold"), spacing1=8, spacing3=4)
+        two = tkfont.Font(root=gt, font=("Sans", s + 2, "bold")).measure("00")
+        gt.tag_configure("front", lmargin1=two, lmargin2=2 * two)                # названия разделов до оглавления: отступ в два знака
         gt.tag_configure("h3", font=("Sans", s + 1, "bold"), spacing1=6)
         gt.tag_configure("h4", font=("Sans", s, "bold"), spacing1=6)
         gt.tag_configure("bold", font=("Sans", s, "bold"))
@@ -2624,6 +2637,7 @@ class App(tk.Tk):
         t.tag_configure("quote", foreground=MUTED, lmargin1=18, lmargin2=18)
         in_code, heads = False, 0
         front = guide.front(contents) if contents else 0
+        first = [s["n"] for s in (contents or [])[:front + 1]]               # разделы до оглавления и тот, что сразу после него
         names = {c: i for s in contents or [] for i in s["items"] for c in i["codes"]}
         owner = {k["n"]: i for s in contents or [] for i in s["items"] for k in [i, *i["parts"]]}      # заголовок → его статья
         steps = {}                                                          # «**Порог.**» в списке статьи — ссылка на подстатью
@@ -2637,13 +2651,19 @@ class App(tk.Tk):
                 continue
             m = re.match(r"^(#{1,6})\s+(.*)$", s)
             if m:
+                if heads in first[1:]:                               # предыдущий раздел кончился: всё под его названием сворачивается
+                    n = first[first.index(heads) - 1]
+                    t.tag_add(f"items{n}", f"head{n} +1l linestart", "end-1c")
                 if contents and heads == contents[front]["n"]:       # первые разделы — до оглавления (D-257, D-282)
                     self._contents(t, contents[front:])
                 t.mark_set(f"head{heads}", "end-1c")
                 t.mark_gravity(f"head{heads}", "left")
                 heads += 1
                 tag = f"h{min(len(m.group(1)), 4)}"
-                self._md_ins(t, m.group(2) + "\n", (tag,))
+                fold = heads - 1 in first[:front]
+                self._md_ins(t, "▾ " * fold + m.group(2) + "\n", (tag, "front", f"sec{heads - 1}") if fold else (tag,))
+                if fold:
+                    self._guide_link(t, f"sec{heads - 1}", lambda n=heads - 1: self._fold(t, n))
                 art = owner.get(heads - 1)
                 steps = {f"**{p['title']}.**": p for p in art["parts"]} if art and tag == "h3" else {}
                 if art and tag == "h4":

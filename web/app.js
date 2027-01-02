@@ -553,11 +553,13 @@ function inline(s, refs) {
         : p.length > 2 && p[0] === "`" ? el("code", "", p.slice(1, -1)) : p);
 }
 
-const headings = () => [...$("article", guide).children].filter((e) => /^H\d$/.test(e.tagName));
+const headings = () => [...guide.querySelectorAll("article :is(h3, h4, h5, h6)")].filter((e) => !e.closest("nav"));
 
 function goTo(e) {
   $(".hit", guide)?.classList.remove("hit");
   e.classList.add("hit");
+  const box = e.closest("article > details");
+  if (box) box.open = true;
   e.scrollIntoView({ block: "start" });
 }
 
@@ -591,8 +593,16 @@ function renderGuide(md, contents) {
   }
   if (contents) {
     const heads = out.filter((e) => /^H\d$/.test(e.tagName));
-    const k = front(contents);                                                          // первые разделы — до оглавления (D-257, D-282)
-    out.splice(out.indexOf(heads[contents[k].n]), 0, contentsOf(contents.slice(k), heads));
+    const k = front(contents), at = contents.slice(0, k + 1).map((s) => heads[s.n]);     // первые разделы — до оглавления (D-257, D-282)
+    const nav = contentsOf(contents.slice(k), heads);
+    out.splice(out.indexOf(at[k]), 0, nav);
+    at[k] = nav;
+    for (let i = 0; i < k; i++) {                                                       // они сворачиваются, сначала открыты (D-283)
+      const from = out.indexOf(at[i]), rest = out.slice(from + 1, out.indexOf(at[i + 1]));
+      const box = el("details", "", el("summary", "", at[i]), ...rest);
+      box.open = true;
+      out.splice(from, rest.length + 1, box);
+    }
   }
   $("article", guide).replaceChildren(...out);
 }
@@ -665,7 +675,8 @@ $("#open-guide").onclick = () => openGuide();
 $("#open-free").onclick = ({ currentTarget: b }) => showDoc(b.textContent, about.freeDoc);
 $("#wide-guide").onclick = ({ currentTarget: b }) => {
   const art = $("article", guide), top = art.getBoundingClientRect().top;
-  const seen = [...art.children].find((e) => e.getBoundingClientRect().bottom > top);        // не терять место
+  const rows = art.querySelectorAll(":scope > :not(details), :scope > details > summary, :scope > details[open] > *");
+  const seen = [...rows].find((e) => e.getBoundingClientRect().bottom > top);        // не терять место
   b.textContent = guide.classList.toggle("wide") ? "Сжать" : "На всю страницу";
   seen?.scrollIntoView({ block: "start" });
 };
