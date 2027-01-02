@@ -116,15 +116,25 @@ def steps(md, query, talk=(), limit=2):
         mine = [p for p in found if code[p["owner"]] in about]
         if mine:
             return mine[:limit]
-    heads = [re.findall(r"[а-я]{3,}", h.lower().replace("ё", "е")) for h in [*code, *re.findall(r"(?m)^### (.+)$", md.split("\n## ")[1])]]
+    heads = [re.findall(r"[а-я]{3,}", h.lower().replace("ё", "е")) for h in [*code, *re.findall(r"(?m)^### (.+)$", _help(md))]]
     alone = [p for p in found if sum(q["title"] == p["title"] for q in found) == 1          # не название статьи и не тема «Быстрой помощи»
              and not any(_named(p["title"], h) for h in heads)
              and (len(re.findall(r"[а-яё]{3,}", p["title"].lower())) > 1 or len(words) < 3 or _ASKED.search(query))]
     return alone[:limit]
 
 
+def _help(md):
+    """Текст «Быстрой помощи»."""
+    return md.split("\n## Быстрая помощь")[1].split("\n## ")[0]
+
+
+def front(contents):
+    """Сколько разделов стоит до оглавления: все, что раньше первого с номером; последний из них — «Быстрая помощь» (D-282)."""
+    return next(i for i, s in enumerate(contents) if s["title"][0].isdigit())
+
+
 def index(md):
-    """Статьи для поиска: к названию добавлены жалобы из «Быстрой помощи» (первый раздел), которые на статью ссылаются.
+    """Статьи для поиска: к названию добавлены жалобы из «Быстрой помощи», которые на статью ссылаются.
 
     По нему ищут и окно (`search`), и страница (`findIn` в web/app.js): правила менять вместе. Подстатьи — в конце, под именем
     главной статьи: «Путь героя: порог».
@@ -132,7 +142,7 @@ def index(md):
     def flat(s):
         return " " + re.sub(r"[^а-яa-z]+", " ", s.lower().replace("ё", "е"))
     pains, topic = {}, ""
-    for ln in md.split("\n## ")[1].split("\n"):
+    for ln in _help(md).split("\n"):
         if ln.startswith("### "):
             topic = ln[4:]
         elif ln.startswith("- "):

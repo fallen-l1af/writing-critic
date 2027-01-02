@@ -2405,7 +2405,7 @@ class App(tk.Tk):
         if contents:
             tk.Button(btns, text="Оглавление", command=lambda: t.yview("toc"), bg="#2a2f40",
                       fg=WHITE, relief="flat", padx=12, pady=4).pack(side="left", padx=(14, 0))
-            tk.Button(btns, text="Быстрая помощь", command=lambda: self._guide_go(t, contents[0]["n"]), bg="#2a2f40",
+            tk.Button(btns, text="Быстрая помощь", command=lambda: self._guide_go(t, contents[guide.front(contents) - 1]["n"]), bg="#2a2f40",
                       fg=WHITE, relief="flat", padx=12, pady=4).pack(side="left", padx=(4, 0))
             self._guide_search(w, guide.index(txt), lambda n: self._guide_go(t, n))
         fr = tk.Frame(w, bg=PANEL); fr.pack(fill="both", expand=True)
@@ -2533,7 +2533,7 @@ class App(tk.Tk):
         if not nm:
             return None
         cands = [nm] + [nm[:k].rstrip() for k in (24, 16, 10) if len(nm) > k]
-        heads, start = [], "toc_end" if "toc_end" in t.mark_names() else "1.0"        # «Быстрая помощь» — не статья
+        heads, start = [], "toc_end" if "toc_end" in t.mark_names() else "1.0"        # разделы до оглавления — не статьи
         for tag in ("h3", "h2", "h1"):
             r = t.tag_ranges(tag)
             heads += [(str(a), t.get(a, b).lower()) for a, b in zip(r[::2], r[1::2]) if t.compare(a, ">=", start)]
@@ -2623,6 +2623,7 @@ class App(tk.Tk):
         t.tag_configure("code", font=("Mono", 10), background="#101319")
         t.tag_configure("quote", foreground=MUTED, lmargin1=18, lmargin2=18)
         in_code, heads = False, 0
+        front = guide.front(contents) if contents else 0
         names = {c: i for s in contents or [] for i in s["items"] for c in i["codes"]}
         owner = {k["n"]: i for s in contents or [] for i in s["items"] for k in [i, *i["parts"]]}      # заголовок → его статья
         steps = {}                                                          # «**Порог.**» в списке статьи — ссылка на подстатью
@@ -2636,8 +2637,8 @@ class App(tk.Tk):
                 continue
             m = re.match(r"^(#{1,6})\s+(.*)$", s)
             if m:
-                if contents and heads == contents[1]["n"]:       # «Быстрая помощь» — до оглавления (D-257)
-                    self._contents(t, contents[1:])
+                if contents and heads == contents[front]["n"]:       # первые разделы — до оглавления (D-257, D-282)
+                    self._contents(t, contents[front:])
                 t.mark_set(f"head{heads}", "end-1c")
                 t.mark_gravity(f"head{heads}", "left")
                 heads += 1

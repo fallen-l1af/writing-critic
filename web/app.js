@@ -570,6 +570,9 @@ function contentsOf(list, heads) {
   return el("nav", "", el("h4", "", "Оглавление"), ...list.map(part));
 }
 
+// Сколько разделов стоит до оглавления: то же, что guide.front.
+const front = (contents) => contents.findIndex((s) => /^\d/.test(s.title));
+
 function renderGuide(md, contents) {
   const out = [], refs = {}, owner = {}, to = (title, n) => () => link(title, () => goTo(headings()[n]));
   for (const i of (contents || []).flatMap((s) => s.items)) {
@@ -588,7 +591,8 @@ function renderGuide(md, contents) {
   }
   if (contents) {
     const heads = out.filter((e) => /^H\d$/.test(e.tagName));
-    out.splice(out.indexOf(heads[contents[1].n]), 0, contentsOf(contents.slice(1), heads));      // «Быстрая помощь» — до оглавления (D-257)
+    const k = front(contents);                                                          // первые разделы — до оглавления (D-257, D-282)
+    out.splice(out.indexOf(heads[contents[k].n]), 0, contentsOf(contents.slice(k), heads));
   }
   $("article", guide).replaceChildren(...out);
 }
@@ -656,7 +660,7 @@ $("#find").onkeydown = (e) => {
   $("#found").replaceChildren();
   goTo(headings()[first.n]);
 };
-$("#to-help").onclick = () => goTo(headings()[about.contents[0].n]);
+$("#to-help").onclick = () => goTo(headings()[about.contents[front(about.contents) - 1].n]);
 $("#open-guide").onclick = () => openGuide();
 $("#open-free").onclick = ({ currentTarget: b }) => showDoc(b.textContent, about.freeDoc);
 $("#wide-guide").onclick = ({ currentTarget: b }) => {

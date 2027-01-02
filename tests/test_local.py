@@ -267,8 +267,8 @@ class TestInterface(unittest.TestCase):
         toc = guide.contents(md)
         heads = [ln for ln in md.split("\n") if ln.startswith("#")]
         self.assertEqual([s["title"] for s in toc], [h[3:].strip() for h in heads if h.startswith("## ")])
-        self.assertTrue(toc[0]["title"].startswith("Быстрая помощь"))        # окно и страница ставят её перед оглавлением
-        self.assertFalse(any(i["codes"] for i in toc[0]["items"]))
+        self.assertEqual([s["title"].split(":")[0] for s in toc[:guide.front(toc)]], ["На чём держатся истории", "Быстрая помощь"])      # до оглавления
+        self.assertFalse(any(i["codes"] for s in toc[:guide.front(toc)] for i in s["items"]))
         for s in toc:
             for i in s["items"]:
                 self.assertIn(i["title"].split()[0], heads[i["n"]].replace("*", ""))
